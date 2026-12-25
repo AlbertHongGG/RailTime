@@ -1,7 +1,5 @@
 package com.railtime.app.domain.model
 
-import com.railtime.app.core.designsystem.theme.ThemePreference
-
 data class FavoriteRoute(
     val id: Long = 0L,
     val operator: RailOperator,
@@ -35,7 +33,8 @@ data class WidgetConfig(
 )
 
 data class UserPreferences(
-    val themePreference: ThemePreference = ThemePreference.SYSTEM,
+    val isDarkMode: Boolean = false,
+    val preferredFareCabin: FareCabin = FareCabin.STANDARD,
     val showNonStopStations: Boolean = true,
     val isSystemLogEnabled: Boolean = true,
     val isApiLogEnabled: Boolean = true

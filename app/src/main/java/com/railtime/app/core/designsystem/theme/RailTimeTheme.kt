@@ -1,7 +1,6 @@
 package com.railtime.app.core.designsystem.theme
 
 import android.app.Activity
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
@@ -12,23 +11,10 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 
-enum class ThemePreference {
-    SYSTEM,
-    DARK,
-    LIGHT;
-
-    val displayName: String
-        get() = when (this) {
-            SYSTEM -> "跟隨系統"
-            DARK -> "深色模式"
-            LIGHT -> "淺色模式"
-        }
-}
-
 /**
  * 統一深淺色模式來源，避免元件直接呼叫 isSystemInDarkTheme() 導致使用者手動切換主題失效。
  */
-val LocalIsDarkTheme = staticCompositionLocalOf { true }
+val LocalIsDarkTheme = staticCompositionLocalOf { false }
 
 private val DarkColorScheme = darkColorScheme(
     primary = AppColors.primary,
@@ -54,16 +40,9 @@ private val LightColorScheme = lightColorScheme(
 
 @Composable
 fun RailTimeTheme(
-    themePreference: ThemePreference = ThemePreference.SYSTEM,
+    isDark: Boolean = false,
     content: @Composable () -> Unit
 ) {
-    val systemDark = isSystemInDarkTheme()
-    val isDark = when (themePreference) {
-        ThemePreference.SYSTEM -> systemDark
-        ThemePreference.DARK -> true
-        ThemePreference.LIGHT -> false
-    }
-
     val view = LocalView.current
     if (!view.isInEditMode) {
         SideEffect {

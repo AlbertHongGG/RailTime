@@ -34,7 +34,6 @@ import com.railtime.app.feature.result.TrainCardUiModel
 
 private val CARD_SHAPE = RoundedCornerShape(18.dp)
 private val BADGE_SHAPE = RoundedCornerShape(8.dp)
-private val DISCOUNT_SHAPE = RoundedCornerShape(7.dp)
 
 /**
  * 預建不可變卡片色盤與文字樣式表：
@@ -139,7 +138,7 @@ fun TrainCard(
         .padding(horizontal = 16.dp, vertical = 14.dp)
 
     Column(modifier = containerModifier) {
-        // Top Row: Train No + Non-reserved Car | Departed or Discounts
+        // Top Row: Train No + Non-reserved Car | Departed marker
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
@@ -185,25 +184,6 @@ fun TrainCard(
                     text = "已發車",
                     style = styles.departedStatusStyle
                 )
-            } else if (model.discounts.isNotEmpty()) {
-                Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                    model.discounts.forEach { badge ->
-                        Box(
-                            modifier = Modifier
-                                .background(
-                                    color = badge.color.copy(alpha = 0.14f),
-                                    shape = DISCOUNT_SHAPE
-                                )
-                                .padding(horizontal = 7.dp, vertical = 2.dp)
-                        ) {
-                            Text(
-                                text = badge.label,
-                                color = badge.color,
-                                style = AppTypography.badge
-                            )
-                        }
-                    }
-                }
             }
         }
 

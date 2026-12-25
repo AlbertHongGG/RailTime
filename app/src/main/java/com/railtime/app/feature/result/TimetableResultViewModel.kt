@@ -6,11 +6,11 @@ import androidx.lifecycle.viewModelScope
 import com.railtime.app.core.designsystem.navigation.AppRoute
 import com.railtime.app.core.designsystem.notification.NotificationController
 import com.railtime.app.core.time.ClockProvider
+import com.railtime.app.domain.model.FareCabin
 import com.railtime.app.domain.model.FareOption
 import com.railtime.app.domain.model.RailOperator
 import com.railtime.app.domain.model.Station
 import com.railtime.app.domain.model.StationId
-import com.railtime.app.domain.model.TrainExtras
 import com.railtime.app.domain.model.TrainService
 import com.railtime.app.domain.model.toRailError
 import com.railtime.app.domain.provider.TimetableProviderRegistry
@@ -31,11 +31,10 @@ import java.time.LocalTime
 @Immutable
 data class TimetableFilterState(
     val hideDeparted: Boolean = false,
-    val onlyDirect: Boolean = false,
-    val onlyDiscounted: Boolean = false
+    val onlyDirect: Boolean = false
 ) {
     val hasCustomFilter: Boolean
-        get() = hideDeparted || onlyDirect || onlyDiscounted
+        get() = hideDeparted || onlyDirect
 }
 
 @Immutable
@@ -49,6 +48,7 @@ data class TimetableResultUiState(
     val highlightTrainNumber: String? = null,
     val displayItems: List<TrainCardUiModel> = emptyList(),
     val orderedFares: List<FareOption> = emptyList(),
+    val preferredFareCabin: FareCabin = FareCabin.STANDARD,
     val initialScrollIndex: Int? = null,
     val showNonStopStations: Boolean = true,
     val filter: TimetableFilterState = TimetableFilterState(),
@@ -60,6 +60,8 @@ data class TimetableResultUiState(
 ) {
     val isToday: Boolean get() = serviceDate == querySnapshotNow.toLocalDate()
     val hasActiveFilterIndicator: Boolean get() = filter.hasCustomFilter
+    val displayFare: FareOption?
+        get() = orderedFares.firstOrNull { it.cabin == preferredFareCabin } ?: orderedFares.firstOrNull()
 }
 
 private data class ComputedDisplaySnapshot(
@@ -112,7 +114,10 @@ class TimetableResultViewModel(
         viewModelScope.launch {
             userPreferencesRepository.preferences.collect { prefs ->
                 _uiState.update {
-                    it.copy(showNonStopStations = prefs.showNonStopStations)
+                    it.copy(
+                        preferredFareCabin = prefs.preferredFareCabin,
+                        showNonStopStations = prefs.showNonStopStations
+                    )
                 }
             }
         }
@@ -273,12 +278,7 @@ class TimetableResultViewModel(
                 true
             }
             val passDirect = if (filter.onlyDirect) train.isDirectBetweenJourney else true
-            val passDiscount = if (filter.onlyDiscounted) {
-                (train.extras as? TrainExtras.Thsr)?.discounts?.isNotEmpty() == true
-            } else {
-                true
-            }
-            passStartTime && passDeparted && passDirect && passDiscount
+            passStartTime && passDeparted && passDirect
         }
 
         val focus = TimetableFocusPolicy.resolveFocus(

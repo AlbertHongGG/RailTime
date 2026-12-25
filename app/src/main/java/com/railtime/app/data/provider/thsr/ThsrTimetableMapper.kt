@@ -1,7 +1,6 @@
 package com.railtime.app.data.provider.thsr
 
 import com.railtime.app.domain.model.DailyTimetableData
-import com.railtime.app.domain.model.DiscountBadge
 import com.railtime.app.domain.model.FareCabin
 import com.railtime.app.domain.model.FareOption
 import com.railtime.app.domain.model.RailOperator
@@ -93,18 +92,6 @@ class ThsrTimetableMapper {
             isSouthbound = isSouthbound
         )
 
-        val discounts = item.discounts
-            .filter { it.name.isNotBlank() || it.value.isNotBlank() }
-            .map { dto ->
-                DiscountBadge(
-                    id = dto.id,
-                    name = dto.name,
-                    valueLabel = dto.value,
-                    colorHex = dto.color.ifBlank { "#2977b1" },
-                    discountRate = dto.discount
-                )
-            }
-
         return TrainService(
             operator = RailOperator.THSR,
             trainNumber = item.trainNumber.trim(),
@@ -119,7 +106,6 @@ class ThsrTimetableMapper {
             extras = TrainExtras.Thsr(
                 nonReservedCar = item.nonReservedCar.orEmpty().trim(),
                 isNonReservedDesignated = item.isNonReservedDesignated,
-                discounts = discounts,
                 note = item.note.orEmpty().trim()
             )
         )

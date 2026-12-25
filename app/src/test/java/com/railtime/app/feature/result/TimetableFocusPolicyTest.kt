@@ -32,7 +32,7 @@ class TimetableFocusPolicyTest {
             originStation = taipei,
             destinationStation = tainan,
             stops = emptyList(),
-            extras = TrainExtras.Thsr(nonReservedCar = "10-12", isNonReservedDesignated = false, discounts = emptyList(), note = "")
+            extras = TrainExtras.Thsr(nonReservedCar = "10-12", isNonReservedDesignated = false, note = "")
         )
     }
 

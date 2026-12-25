@@ -40,7 +40,6 @@ data class ThsrTrainItemDto(
     @SerialName("Duration") val duration: String = "",
     @SerialName("NonReservedCar") val nonReservedCar: String? = null,
     @SerialName("IsNonReservedDesignated") val isNonReservedDesignated: Boolean = false,
-    @SerialName("Discount") val discounts: List<ThsrDiscountDto> = emptyList(),
     @SerialName("Note") val note: String? = null,
     @SerialName("Sequence") val sequence: Int = 0,
     @SerialName("StationInfo") val stationInfo: List<ThsrStationInfoDto> = emptyList(),
@@ -48,15 +47,6 @@ data class ThsrTrainItemDto(
     @SerialName("RunDate") val runDate: String? = null,
     @SerialName("DepartureTime_Order") val departureTimeOrder: String? = null,
     @SerialName("DestinationTime_Order") val destinationTimeOrder: String? = null
-)
-
-@Serializable
-data class ThsrDiscountDto(
-    @SerialName("Id") val id: String = "",
-    @SerialName("Name") val name: String = "",
-    @SerialName("Value") val value: String = "",
-    @SerialName("Color") val color: String = "",
-    @SerialName("Discount") val discount: String = ""
 )
 
 @Serializable

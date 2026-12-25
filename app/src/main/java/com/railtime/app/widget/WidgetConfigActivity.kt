@@ -31,8 +31,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ViewList
-import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.BlurOn
+import androidx.compose.material.icons.rounded.BrightnessAuto
+import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.DirectionsTransit
+import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.material3.CircularProgressIndicator
@@ -61,14 +64,12 @@ import com.railtime.app.core.designsystem.component.SettingsSection
 import com.railtime.app.core.designsystem.component.SettingsTile
 import com.railtime.app.core.designsystem.notification.GlobalNotificationOverlay
 import com.railtime.app.core.designsystem.notification.LocalNotificationController
-import com.railtime.app.core.designsystem.sheet.RailFixedSheet
-import com.railtime.app.core.designsystem.sheet.RailSheetHandle
-import com.railtime.app.core.designsystem.sheet.RailSheetHeader
+import com.railtime.app.core.designsystem.sheet.RailOptionBottomSheet
+import com.railtime.app.core.designsystem.sheet.RailOptionItem
 import com.railtime.app.core.designsystem.theme.AppColors
 import com.railtime.app.core.designsystem.theme.AppTypography
 import com.railtime.app.core.designsystem.theme.LocalIsDarkTheme
 import com.railtime.app.core.designsystem.theme.RailTimeTheme
-import com.railtime.app.core.designsystem.theme.ThemePreference
 import com.railtime.app.core.di.requireAppGraph
 import com.railtime.app.domain.model.Station
 import com.railtime.app.domain.model.WidgetThemeStyle
@@ -116,7 +117,7 @@ class WidgetConfigActivity : ComponentActivity() {
                 }
             }
 
-            RailTimeTheme(themePreference = prefs?.themePreference ?: ThemePreference.SYSTEM) {
+            RailTimeTheme(isDark = prefs?.isDarkMode ?: false) {
                 CompositionLocalProvider(LocalNotificationController provides graph.notificationController) {
                     GlobalNotificationOverlay(notificationController = graph.notificationController) {
                         WidgetConfigScreen(state = state, viewModel = viewModel)
@@ -303,13 +304,21 @@ private fun WidgetConfigScreen(
             }
 
             WidgetConfigSheet.THEME -> {
-                WidgetThemeSheet(
-                    selected = state.themeStyle,
-                    onSelect = {
-                        viewModel.setThemeStyle(it)
-                        activeSheet = WidgetConfigSheet.NONE
-                    },
-                    onDismiss = { activeSheet = WidgetConfigSheet.NONE }
+                val themeOptions = remember {
+                    listOf(
+                        RailOptionItem(WidgetThemeStyle.SYSTEM, WidgetThemeStyle.SYSTEM.displayName, Icons.Rounded.BrightnessAuto),
+                        RailOptionItem(WidgetThemeStyle.DARK, WidgetThemeStyle.DARK.displayName, Icons.Rounded.DarkMode),
+                        RailOptionItem(WidgetThemeStyle.LIGHT, WidgetThemeStyle.LIGHT.displayName, Icons.Rounded.LightMode),
+                        RailOptionItem(WidgetThemeStyle.FROSTED_DARK, WidgetThemeStyle.FROSTED_DARK.displayName, Icons.Rounded.BlurOn),
+                        RailOptionItem(WidgetThemeStyle.FROSTED_LIGHT, WidgetThemeStyle.FROSTED_LIGHT.displayName, Icons.Rounded.BlurOn)
+                    )
+                }
+                RailOptionBottomSheet(
+                    title = "選擇外觀風格",
+                    items = themeOptions,
+                    selectedValue = state.themeStyle,
+                    onItemSelected = viewModel::setThemeStyle,
+                    onDismissRequest = { activeSheet = WidgetConfigSheet.NONE }
                 )
             }
 
@@ -342,71 +351,5 @@ private fun WidgetStationBox(
             text = station.nameZh,
             style = AppTypography.stationLarge.copy(color = AppColors.textPrimary(isDark))
         )
-    }
-}
-
-@Composable
-private fun WidgetThemeSheet(
-    selected: WidgetThemeStyle,
-    onSelect: (WidgetThemeStyle) -> Unit,
-    onDismiss: () -> Unit
-) {
-    val isDark = LocalIsDarkTheme.current
-    RailFixedSheet(
-        onDismissRequest = onDismiss,
-        headerContent = { dragModifier ->
-            Column(modifier = Modifier.fillMaxWidth().then(dragModifier)) {
-                RailSheetHandle()
-                RailSheetHeader(title = "外觀風格")
-            }
-        }
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            WidgetThemeStyle.entries.forEach { style ->
-                val isSelected = style == selected
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(
-                            if (isSelected) AppColors.thsrAccent.copy(alpha = 0.14f)
-                            else AppColors.surfaceElevated(isDark)
-                        )
-                        .border(
-                            BorderStroke(
-                                1.dp,
-                                if (isSelected) AppColors.thsrAccent.copy(alpha = 0.45f) else Color.Transparent
-                            ),
-                            RoundedCornerShape(14.dp)
-                        )
-                        .clickable { onSelect(style) }
-                        .padding(horizontal = 16.dp, vertical = 14.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Text(
-                        text = style.displayName,
-                        style = AppTypography.tileTitle.copy(
-                            fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
-                            color = if (isSelected) AppColors.thsrAccent else AppColors.textPrimary(isDark)
-                        )
-                    )
-                    if (isSelected) {
-                        Icon(
-                            imageVector = Icons.Rounded.Check,
-                            contentDescription = null,
-                            tint = AppColors.thsrAccent,
-                            modifier = Modifier.size(18.dp)
-                        )
-                    }
-                }
-            }
-            Spacer(modifier = Modifier.height(10.dp))
-        }
     }
 }

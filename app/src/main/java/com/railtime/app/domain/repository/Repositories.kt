@@ -1,7 +1,7 @@
 package com.railtime.app.domain.repository
 
-import com.railtime.app.core.designsystem.theme.ThemePreference
 import com.railtime.app.domain.model.DailyTimetableData
+import com.railtime.app.domain.model.FareCabin
 import com.railtime.app.domain.model.FavoriteRoute
 import com.railtime.app.domain.model.RailOperator
 import com.railtime.app.domain.model.StationId
@@ -38,7 +38,8 @@ interface WidgetConfigRepository {
 interface UserPreferencesRepository {
     val preferences: Flow<UserPreferences>
     suspend fun getCurrentPreferences(): UserPreferences
-    suspend fun setThemePreference(theme: ThemePreference)
+    suspend fun setDarkMode(enabled: Boolean)
+    suspend fun setPreferredFareCabin(cabin: FareCabin)
     suspend fun setShowNonStopStations(enabled: Boolean)
     suspend fun setSystemLogEnabled(enabled: Boolean)
     suspend fun setApiLogEnabled(enabled: Boolean)

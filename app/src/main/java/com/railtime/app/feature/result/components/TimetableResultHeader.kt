@@ -26,7 +26,7 @@ import com.railtime.app.domain.model.FareOption
 
 /**
  * 查詢結果頁固定頂部看板（無底部分隔線、不隨下方班次列表捲動）：
- * 呈現起訖站、日期與班次摘要、收藏／篩選按鈕與三個獨立票價 Tag（標準、商務、自由）。
+ * 呈現起訖站、日期與班次摘要、收藏／篩選按鈕與單一預設票種 Tag。
  */
 @Composable
 fun TimetableResultHeader(
@@ -34,7 +34,7 @@ fun TimetableResultHeader(
     subtitle: String,
     isFavorite: Boolean,
     hasActiveFilter: Boolean,
-    orderedFares: List<FareOption>,
+    displayFare: FareOption?,
     onToggleFavorite: () -> Unit,
     onOpenFilter: () -> Unit,
     onOpenFareDetail: () -> Unit,
@@ -80,11 +80,11 @@ fun TimetableResultHeader(
             }
         )
 
-        if (orderedFares.isNotEmpty()) {
-            FareTagRow(
-                fares = orderedFares,
+        if (displayFare != null) {
+            FareTagPill(
+                fare = displayFare,
                 onClick = onOpenFareDetail,
-                modifier = Modifier.padding(start = 24.dp, end = 20.dp, bottom = 10.dp)
+                modifier = Modifier.padding(start = 24.dp, bottom = 10.dp)
             )
         }
     }

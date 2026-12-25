@@ -104,7 +104,7 @@ class MainActivity : ComponentActivity() {
                         onAnimationFinished = { showSplash = false }
                     )
                 } else {
-                    RailTimeTheme(themePreference = prefs.themePreference) {
+                    RailTimeTheme(isDark = prefs.isDarkMode) {
                         CompositionLocalProvider(LocalNotificationController provides appGraph.notificationController) {
                             GlobalNotificationOverlay(notificationController = appGraph.notificationController) {
                                 Surface(

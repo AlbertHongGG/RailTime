@@ -1,8 +1,6 @@
 package com.railtime.app.feature.result
 
 import androidx.compose.runtime.Immutable
-import androidx.compose.ui.graphics.Color
-import com.railtime.app.core.designsystem.theme.AppColors
 import com.railtime.app.domain.model.TrainExtras
 import com.railtime.app.domain.model.TrainService
 import java.time.LocalDateTime
@@ -10,16 +8,10 @@ import java.time.format.DateTimeFormatter
 
 private val CARD_TIME_FORMATTER: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm")
 
-@Immutable
-data class DiscountBadgeUiModel(
-    val label: String,
-    val color: Color
-)
-
 /**
  * 專供 [LazyColumn] 渲染使用之不可變預計算卡片模型：
- * 所有時間格式化、時長字串、十六進位色碼解析與發車狀態皆於背景一次性算好，
- * 達成滑動階段零配置、零重複解析、100% Compose Skippable。
+ * 所有時間格式化、時長字串與發車狀態皆於背景一次性算好，
+ * 達成滑動階段零配置、100% Compose Skippable。
  */
 @Immutable
 data class TrainCardUiModel(
@@ -32,7 +24,6 @@ data class TrainCardUiModel(
     val originName: String,
     val destinationName: String,
     val durationText: String,
-    val discounts: List<DiscountBadgeUiModel>,
     val isDeparted: Boolean,
     val isNextUpcoming: Boolean,
     val source: TrainService
@@ -54,16 +45,6 @@ data class TrainCardUiModel(
             }
 
             val isDeparted = isToday && train.departureDateTime.isBefore(referenceNow)
-            val discounts = if (!isDeparted && thsrExtras != null && thsrExtras.discounts.isNotEmpty()) {
-                thsrExtras.discounts.take(2).map { badge ->
-                    DiscountBadgeUiModel(
-                        label = "${badge.name} ${badge.valueLabel}".trim(),
-                        color = parseHexColor(badge.colorHex) ?: AppColors.info
-                    )
-                }
-            } else {
-                emptyList()
-            }
 
             return TrainCardUiModel(
                 key = "${train.trainNumber}_${train.departureDateTime}",
@@ -75,20 +56,10 @@ data class TrainCardUiModel(
                 originName = train.originStation.nameZh,
                 destinationName = train.destinationStation.nameZh,
                 durationText = durationText,
-                discounts = discounts,
                 isDeparted = isDeparted,
                 isNextUpcoming = isNextUpcoming && !isDeparted,
                 source = train
             )
-        }
-
-        private fun parseHexColor(raw: String): Color? {
-            val cleaned = raw.trim().removePrefix("#")
-            if (cleaned.length != 6 && cleaned.length != 8) return null
-            return runCatching {
-                val colorInt = cleaned.toLong(16)
-                if (cleaned.length == 6) Color(colorInt or 0xFF000000L) else Color(colorInt)
-            }.getOrNull()
         }
     }
 }

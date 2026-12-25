@@ -62,21 +62,11 @@ data class StopTime(
 )
 
 @Immutable
-data class DiscountBadge(
-    val id: String,
-    val name: String,
-    val valueLabel: String,
-    val colorHex: String,
-    val discountRate: String
-)
-
-@Immutable
 sealed interface TrainExtras {
     @Immutable
     data class Thsr(
         val nonReservedCar: String,
         val isNonReservedDesignated: Boolean,
-        val discounts: List<DiscountBadge>,
         val note: String
     ) : TrainExtras
 }

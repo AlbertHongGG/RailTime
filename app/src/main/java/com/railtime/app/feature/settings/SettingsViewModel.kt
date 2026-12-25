@@ -3,7 +3,7 @@ package com.railtime.app.feature.settings
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.railtime.app.core.designsystem.notification.NotificationController
-import com.railtime.app.core.designsystem.theme.ThemePreference
+import com.railtime.app.domain.model.FareCabin
 import com.railtime.app.domain.model.UserPreferences
 import com.railtime.app.domain.repository.UserPreferencesRepository
 import kotlinx.coroutines.flow.SharingStarted
@@ -19,11 +19,18 @@ class SettingsViewModel(
     val preferences: StateFlow<UserPreferences> = preferencesRepository.preferences
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), UserPreferences())
 
-    fun setThemePreference(theme: ThemePreference) {
-        if (preferences.value.themePreference == theme) return
+    fun setDarkMode(enabled: Boolean) {
         viewModelScope.launch {
-            preferencesRepository.setThemePreference(theme)
-            notificationController.showInfo("外觀主題已設為「${theme.displayName}」")
+            preferencesRepository.setDarkMode(enabled)
+            notificationController.showInfo(if (enabled) "已切換為深色模式" else "已切換為淺色模式")
+        }
+    }
+
+    fun setPreferredFareCabin(cabin: FareCabin) {
+        if (preferences.value.preferredFareCabin == cabin) return
+        viewModelScope.launch {
+            preferencesRepository.setPreferredFareCabin(cabin)
+            notificationController.showInfo("預設票種已設為「${cabin.displayName}」")
         }
     }
 

@@ -110,6 +110,6 @@ class GetUpcomingWidgetTrainsUseCaseTest {
         originStation = taipei,
         destinationStation = tainan,
         stops = emptyList(),
-        extras = TrainExtras.Thsr("10-12", false, emptyList(), "")
+        extras = TrainExtras.Thsr("10-12", false, "")
     )
 }

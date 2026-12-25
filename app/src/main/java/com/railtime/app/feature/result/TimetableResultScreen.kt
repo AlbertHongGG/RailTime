@@ -119,7 +119,7 @@ fun TimetableResultScreen(
                 subtitle = subtitleText,
                 isFavorite = state.isFavorite,
                 hasActiveFilter = state.hasActiveFilterIndicator,
-                orderedFares = state.orderedFares,
+                displayFare = state.displayFare,
                 onToggleFavorite = viewModel::toggleFavorite,
                 onOpenFilter = { activeSheet = ResultSheet.FILTER },
                 onOpenFareDetail = { activeSheet = ResultSheet.FARE }
@@ -311,12 +311,6 @@ private fun TimetableFilterSheet(
                 title = "僅看直達",
                 checked = draft.onlyDirect,
                 onCheckedChange = { draft = draft.copy(onlyDirect = it) }
-            )
-            SettingsDivider()
-            FilterToggleRow(
-                title = "優惠車次",
-                checked = draft.onlyDiscounted,
-                onCheckedChange = { draft = draft.copy(onlyDiscounted = it) }
             )
             Spacer(modifier = Modifier.height(14.dp))
         }

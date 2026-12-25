@@ -41,9 +41,6 @@ class ThsrTimetableMapperTest {
                             destinationTime = "08:26",
                             duration = "02:00",
                             nonReservedCar = "8-12",
-                            discounts = listOf(
-                                ThsrDiscountDto("d1", "大學生", "75折", "#2977b1", "75")
-                            ),
                             isCrossNight = false,
                             runDate = "2026/12/25",
                             departureTimeOrder = "06:26",
@@ -85,7 +82,6 @@ class ThsrTimetableMapperTest {
 
         val extras = train.extras as TrainExtras.Thsr
         assertEquals("8-12", extras.nonReservedCar)
-        assertEquals("75折", extras.discounts.first().valueLabel)
 
         assertEquals(3, result.fares.size)
         assertEquals(FareCabin.STANDARD, result.fares[0].cabin)
