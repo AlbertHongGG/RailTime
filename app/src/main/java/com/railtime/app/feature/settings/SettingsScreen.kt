@@ -21,7 +21,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.ConfirmationNumber
 import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.DataObject
 import androidx.compose.material.icons.rounded.History
@@ -52,9 +51,8 @@ import com.railtime.app.core.designsystem.theme.AppColors
 import com.railtime.app.core.designsystem.theme.AppTypography
 import com.railtime.app.core.designsystem.theme.LocalIsDarkTheme
 import com.railtime.app.core.designsystem.theme.ThemePreference
-import com.railtime.app.domain.model.FareCabin
 
-private enum class SettingsSheet { NONE, THEME, FARE_CABIN }
+private enum class SettingsSheet { NONE, THEME }
 
 /**
  * 極簡偏好設定頁（對齊 LensWise 風格：開關列無副標、選擇列僅顯示當前數值）。
@@ -95,14 +93,6 @@ fun SettingsScreen(
                     title = "外觀主題",
                     subtitle = prefs.themePreference.displayName,
                     onTap = { activeSheet = SettingsSheet.THEME }
-                )
-                SettingsDivider()
-                SettingsTile(
-                    icon = Icons.Rounded.ConfirmationNumber,
-                    iconColor = AppColors.thsrAccent,
-                    title = "預設車廂",
-                    subtitle = prefs.preferredFareCabin.displayName,
-                    onTap = { activeSheet = SettingsSheet.FARE_CABIN }
                 )
                 SettingsDivider()
                 SettingsTile(
@@ -156,20 +146,6 @@ fun SettingsScreen(
                     label = { it.displayName },
                     onSelect = {
                         viewModel.setThemePreference(it)
-                        activeSheet = SettingsSheet.NONE
-                    },
-                    onDismiss = { activeSheet = SettingsSheet.NONE }
-                )
-            }
-
-            SettingsSheet.FARE_CABIN -> {
-                OptionPickerSheet(
-                    title = "預設車廂",
-                    options = FareCabin.entries,
-                    selected = prefs.preferredFareCabin,
-                    label = { it.displayName },
-                    onSelect = {
-                        viewModel.setPreferredFareCabin(it)
                         activeSheet = SettingsSheet.NONE
                     },
                     onDismiss = { activeSheet = SettingsSheet.NONE }

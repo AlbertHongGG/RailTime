@@ -46,7 +46,8 @@ fun TrainCard(
     train: TrainService,
     isDeparted: Boolean,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    isNextUpcoming: Boolean = false
 ) {
     val isDark = LocalIsDarkTheme.current
     val timeFormatter = remember { DateTimeFormatter.ofPattern("HH:mm") }
@@ -62,6 +63,12 @@ fun TrainCard(
 
     val thsrExtras = train.extras as? TrainExtras.Thsr
 
+    val borderStroke = if (isNextUpcoming && !isDeparted) {
+        BorderStroke(1.5.dp, AppColors.thsrAccent.copy(alpha = if (isDark) 0.65f else 0.55f))
+    } else {
+        BorderStroke(1.dp, AppColors.border(isDark))
+    }
+
     Surface(
         modifier = modifier
             .fillMaxWidth()
@@ -70,7 +77,7 @@ fun TrainCard(
             .clickable { onClick() },
         shape = RoundedCornerShape(18.dp),
         color = AppColors.surface(isDark),
-        border = BorderStroke(1.dp, AppColors.border(isDark))
+        border = borderStroke
     ) {
         Column(
             modifier = Modifier
@@ -122,20 +129,35 @@ fun TrainCard(
                         text = "已發車",
                         style = AppTypography.badge.copy(color = AppColors.textMuted(isDark))
                     )
-                } else if (thsrExtras != null && thsrExtras.discounts.isNotEmpty()) {
+                } else {
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                        thsrExtras.discounts.take(2).forEach { badge ->
-                            val parsedColor = parseHexColor(badge.colorHex) ?: AppColors.info
+                        if (isNextUpcoming) {
                             Box(
                                 modifier = Modifier
                                     .clip(RoundedCornerShape(7.dp))
-                                    .background(parsedColor.copy(alpha = 0.14f))
+                                    .background(AppColors.thsrAccent.copy(alpha = if (isDark) 0.22f else 0.14f))
                                     .padding(horizontal = 7.dp, vertical = 2.dp)
                             ) {
                                 Text(
-                                    text = "${badge.name} ${badge.valueLabel}".trim(),
-                                    style = AppTypography.badge.copy(color = parsedColor)
+                                    text = "下一班",
+                                    style = AppTypography.badge.copy(color = AppColors.thsrAccent)
                                 )
+                            }
+                        }
+                        if (thsrExtras != null && thsrExtras.discounts.isNotEmpty()) {
+                            thsrExtras.discounts.take(if (isNextUpcoming) 1 else 2).forEach { badge ->
+                                val parsedColor = parseHexColor(badge.colorHex) ?: AppColors.info
+                                Box(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(7.dp))
+                                        .background(parsedColor.copy(alpha = 0.14f))
+                                        .padding(horizontal = 7.dp, vertical = 2.dp)
+                                ) {
+                                    Text(
+                                        text = "${badge.name} ${badge.valueLabel}".trim(),
+                                        style = AppTypography.badge.copy(color = parsedColor)
+                                    )
+                                }
                             }
                         }
                     }

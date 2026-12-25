@@ -8,7 +8,6 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.railtime.app.core.designsystem.theme.ThemePreference
-import com.railtime.app.domain.model.FareCabin
 import com.railtime.app.domain.model.UserPreferences
 import com.railtime.app.domain.repository.UserPreferencesRepository
 import kotlinx.coroutines.flow.Flow
@@ -25,7 +24,6 @@ class DataStoreUserPreferencesRepository(
 
     private object Keys {
         val THEME = stringPreferencesKey("theme_preference")
-        val PREFERRED_FARE_CABIN = stringPreferencesKey("preferred_fare_cabin")
         val SHOW_NON_STOP = booleanPreferencesKey("show_non_stop_stations")
         val SYSTEM_LOG_ENABLED = booleanPreferencesKey("system_log_enabled")
         val API_LOG_ENABLED = booleanPreferencesKey("api_log_enabled")
@@ -34,10 +32,8 @@ class DataStoreUserPreferencesRepository(
     override val preferences: Flow<UserPreferences> = context.userPreferencesDataStore.data.map { prefs ->
         val themeName = prefs[Keys.THEME] ?: ThemePreference.SYSTEM.name
         val theme = ThemePreference.entries.firstOrNull { it.name == themeName } ?: ThemePreference.SYSTEM
-        val cabin = FareCabin.fromName(prefs[Keys.PREFERRED_FARE_CABIN] ?: FareCabin.STANDARD.name)
         UserPreferences(
             themePreference = theme,
-            preferredFareCabin = cabin,
             showNonStopStations = prefs[Keys.SHOW_NON_STOP] ?: true,
             isSystemLogEnabled = prefs[Keys.SYSTEM_LOG_ENABLED] ?: true,
             isApiLogEnabled = prefs[Keys.API_LOG_ENABLED] ?: true
@@ -48,10 +44,6 @@ class DataStoreUserPreferencesRepository(
 
     override suspend fun setThemePreference(theme: ThemePreference) {
         context.userPreferencesDataStore.edit { it[Keys.THEME] = theme.name }
-    }
-
-    override suspend fun setPreferredFareCabin(cabin: FareCabin) {
-        context.userPreferencesDataStore.edit { it[Keys.PREFERRED_FARE_CABIN] = cabin.name }
     }
 
     override suspend fun setShowNonStopStations(enabled: Boolean) {

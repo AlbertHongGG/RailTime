@@ -1,6 +1,8 @@
 package com.railtime.app.core.designsystem.picker
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
 import androidx.compose.foundation.layout.Arrangement
@@ -9,15 +11,15 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ChevronLeft
@@ -25,6 +27,7 @@ import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Today
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -33,11 +36,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -54,11 +59,18 @@ import com.railtime.app.core.designsystem.sheet.SheetHeaderAction
 import com.railtime.app.core.designsystem.theme.AppColors
 import com.railtime.app.core.designsystem.theme.AppTypography
 import com.railtime.app.core.designsystem.theme.LocalIsDarkTheme
+import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
+import java.time.temporal.ChronoUnit
 import kotlin.math.abs
+
+private const val CALENDAR_INITIAL_PAGE = 500
+private const val CALENDAR_TOTAL_PAGES = 1000
+private const val CALENDAR_FIXED_ROWS = 6
+private const val CALENDAR_CELLS_PER_MONTH = CALENDAR_FIXED_ROWS * 7
 
 /**
  * 對齊 EquityTracker / LensWise 風格的平滑吸附滾輪選擇器。
@@ -103,7 +115,6 @@ fun <T> WheelPicker(
         modifier = modifier.height(itemHeight * visibleCount),
         contentAlignment = Alignment.Center
     ) {
-        // Center highlight bar
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -148,7 +159,6 @@ fun <T> WheelPicker(
             }
         }
 
-        // Top & Bottom gradient fade mask
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -195,9 +205,7 @@ fun TimePickerSheet(
                     leadingAction = SheetHeaderAction(
                         icon = Icons.Rounded.Schedule,
                         contentDescription = "設為現在時間",
-                        onClick = {
-                            onConfirm(nowTime)
-                        }
+                        onClick = { onConfirm(nowTime) }
                     ),
                     onConfirm = {
                         onConfirm(LocalTime.of(selectedHour, minutes[selectedMinuteIndex]))
@@ -243,8 +251,16 @@ fun TimePickerSheet(
     }
 }
 
+private data class CalendarDayCell(
+    val date: LocalDate,
+    val isCurrentMonth: Boolean
+)
+
 /**
- * 日期月曆選擇下拉面板（對齊 EquityTracker PremiumCalendarPicker 風格）。
+ * 日期月曆選擇下拉面板（1:1 對齊 EquityTracker PremiumCalendarPicker）：
+ * - 上下月切換鈕為無背景純淨 IconButton。
+ * - 固定 6 行 × 7 欄（42 格，含前後月淡色補位日期）與固定高度，跨月切換絕不造成版面收縮跳動。
+ * - 支援左右滑動換月及點擊前後月日期自動切頁。
  */
 @Composable
 fun CalendarPickerSheet(
@@ -255,8 +271,21 @@ fun CalendarPickerSheet(
 ) {
     val isDark = LocalIsDarkTheme.current
     val haptic = LocalHapticFeedback.current
-    var selectedDate by remember { mutableStateOf(initialDate) }
-    var displayedMonth by remember { mutableStateOf(YearMonth.from(initialDate)) }
+    val scope = rememberCoroutineScope()
+
+    val baseMonth = remember(initialDate) { YearMonth.from(initialDate) }
+    var selectedDate by remember(initialDate) { mutableStateOf(initialDate) }
+    val pagerState = rememberPagerState(
+        initialPage = CALENDAR_INITIAL_PAGE,
+        pageCount = { CALENDAR_TOTAL_PAGES }
+    )
+
+    val displayedMonth by remember {
+        derivedStateOf {
+            baseMonth.plusMonths((pagerState.currentPage - CALENDAR_INITIAL_PAGE).toLong())
+        }
+    }
+
     val monthFormatter = remember { DateTimeFormatter.ofPattern("yyyy 年 MM 月") }
     val weekdays = remember { listOf("日", "一", "二", "三", "四", "五", "六") }
 
@@ -272,7 +301,10 @@ fun CalendarPickerSheet(
                         contentDescription = "回到今天",
                         onClick = {
                             selectedDate = today
-                            displayedMonth = YearMonth.from(today)
+                            val monthDiff = ChronoUnit.MONTHS.between(baseMonth, YearMonth.from(today)).toInt()
+                            val targetPage = (CALENDAR_INITIAL_PAGE + monthDiff)
+                                .coerceIn(0, CALENDAR_TOTAL_PAGES - 1)
+                            scope.launch { pagerState.animateScrollToPage(targetPage) }
                         }
                     ),
                     onConfirm = { onConfirm(selectedDate) },
@@ -284,26 +316,23 @@ fun CalendarPickerSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 12.dp)
+                .padding(horizontal = 16.dp, vertical = 8.dp)
         ) {
-            // Month switcher
+            // 無背景純淨上下月切換列（對齊 EquityTracker）
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 4.dp, vertical = 8.dp),
+                    .padding(horizontal = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(36.dp)
-                        .clip(CircleShape)
-                        .background(AppColors.surfaceElevated(isDark))
-                        .clickable {
-                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            displayedMonth = displayedMonth.minusMonths(1)
-                        },
-                    contentAlignment = Alignment.Center
+                IconButton(
+                    onClick = {
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        scope.launch {
+                            pagerState.animateScrollToPage((pagerState.currentPage - 1).coerceAtLeast(0))
+                        }
+                    }
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.ChevronLeft,
@@ -314,19 +343,23 @@ fun CalendarPickerSheet(
 
                 Text(
                     text = displayedMonth.format(monthFormatter),
-                    style = AppTypography.cardTitle.copy(color = AppColors.textPrimary(isDark))
+                    style = AppTypography.cardTitle.copy(
+                        fontSize = 17.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        letterSpacing = 0.5.sp,
+                        color = AppColors.textPrimary(isDark)
+                    )
                 )
 
-                Box(
-                    modifier = Modifier
-                        .size(36.dp)
-                        .clip(CircleShape)
-                        .background(AppColors.surfaceElevated(isDark))
-                        .clickable {
-                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            displayedMonth = displayedMonth.plusMonths(1)
-                        },
-                    contentAlignment = Alignment.Center
+                IconButton(
+                    onClick = {
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        scope.launch {
+                            pagerState.animateScrollToPage(
+                                (pagerState.currentPage + 1).coerceAtMost(CALENDAR_TOTAL_PAGES - 1)
+                            )
+                        }
+                    }
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.ChevronRight,
@@ -336,9 +369,9 @@ fun CalendarPickerSheet(
                 }
             }
 
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(10.dp))
 
-            // Weekday headers
+            // 星期標頭
             Row(modifier = Modifier.fillMaxWidth()) {
                 weekdays.forEach { day ->
                     Text(
@@ -346,8 +379,9 @@ fun CalendarPickerSheet(
                         modifier = Modifier.weight(1f),
                         textAlign = TextAlign.Center,
                         style = AppTypography.caption.copy(
-                            color = AppColors.textMuted(isDark),
-                            fontWeight = FontWeight.Medium
+                            fontSize = 12.5.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = if (isDark) Color.White.copy(alpha = 0.54f) else Color.Black.copy(alpha = 0.50f)
                         )
                     )
                 }
@@ -355,67 +389,137 @@ fun CalendarPickerSheet(
 
             Spacer(modifier = Modifier.height(8.dp))
 
-            // Days grid
-            val firstDayOfMonth = displayedMonth.atDay(1)
-            val startOffset = firstDayOfMonth.dayOfWeek.value % 7 // Sunday = 0
-            val totalDays = displayedMonth.lengthOfMonth()
-            val totalCells = ((startOffset + totalDays + 6) / 7) * 7
-            val rows = totalCells / 7
+            // 固定 6 行高度之 HorizontalPager，確保跨月切換零高度收縮抖動
+            HorizontalPager(
+                state = pagerState,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(288.dp)
+            ) { page ->
+                val pageMonth = baseMonth.plusMonths((page - CALENDAR_INITIAL_PAGE).toLong())
+                val cells = remember(pageMonth) { buildFixedSixRowCells(pageMonth) }
 
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                for (row in 0 until rows) {
-                    Row(modifier = Modifier.fillMaxWidth()) {
-                        for (col in 0 until 7) {
-                            val cellIndex = row * 7 + col
-                            val dayNum = cellIndex - startOffset + 1
-                            if (dayNum in 1..totalDays) {
-                                val cellDate = displayedMonth.atDay(dayNum)
-                                val isSelected = cellDate == selectedDate
-                                val isToday = cellDate == today
-                                val isPast = cellDate.isBefore(today)
-
-                                Box(
+                Column(modifier = Modifier.fillMaxSize()) {
+                    for (row in 0 until CALENDAR_FIXED_ROWS) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .weight(1f)
+                        ) {
+                            for (col in 0 until 7) {
+                                val cell = cells[row * 7 + col]
+                                CalendarDayItem(
+                                    cell = cell,
+                                    isSelected = cell.date == selectedDate,
+                                    isToday = cell.date == today,
+                                    isPast = cell.date.isBefore(today),
+                                    isDark = isDark,
+                                    onClick = {
+                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        selectedDate = cell.date
+                                        if (!cell.isCurrentMonth) {
+                                            val delta = if (cell.date.isBefore(pageMonth.atDay(1))) -1 else 1
+                                            val nextPage = (page + delta).coerceIn(0, CALENDAR_TOTAL_PAGES - 1)
+                                            scope.launch { pagerState.animateScrollToPage(nextPage) }
+                                        }
+                                    },
                                     modifier = Modifier
                                         .weight(1f)
-                                        .aspectRatio(1.15f)
-                                        .padding(2.dp)
-                                        .clip(RoundedCornerShape(12.dp))
-                                        .background(
-                                            when {
-                                                isSelected -> AppColors.thsrAccent
-                                                isToday -> AppColors.thsrAccent.copy(alpha = 0.14f)
-                                                else -> Color.Transparent
-                                            }
-                                        )
-                                        .clickable(enabled = !isPast) {
-                                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                            selectedDate = cellDate
-                                        },
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Text(
-                                        text = dayNum.toString(),
-                                        style = AppTypography.body.copy(
-                                            fontSize = 14.sp,
-                                            fontWeight = if (isSelected || isToday) FontWeight.Bold else FontWeight.Normal,
-                                            fontFeatureSettings = "tnum",
-                                            color = when {
-                                                isSelected -> Color.White
-                                                isPast -> AppColors.textMuted(isDark).copy(alpha = 0.35f)
-                                                isToday -> AppColors.thsrAccent
-                                                else -> AppColors.textPrimary(isDark)
-                                            }
-                                        )
-                                    )
-                                }
-                            } else {
-                                Spacer(modifier = Modifier.weight(1f))
+                                        .fillMaxSize()
+                                )
                             }
                         }
                     }
                 }
             }
-            Spacer(modifier = Modifier.height(16.dp))
+
+            Spacer(modifier = Modifier.height(14.dp))
         }
+    }
+}
+
+private fun buildFixedSixRowCells(month: YearMonth): List<CalendarDayCell> {
+    val firstDay = month.atDay(1)
+    val startOffset = firstDay.dayOfWeek.value % 7 // Sunday = 0
+    val daysInMonth = month.lengthOfMonth()
+    val prevMonth = month.minusMonths(1)
+    val prevMonthDays = prevMonth.lengthOfMonth()
+    val nextMonth = month.plusMonths(1)
+
+    val cells = ArrayList<CalendarDayCell>(CALENDAR_CELLS_PER_MONTH)
+    for (i in 0 until startOffset) {
+        val day = prevMonthDays - startOffset + i + 1
+        cells.add(CalendarDayCell(date = prevMonth.atDay(day), isCurrentMonth = false))
+    }
+    for (day in 1..daysInMonth) {
+        cells.add(CalendarDayCell(date = month.atDay(day), isCurrentMonth = true))
+    }
+    val remaining = CALENDAR_CELLS_PER_MONTH - cells.size
+    for (day in 1..remaining) {
+        cells.add(CalendarDayCell(date = nextMonth.atDay(day), isCurrentMonth = false))
+    }
+    return cells
+}
+
+@Composable
+private fun CalendarDayItem(
+    cell: CalendarDayCell,
+    isSelected: Boolean,
+    isToday: Boolean,
+    isPast: Boolean,
+    isDark: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val shape = RoundedCornerShape(14.dp)
+    val textColor = when {
+        isSelected -> Color.White
+        isPast -> AppColors.textMuted(isDark).copy(alpha = 0.28f)
+        !cell.isCurrentMonth -> if (isDark) Color.White.copy(alpha = 0.26f) else Color.Black.copy(alpha = 0.26f)
+        isToday -> AppColors.thsrAccent
+        else -> AppColors.textPrimary(isDark)
+    }
+
+    val cellModifier = modifier
+        .padding(3.dp)
+        .then(
+            if (isSelected) {
+                Modifier.shadow(
+                    elevation = 4.dp,
+                    shape = shape,
+                    ambientColor = AppColors.thsrAccent.copy(alpha = 0.25f),
+                    spotColor = AppColors.thsrAccent.copy(alpha = 0.35f)
+                )
+            } else {
+                Modifier
+            }
+        )
+        .clip(shape)
+        .background(if (isSelected) AppColors.thsrAccent else Color.Transparent)
+        .then(
+            if (!isSelected && isToday) {
+                Modifier.border(
+                    BorderStroke(1.5.dp, AppColors.thsrAccent.copy(alpha = 0.55f)),
+                    shape
+                )
+            } else {
+                Modifier
+            }
+        )
+        .clickable(enabled = !isPast, onClick = onClick)
+
+    Box(
+        modifier = cellModifier,
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = cell.date.dayOfMonth.toString(),
+            style = AppTypography.body.copy(
+                fontSize = 15.sp,
+                fontWeight = if (isSelected || isToday) FontWeight.Bold else FontWeight.Medium,
+                fontFeatureSettings = "tnum",
+                color = textColor
+            )
+        )
     }
 }

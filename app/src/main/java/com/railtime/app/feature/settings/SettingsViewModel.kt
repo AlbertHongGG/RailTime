@@ -4,7 +4,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.railtime.app.core.designsystem.notification.NotificationController
 import com.railtime.app.core.designsystem.theme.ThemePreference
-import com.railtime.app.domain.model.FareCabin
 import com.railtime.app.domain.model.UserPreferences
 import com.railtime.app.domain.repository.UserPreferencesRepository
 import kotlinx.coroutines.flow.SharingStarted
@@ -25,14 +24,6 @@ class SettingsViewModel(
         viewModelScope.launch {
             preferencesRepository.setThemePreference(theme)
             notificationController.showInfo("外觀主題已設為「${theme.displayName}」")
-        }
-    }
-
-    fun setPreferredFareCabin(cabin: FareCabin) {
-        if (preferences.value.preferredFareCabin == cabin) return
-        viewModelScope.launch {
-            preferencesRepository.setPreferredFareCabin(cabin)
-            notificationController.showInfo("預設車廂已設為「${cabin.displayName}」")
         }
     }
 

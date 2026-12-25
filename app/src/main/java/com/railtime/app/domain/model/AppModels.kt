@@ -36,7 +36,6 @@ data class WidgetConfig(
 
 data class UserPreferences(
     val themePreference: ThemePreference = ThemePreference.SYSTEM,
-    val preferredFareCabin: FareCabin = FareCabin.STANDARD,
     val showNonStopStations: Boolean = true,
     val isSystemLogEnabled: Boolean = true,
     val isApiLogEnabled: Boolean = true

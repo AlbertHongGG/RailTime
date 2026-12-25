@@ -80,11 +80,12 @@ sealed interface TrainExtras {
  */
 enum class FareCabin(
     val displayName: String,
-    val shortName: String
+    val shortName: String,
+    val displayOrder: Int
 ) {
-    STANDARD("標準車廂", "標準"),
-    BUSINESS("商務車廂", "商務"),
-    UNRESERVED("自由座", "自由");
+    STANDARD("標準車廂", "標準", 0),
+    BUSINESS("商務車廂", "商務", 1),
+    UNRESERVED("自由座", "自由", 2);
 
     companion object {
         fun fromName(name: String): FareCabin =
