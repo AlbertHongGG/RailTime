@@ -41,12 +41,15 @@ import com.railtime.app.domain.model.StationId
 private val FAVORITE_CARD_SHAPE = RoundedCornerShape(20.dp)
 
 /**
- * 全寬分組卡片式常用路線清單（取代零散 Tag 膠囊）：
- * 與設定頁卡片視覺語言 100% 一致，純淨單行顯示起訖站（不額外標示運具名稱）。
+ * 全寬分組卡片式常用路線清單：
+ * 點擊僅將起訖站帶入上方搜尋表單（不覆蓋已選日期／時間），
+ * 並以品牌橘色文字輕量標示目前表單已套用之路線。
  */
 @Composable
 fun FavoriteRoutesSection(
     favorites: List<FavoriteRoute>,
+    activeOriginId: StationId,
+    activeDestinationId: StationId,
     resolveStationName: (StationId) -> String,
     onFavoriteClick: (FavoriteRoute) -> Unit,
     onRemoveClick: (FavoriteRoute) -> Unit,
@@ -89,8 +92,11 @@ fun FavoriteRoutesSection(
                             color = AppColors.divider(isDark)
                         )
                     }
+                    val isApplied = fav.originStationId == activeOriginId &&
+                        fav.destinationStationId == activeDestinationId
                     FavoriteRouteRow(
                         routeText = "${resolveStationName(fav.originStationId)} → ${resolveStationName(fav.destinationStationId)}",
+                        isApplied = isApplied,
                         onClick = { onFavoriteClick(fav) },
                         onRemove = { onRemoveClick(fav) }
                     )
@@ -103,6 +109,7 @@ fun FavoriteRoutesSection(
 @Composable
 private fun FavoriteRouteRow(
     routeText: String,
+    isApplied: Boolean,
     onClick: () -> Unit,
     onRemove: () -> Unit
 ) {
@@ -143,7 +150,7 @@ private fun FavoriteRouteRow(
             style = AppTypography.tileTitle.copy(
                 fontSize = 15.5.sp,
                 fontWeight = FontWeight.SemiBold,
-                color = AppColors.textPrimary(isDark)
+                color = if (isApplied) AppColors.thsrAccent else AppColors.textPrimary(isDark)
             ),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,

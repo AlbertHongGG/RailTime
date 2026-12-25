@@ -130,14 +130,27 @@ class SearchViewModel(
         )
     }
 
-    fun buildFavoriteRoute(favorite: FavoriteRoute): AppRoute.TimetableResult {
-        val today = clockProvider.today()
-        return AppRoute.TimetableResult(
-            operatorCode = favorite.operator.code,
-            originStationId = favorite.originStationId.raw,
-            destinationStationId = favorite.destinationStationId.raw,
-            serviceDateIso = today.toString()
-        )
+    fun applyFavorite(favorite: FavoriteRoute) {
+        val origin = registry.findStation(favorite.originStationId) ?: return
+        val destination = registry.findStation(favorite.destinationStationId) ?: return
+        if (origin.id == destination.id) return
+
+        val provider = registry.getProvider(favorite.operator)
+        _uiState.update { state ->
+            if (
+                state.selectedOperator == favorite.operator &&
+                state.originStation.id == origin.id &&
+                state.destinationStation.id == destination.id
+            ) {
+                return@update state
+            }
+            state.copy(
+                selectedOperator = favorite.operator,
+                stations = provider.getStations(),
+                originStation = origin,
+                destinationStation = destination
+            )
+        }
     }
 
     fun removeFavorite(favorite: FavoriteRoute) {

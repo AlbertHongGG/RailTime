@@ -1,0 +1,131 @@
+package com.railtime.app.feature.search
+
+import com.railtime.app.core.designsystem.notification.NotificationController
+import com.railtime.app.core.time.ClockProvider
+import com.railtime.app.data.provider.thsr.ThsrStationCatalog
+import com.railtime.app.domain.model.DailyTimetableData
+import com.railtime.app.domain.model.FavoriteRoute
+import com.railtime.app.domain.model.RailOperator
+import com.railtime.app.domain.model.Station
+import com.railtime.app.domain.model.StationId
+import com.railtime.app.domain.provider.TimetableProvider
+import com.railtime.app.domain.provider.TimetableProviderRegistry
+import com.railtime.app.domain.repository.FavoriteRouteRepository
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Before
+import org.junit.Test
+import java.time.Instant
+import java.time.LocalDate
+import java.time.LocalTime
+import java.time.ZoneId
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class SearchViewModelTest {
+
+    private val testDispatcher = StandardTestDispatcher()
+
+    private val fakeClock = object : ClockProvider {
+        override val zoneId: ZoneId = ZoneId.of("Asia/Taipei")
+        override fun nowInstant(): Instant = Instant.parse("2026-12-25T10:00:00Z")
+    }
+
+    private val fakeProvider = object : TimetableProvider {
+        override val operator: RailOperator = RailOperator.THSR
+        override fun getStations(): List<Station> = ThsrStationCatalog.stations
+        override fun defaultOrigin(): Station = ThsrStationCatalog.defaultOrigin
+        override fun defaultDestination(): Station = ThsrStationCatalog.defaultDestination
+        override suspend fun fetchDailyTimetable(
+            origin: Station,
+            destination: Station,
+            date: LocalDate
+        ): Result<DailyTimetableData> = error("Not used")
+    }
+
+    private val fakeRegistry = TimetableProviderRegistry(mapOf(RailOperator.THSR to fakeProvider))
+
+    private class FakeFavoriteRepo : FavoriteRouteRepository {
+        private val flow = MutableStateFlow<List<FavoriteRoute>>(emptyList())
+        override fun observeFavorites(): Flow<List<FavoriteRoute>> = flow
+        override suspend fun addFavorite(operator: RailOperator, originId: StationId, destinationId: StationId) = Unit
+        override suspend fun removeFavorite(operator: RailOperator, originId: StationId, destinationId: StationId) = Unit
+        override suspend fun removeFavoriteById(id: Long) = Unit
+    }
+
+    @Before
+    fun setUp() {
+        Dispatchers.setMain(testDispatcher)
+    }
+
+    @After
+    fun tearDown() {
+        Dispatchers.resetMain()
+    }
+
+    @Test
+    fun `applyFavorite updates only stations and strictly preserves selected date and time`() {
+        val vm = SearchViewModel(
+            registry = fakeRegistry,
+            favoriteRouteRepository = FakeFavoriteRepo(),
+            clockProvider = fakeClock,
+            notificationController = NotificationController(dispatcher = testDispatcher)
+        )
+
+        val chosenDate = LocalDate.of(2026, 12, 28)
+        val chosenTime = LocalTime.of(9, 15)
+        vm.selectDate(chosenDate)
+        vm.selectTime(chosenTime)
+
+        val fav = FavoriteRoute(
+            id = 1L,
+            operator = RailOperator.THSR,
+            originStationId = StationId.of(RailOperator.THSR, "BanQiao"),
+            destinationStationId = StationId.of(RailOperator.THSR, "ZuoYing"),
+            createdAtEpochMillis = 0L
+        )
+        vm.applyFavorite(fav)
+
+        val state = vm.uiState.value
+        assertEquals("板橋", state.originStation.nameZh)
+        assertEquals("左營", state.destinationStation.nameZh)
+        assertEquals(chosenDate, state.selectedDate)
+        assertEquals(chosenTime, state.selectedTime)
+
+        val route = vm.buildSearchRoute()
+        assertEquals(fav.originStationId.raw, route.originStationId)
+        assertEquals(fav.destinationStationId.raw, route.destinationStationId)
+        assertEquals(chosenDate.toString(), route.serviceDateIso)
+        assertEquals(chosenTime.toString(), route.startTimeIso)
+    }
+
+    @Test
+    fun `applyFavorite ignores invalid station ids without mutating current state`() {
+        val vm = SearchViewModel(
+            registry = fakeRegistry,
+            favoriteRouteRepository = FakeFavoriteRepo(),
+            clockProvider = fakeClock,
+            notificationController = NotificationController(dispatcher = testDispatcher)
+        )
+        val before = vm.uiState.value
+
+        vm.applyFavorite(
+            FavoriteRoute(
+                id = 2L,
+                operator = RailOperator.THSR,
+                originStationId = StationId("THSR:Unknown"),
+                destinationStationId = StationId.of(RailOperator.THSR, "TaiNan"),
+                createdAtEpochMillis = 0L
+            )
+        )
+
+        assertEquals(before.originStation.id, vm.uiState.value.originStation.id)
+        assertEquals(before.destinationStation.id, vm.uiState.value.destinationStation.id)
+    }
+}

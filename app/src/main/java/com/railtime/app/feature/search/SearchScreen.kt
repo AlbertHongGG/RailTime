@@ -141,8 +141,10 @@ fun SearchScreen(
 
             FavoriteRoutesSection(
                 favorites = state.favorites,
+                activeOriginId = state.originStation.id,
+                activeDestinationId = state.destinationStation.id,
                 resolveStationName = viewModel::resolveStationName,
-                onFavoriteClick = { onNavigateToResult(viewModel.buildFavoriteRoute(it)) },
+                onFavoriteClick = viewModel::applyFavorite,
                 onRemoveClick = viewModel::removeFavorite
             )
         }
