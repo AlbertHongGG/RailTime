@@ -46,6 +46,7 @@ import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
 import com.railtime.app.MainActivity
 import com.railtime.app.core.di.requireAppGraph
+import com.railtime.app.domain.model.Station
 import com.railtime.app.domain.model.WidgetConfig
 import com.railtime.app.domain.model.WidgetThemeStyle
 import kotlinx.coroutines.CoroutineScope
@@ -79,6 +80,13 @@ class RailTimetableGlanceWidget : GlanceAppWidget() {
                     WidgetUnconfiguredCard(
                         context = context,
                         appWidgetId = current.appWidgetId,
+                        isSystemDark = isSystemDark
+                    )
+                }
+                is WidgetRenderState.Loading -> {
+                    WidgetLoadingCard(
+                        context = context,
+                        state = current,
                         isSystemDark = isSystemDark
                     )
                 }
@@ -182,6 +190,131 @@ private fun WidgetUnconfiguredCard(
 }
 
 @Composable
+private fun WidgetHeaderRow(
+    context: Context,
+    config: WidgetConfig,
+    originStation: Station,
+    destinationStation: Station,
+    palette: WidgetPalette,
+    isCompactWidth: Boolean
+) {
+    val titleText = config.customTitle?.takeIf { it.isNotBlank() }
+        ?: "${originStation.nameZh} → ${destinationStation.nameZh}"
+
+    Row(
+        modifier = GlanceModifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            modifier = GlanceModifier
+                .cornerRadius(7.dp)
+                .background(ColorProvider(palette.pillBg))
+                .padding(horizontal = 6.dp, vertical = 2.dp)
+        ) {
+            Text(
+                text = config.operator.shortNameZh,
+                style = TextStyle(
+                    color = ColorProvider(palette.accent),
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            )
+        }
+
+        Spacer(modifier = GlanceModifier.width(7.dp))
+
+        Text(
+            text = titleText,
+            modifier = GlanceModifier
+                .defaultWeight()
+                .clickable(
+                    actionStartActivity(
+                        buildDeepLinkIntent(
+                            context = context,
+                            operatorCode = config.operator.code,
+                            originId = originStation.id.raw,
+                            destinationId = destinationStation.id.raw,
+                            trainNumber = null
+                        )
+                    )
+                ),
+            maxLines = 1,
+            style = TextStyle(
+                color = ColorProvider(palette.textPrimary),
+                fontSize = if (isCompactWidth) 14.sp else 15.sp,
+                fontWeight = FontWeight.Bold
+            )
+        )
+
+        Box(
+            modifier = GlanceModifier
+                .size(28.dp)
+                .cornerRadius(14.dp)
+                .background(ColorProvider(palette.rowBg))
+                .clickable(actionRunCallback<RefreshWidgetAction>()),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = "↻",
+                style = TextStyle(
+                    color = ColorProvider(palette.accent),
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            )
+        }
+    }
+}
+
+@Composable
+private fun WidgetLoadingCard(
+    context: Context,
+    state: WidgetRenderState.Loading,
+    isSystemDark: Boolean
+) {
+    val size = LocalSize.current
+    val isCompactWidth = size.width < 230.dp
+    val palette = resolvePalette(state.config.themeStyle, isSystemDark)
+
+    Column(
+        modifier = GlanceModifier
+            .fillMaxSize()
+            .cornerRadius(22.dp)
+            .background(ColorProvider(palette.background))
+            .padding(horizontal = 14.dp, vertical = 12.dp)
+    ) {
+        WidgetHeaderRow(
+            context = context,
+            config = state.config,
+            originStation = state.originStation,
+            destinationStation = state.destinationStation,
+            palette = palette,
+            isCompactWidth = isCompactWidth
+        )
+
+        Spacer(modifier = GlanceModifier.height(8.dp))
+
+        Box(
+            modifier = GlanceModifier
+                .fillMaxWidth()
+                .defaultWeight()
+                .cornerRadius(12.dp)
+                .background(ColorProvider(palette.rowBg)),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = "載入班次中…",
+                style = TextStyle(
+                    color = ColorProvider(palette.textSecondary),
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Medium
+                )
+            )
+        }
+    }
+}
+
+@Composable
 private fun WidgetCardContent(
     context: Context,
     state: WidgetRenderState.Ready,
@@ -191,9 +324,6 @@ private fun WidgetCardContent(
     val isCompactWidth = size.width < 230.dp
     val palette = resolvePalette(state.config.themeStyle, isSystemDark)
 
-    val titleText = state.config.customTitle?.takeIf { it.isNotBlank() }
-        ?: "${state.originStation.nameZh} → ${state.destinationStation.nameZh}"
-
     Column(
         modifier = GlanceModifier
             .fillMaxSize()
@@ -201,70 +331,14 @@ private fun WidgetCardContent(
             .background(ColorProvider(palette.background))
             .padding(horizontal = 14.dp, vertical = 12.dp)
     ) {
-        // Header Row: Operator Pill + Route Title + Manual Refresh (↻)
-        Row(
-            modifier = GlanceModifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Box(
-                modifier = GlanceModifier
-                    .cornerRadius(7.dp)
-                    .background(ColorProvider(palette.pillBg))
-                    .padding(horizontal = 6.dp, vertical = 2.dp)
-            ) {
-                Text(
-                    text = state.config.operator.shortNameZh,
-                    style = TextStyle(
-                        color = ColorProvider(palette.accent),
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                )
-            }
-
-            Spacer(modifier = GlanceModifier.width(7.dp))
-
-            Text(
-                text = titleText,
-                modifier = GlanceModifier
-                    .defaultWeight()
-                    .clickable(
-                        actionStartActivity(
-                            buildDeepLinkIntent(
-                                context = context,
-                                operatorCode = state.config.operator.code,
-                                originId = state.originStation.id.raw,
-                                destinationId = state.destinationStation.id.raw,
-                                trainNumber = null
-                            )
-                        )
-                    ),
-                maxLines = 1,
-                style = TextStyle(
-                    color = ColorProvider(palette.textPrimary),
-                    fontSize = if (isCompactWidth) 14.sp else 15.sp,
-                    fontWeight = FontWeight.Bold
-                )
-            )
-
-            Box(
-                modifier = GlanceModifier
-                    .size(28.dp)
-                    .cornerRadius(14.dp)
-                    .background(ColorProvider(palette.rowBg))
-                    .clickable(actionRunCallback<RefreshWidgetAction>()),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = "↻",
-                    style = TextStyle(
-                        color = ColorProvider(palette.accent),
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                )
-            }
-        }
+        WidgetHeaderRow(
+            context = context,
+            config = state.config,
+            originStation = state.originStation,
+            destinationStation = state.destinationStation,
+            palette = palette,
+            isCompactWidth = isCompactWidth
+        )
 
         Spacer(modifier = GlanceModifier.height(8.dp))
 
