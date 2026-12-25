@@ -5,10 +5,10 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
-import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.railtime.app.core.designsystem.theme.ThemePreference
+import com.railtime.app.domain.model.FareCabin
 import com.railtime.app.domain.model.UserPreferences
 import com.railtime.app.domain.repository.UserPreferencesRepository
 import kotlinx.coroutines.flow.Flow
@@ -25,20 +25,19 @@ class DataStoreUserPreferencesRepository(
 
     private object Keys {
         val THEME = stringPreferencesKey("theme_preference")
-        val AUTO_SCROLL = booleanPreferencesKey("auto_scroll_next_train")
+        val PREFERRED_FARE_CABIN = stringPreferencesKey("preferred_fare_cabin")
         val SHOW_NON_STOP = booleanPreferencesKey("show_non_stop_stations")
-        val WIDGET_SYNC_INTERVAL = intPreferencesKey("widget_sync_interval_minutes")
         val API_LOG_ENABLED = booleanPreferencesKey("api_log_enabled")
     }
 
     override val preferences: Flow<UserPreferences> = context.userPreferencesDataStore.data.map { prefs ->
         val themeName = prefs[Keys.THEME] ?: ThemePreference.SYSTEM.name
         val theme = ThemePreference.entries.firstOrNull { it.name == themeName } ?: ThemePreference.SYSTEM
+        val cabin = FareCabin.fromName(prefs[Keys.PREFERRED_FARE_CABIN] ?: FareCabin.STANDARD.name)
         UserPreferences(
             themePreference = theme,
-            autoScrollToNextTrain = prefs[Keys.AUTO_SCROLL] ?: true,
-            showNonStopStationsByDefault = prefs[Keys.SHOW_NON_STOP] ?: true,
-            widgetSyncIntervalMinutes = prefs[Keys.WIDGET_SYNC_INTERVAL] ?: 60,
+            preferredFareCabin = cabin,
+            showNonStopStations = prefs[Keys.SHOW_NON_STOP] ?: true,
             isApiLogEnabled = prefs[Keys.API_LOG_ENABLED] ?: false
         )
     }
@@ -49,16 +48,12 @@ class DataStoreUserPreferencesRepository(
         context.userPreferencesDataStore.edit { it[Keys.THEME] = theme.name }
     }
 
-    override suspend fun setAutoScrollToNextTrain(enabled: Boolean) {
-        context.userPreferencesDataStore.edit { it[Keys.AUTO_SCROLL] = enabled }
+    override suspend fun setPreferredFareCabin(cabin: FareCabin) {
+        context.userPreferencesDataStore.edit { it[Keys.PREFERRED_FARE_CABIN] = cabin.name }
     }
 
-    override suspend fun setShowNonStopStationsByDefault(enabled: Boolean) {
+    override suspend fun setShowNonStopStations(enabled: Boolean) {
         context.userPreferencesDataStore.edit { it[Keys.SHOW_NON_STOP] = enabled }
-    }
-
-    override suspend fun setWidgetSyncIntervalMinutes(minutes: Int) {
-        context.userPreferencesDataStore.edit { it[Keys.WIDGET_SYNC_INTERVAL] = minutes }
     }
 
     override suspend fun setApiLogEnabled(enabled: Boolean) {

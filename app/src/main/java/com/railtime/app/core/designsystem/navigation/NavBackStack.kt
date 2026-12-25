@@ -70,14 +70,14 @@ class NavBackStack(initialEntries: List<NavEntry>) {
         fun saver(): Saver<NavBackStack, ArrayList<NavEntry>> = Saver(
             save = { stack -> ArrayList(stack.entries) },
             restore = { saved ->
-                NavBackStack(saved.ifEmpty { listOf(NavEntry(route = AppRoute.Timetable)) })
+                NavBackStack(saved.ifEmpty { listOf(NavEntry(route = AppRoute.Search)) })
             }
         )
     }
 }
 
 @Composable
-fun rememberNavBackStack(initialRoute: AppRoute = AppRoute.Timetable): NavBackStack {
+fun rememberNavBackStack(initialRoute: AppRoute = AppRoute.Search): NavBackStack {
     val stackSaver = remember { NavBackStack.saver() }
     return rememberSaveable(saver = stackSaver) {
         NavBackStack(listOf(NavEntry(route = initialRoute)))

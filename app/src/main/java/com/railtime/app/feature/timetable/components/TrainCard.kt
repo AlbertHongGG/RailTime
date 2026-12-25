@@ -27,7 +27,6 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.railtime.app.core.designsystem.theme.AppColors
@@ -35,27 +34,22 @@ import com.railtime.app.core.designsystem.theme.AppTypography
 import com.railtime.app.core.designsystem.theme.LocalIsDarkTheme
 import com.railtime.app.domain.model.TrainExtras
 import com.railtime.app.domain.model.TrainService
-import java.time.Duration
-import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 
+/**
+ * 極簡車次卡片：僅呈現車次、自由座、優惠與起迄時間／時長。
+ * 不顯示途經站點（點擊抽屜檢視）、不顯示假即時倒數、不重複顯示票價。
+ */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun TrainCard(
     train: TrainService,
-    nowDateTime: LocalDateTime,
-    isToday: Boolean,
+    isDeparted: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val isDark = LocalIsDarkTheme.current
     val timeFormatter = remember { DateTimeFormatter.ofPattern("HH:mm") }
-    val isDeparted = isToday && train.departureDateTime.isBefore(nowDateTime)
-    val minutesUntilDeparture = remember(train.departureDateTime, nowDateTime, isToday) {
-        if (!isToday || isDeparted) null
-        else Duration.between(nowDateTime, train.departureDateTime).toMinutes()
-    }
-
     val durationText = remember(train.duration) {
         val h = train.duration.toHours()
         val m = train.duration.toMinutes() % 60
@@ -67,31 +61,23 @@ fun TrainCard(
     }
 
     val thsrExtras = train.extras as? TrainExtras.Thsr
-    val intermediateStops = train.intermediateStoppingStops
 
     Surface(
         modifier = modifier
             .fillMaxWidth()
-            .alpha(if (isDeparted) 0.52f else 1f)
+            .alpha(if (isDeparted) 0.48f else 1f)
             .clip(RoundedCornerShape(18.dp))
             .clickable { onClick() },
         shape = RoundedCornerShape(18.dp),
         color = AppColors.surface(isDark),
-        border = BorderStroke(
-            width = 1.dp,
-            color = if (minutesUntilDeparture != null && minutesUntilDeparture <= 30) {
-                AppColors.thsrAccent.copy(alpha = 0.45f)
-            } else {
-                AppColors.border(isDark)
-            }
-        )
+        border = BorderStroke(1.dp, AppColors.border(isDark))
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp, vertical = 14.dp)
         ) {
-            // Top Row: Train No + Countdown / Departed + Non-reserved Car
+            // Top Row: Train No + Non-reserved Car | Discounts (if any)
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -101,7 +87,6 @@ fun TrainCard(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    // Train number pill
                     Box(
                         modifier = Modifier
                             .clip(RoundedCornerShape(8.dp))
@@ -109,7 +94,7 @@ fun TrainCard(
                             .padding(horizontal = 8.dp, vertical = 3.dp)
                     ) {
                         Text(
-                            text = "高鐵 ${train.trainNumber}",
+                            text = "${train.operator.shortNameZh} ${train.trainNumber}",
                             style = AppTypography.badge.copy(color = AppColors.thsrAccent)
                         )
                     }
@@ -132,36 +117,26 @@ fun TrainCard(
                     }
                 }
 
-                // Status badge
-                when {
-                    isDeparted -> {
-                        Text(
-                            text = "已發車",
-                            style = AppTypography.badge.copy(color = AppColors.textMuted(isDark))
-                        )
-                    }
-                    minutesUntilDeparture != null && minutesUntilDeparture <= 120 -> {
-                        val label = when {
-                            minutesUntilDeparture <= 0 -> "即將發車"
-                            minutesUntilDeparture < 60 -> "$minutesUntilDeparture 分後"
-                            else -> "${minutesUntilDeparture / 60}時${minutesUntilDeparture % 60}分後"
-                        }
-                        Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(8.dp))
-                                .background(
-                                    if (minutesUntilDeparture <= 20) AppColors.success.copy(alpha = 0.16f)
-                                    else AppColors.surfaceElevated(isDark)
+                if (isDeparted) {
+                    Text(
+                        text = "已發車",
+                        style = AppTypography.badge.copy(color = AppColors.textMuted(isDark))
+                    )
+                } else if (thsrExtras != null && thsrExtras.discounts.isNotEmpty()) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                        thsrExtras.discounts.take(2).forEach { badge ->
+                            val parsedColor = parseHexColor(badge.colorHex) ?: AppColors.info
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(7.dp))
+                                    .background(parsedColor.copy(alpha = 0.14f))
+                                    .padding(horizontal = 7.dp, vertical = 2.dp)
+                            ) {
+                                Text(
+                                    text = "${badge.name} ${badge.valueLabel}".trim(),
+                                    style = AppTypography.badge.copy(color = parsedColor)
                                 )
-                                .padding(horizontal = 8.dp, vertical = 3.dp)
-                        ) {
-                            Text(
-                                text = label,
-                                style = AppTypography.badge.copy(
-                                    color = if (minutesUntilDeparture <= 20) AppColors.success
-                                    else AppColors.textSecondary(isDark)
-                                )
-                            )
+                            }
                         }
                     }
                 }
@@ -169,7 +144,7 @@ fun TrainCard(
 
             Spacer(modifier = Modifier.height(10.dp))
 
-            // Middle Row: Departure Time  --- Duration --->  Arrival Time
+            // Main Row: Departure --- Duration ---> Arrival
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
@@ -185,7 +160,6 @@ fun TrainCard(
                     )
                 }
 
-                // Center duration connector
                 Column(
                     modifier = Modifier
                         .weight(1f)
@@ -249,61 +223,15 @@ fun TrainCard(
                     )
                 }
             }
-
-            // Bottom Row: Stopping preview + Discounts
-            Spacer(modifier = Modifier.height(10.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                val stopsSummary = if (train.isDirectBetweenJourney) {
-                    "直達不停"
-                } else {
-                    val names = intermediateStops.joinToString(" · ") { it.station.nameZh }
-                    "途經 ${intermediateStops.size} 站 · $names"
-                }
-
-                Text(
-                    text = stopsSummary,
-                    modifier = Modifier.weight(1f),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    style = AppTypography.caption.copy(
-                        color = if (train.isDirectBetweenJourney) AppColors.success else AppColors.textSecondary(isDark),
-                        fontWeight = if (train.isDirectBetweenJourney) FontWeight.SemiBold else FontWeight.Normal
-                    )
-                )
-            }
-
-            if (thsrExtras != null && thsrExtras.discounts.isNotEmpty()) {
-                Spacer(modifier = Modifier.height(8.dp))
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    thsrExtras.discounts.forEach { badge ->
-                        val parsedColor = parseHexColor(badge.colorHex) ?: AppColors.info
-                        Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(7.dp))
-                                .background(parsedColor.copy(alpha = 0.14f))
-                                .padding(horizontal = 8.dp, vertical = 2.dp)
-                        ) {
-                            Text(
-                                text = "${badge.name} ${badge.valueLabel}".trim(),
-                                style = AppTypography.badge.copy(color = parsedColor)
-                            )
-                        }
-                    }
-                }
-            }
         }
     }
 }
 
-internal fun parseHexColor(hex: String): Color? = runCatching {
-    val clean = hex.trim().removePrefix("#")
-    val colorInt = android.graphics.Color.parseColor("#$clean")
-    Color(colorInt)
-}.getOrNull()
+private fun parseHexColor(raw: String): Color? {
+    val cleaned = raw.trim().removePrefix("#")
+    if (cleaned.length != 6 && cleaned.length != 8) return null
+    return runCatching {
+        val colorInt = cleaned.toLong(16)
+        if (cleaned.length == 6) Color(colorInt or 0xFF000000L) else Color(colorInt)
+    }.getOrNull()
+}

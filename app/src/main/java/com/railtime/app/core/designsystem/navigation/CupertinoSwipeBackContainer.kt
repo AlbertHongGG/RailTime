@@ -11,10 +11,14 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.lifecycle.ViewModelStore
+import androidx.lifecycle.ViewModelStoreOwner
+import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
@@ -51,8 +55,21 @@ fun CupertinoSwipeBackContainer(
     content: @Composable (route: AppRoute) -> Unit
 ) {
     val saveableStateHolder = rememberSaveableStateHolder()
+    val entryViewModelStores = remember { mutableMapOf<String, ViewModelStore>() }
     val scope = rememberCoroutineScope()
     val state = rememberCupertinoSwipeBackState(coroutineScope = scope)
+
+    DisposableEffect(Unit) {
+        onDispose {
+            entryViewModelStores.values.forEach { it.clear() }
+            entryViewModelStores.clear()
+        }
+    }
+
+    fun cleanupEntry(entryId: String) {
+        saveableStateHolder.removeState(entryId)
+        entryViewModelStores.remove(entryId)?.clear()
+    }
 
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         val screenWidthPx = constraints.maxWidth.toFloat()
@@ -67,7 +84,7 @@ fun CupertinoSwipeBackContainer(
                 override fun pop() {
                     scope.launch {
                         state.pop(backStack.canPop) {
-                            backStack.pop()?.let { saveableStateHolder.removeState(it.id) }
+                            backStack.pop()?.let { cleanupEntry(it.id) }
                         }
                     }
                 }
@@ -75,7 +92,7 @@ fun CupertinoSwipeBackContainer(
                 override fun replace(route: AppRoute) {
                     scope.launch {
                         state.snapToIdle()
-                        backStack.replace(route)?.let { saveableStateHolder.removeState(it.id) }
+                        backStack.replace(route)?.let { cleanupEntry(it.id) }
                     }
                 }
             }
@@ -84,7 +101,7 @@ fun CupertinoSwipeBackContainer(
         BackHandler(enabled = backStack.canPop && !state.isTransitioning) {
             scope.launch {
                 state.pop(backStack.canPop) {
-                    backStack.pop()?.let { saveableStateHolder.removeState(it.id) }
+                    backStack.pop()?.let { cleanupEntry(it.id) }
                 }
             }
         }
@@ -101,6 +118,12 @@ fun CupertinoSwipeBackContainer(
             visibleEntries.forEachIndexed { index, entry ->
                 val isTop = index == visibleEntries.lastIndex
                 key(entry.id) {
+                    val entryStoreOwner = remember(entry.id) {
+                        val store = entryViewModelStores.getOrPut(entry.id) { ViewModelStore() }
+                        object : ViewModelStoreOwner {
+                            override val viewModelStore: ViewModelStore = store
+                        }
+                    }
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
@@ -109,8 +132,10 @@ fun CupertinoSwipeBackContainer(
                             }
                             .touchShield(enabled = !isTop)
                     ) {
-                        saveableStateHolder.SaveableStateProvider(key = entry.id) {
-                            content(entry.route)
+                        CompositionLocalProvider(LocalViewModelStoreOwner provides entryStoreOwner) {
+                            saveableStateHolder.SaveableStateProvider(key = entry.id) {
+                                content(entry.route)
+                            }
                         }
 
                         if (isTop && topTranslationX > 0f) {
@@ -184,7 +209,7 @@ fun CupertinoSwipeBackContainer(
                                                         launch {
                                                             state.onDragEnd(vx) {
                                                                 backStack.pop()?.let {
-                                                                    saveableStateHolder.removeState(it.id)
+                                                                    cleanupEntry(it.id)
                                                                 }
                                                             }
                                                         }

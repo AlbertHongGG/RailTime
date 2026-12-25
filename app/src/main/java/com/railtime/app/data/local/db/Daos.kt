@@ -7,27 +7,6 @@ import androidx.room.Query
 import kotlinx.coroutines.flow.Flow
 
 @Dao
-interface TimetableCacheDao {
-    @Query("SELECT * FROM timetable_cache WHERE cacheKey = :cacheKey LIMIT 1")
-    suspend fun getByKey(cacheKey: String): TimetableCacheEntity?
-
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun upsert(entity: TimetableCacheEntity)
-
-    @Query("DELETE FROM timetable_cache WHERE serviceDateIso < :cutoffDateIso")
-    suspend fun deleteExpiredBefore(cutoffDateIso: String)
-
-    @Query("SELECT COUNT(*) FROM timetable_cache")
-    suspend fun count(): Int
-
-    @Query("SELECT COALESCE(SUM(LENGTH(payloadJson)), 0) FROM timetable_cache")
-    suspend fun totalPayloadBytes(): Long
-
-    @Query("DELETE FROM timetable_cache")
-    suspend fun clearAll()
-}
-
-@Dao
 interface FavoriteRouteDao {
     @Query("SELECT * FROM favorite_routes ORDER BY createdAtEpochMillis DESC")
     fun observeAll(): Flow<List<FavoriteRouteEntity>>

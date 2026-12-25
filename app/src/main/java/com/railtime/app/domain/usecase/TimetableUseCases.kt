@@ -15,9 +15,6 @@ import com.railtime.app.domain.repository.TimetableRepository
 import com.railtime.app.domain.repository.WidgetConfigRepository
 import java.time.LocalDate
 
-/**
- * 查詢單日時刻表（整合快取、強制重新整理與領域防呆檢核）。
- */
 class QueryTimetableUseCase(
     private val timetableRepository: TimetableRepository
 ) {
@@ -25,8 +22,7 @@ class QueryTimetableUseCase(
         operator: RailOperator,
         originId: StationId,
         destinationId: StationId,
-        date: LocalDate,
-        forceRefresh: Boolean = false
+        date: LocalDate
     ): Result<DailyTimetableData> {
         if (originId == destinationId) {
             return Result.failure(RailException(RailError.SameStation))
@@ -35,27 +31,17 @@ class QueryTimetableUseCase(
             operator = operator,
             originId = originId,
             destinationId = destinationId,
-            date = date,
-            forceRefresh = forceRefresh
+            date = date
         )
     }
 }
 
-/**
- * 取得指定桌面小工具接下來要發車的 N 班車次。
- * - 支援 [cacheOnly] 零網路快速通道，確保 Glance 渲染不被慢速網路卡死。
- * - 若深夜剩餘班次不足 displayCount，自動銜接明日頭班車次。
- */
 class GetUpcomingWidgetTrainsUseCase(
     private val registry: TimetableProviderRegistry,
     private val timetableRepository: TimetableRepository,
     private val clockProvider: ClockProvider
 ) {
-    suspend operator fun invoke(
-        config: WidgetConfig,
-        forceRefresh: Boolean = false,
-        cacheOnly: Boolean = false
-    ): WidgetTimetableSnapshot {
+    suspend operator fun invoke(config: WidgetConfig): WidgetTimetableSnapshot {
         val provider = registry.getProvider(config.operator)
         val origin = registry.findStation(config.originStationId) ?: provider.defaultOrigin()
         val destination = registry.findStation(config.destinationStationId) ?: provider.defaultDestination()
@@ -66,9 +52,7 @@ class GetUpcomingWidgetTrainsUseCase(
             operator = config.operator,
             originId = origin.id,
             destinationId = destination.id,
-            date = today,
-            forceRefresh = forceRefresh,
-            cacheOnly = cacheOnly
+            date = today
         )
 
         val todayData = todayResult.getOrNull()
@@ -79,9 +63,7 @@ class GetUpcomingWidgetTrainsUseCase(
                 originStation = origin,
                 destinationStation = destination,
                 upcomingTrains = emptyList(),
-                updatedAt = clockProvider.nowInstant(),
-                isFromCache = false,
-                errorMessage = if (cacheOnly) null else errorMsg
+                errorMessage = errorMsg
             )
         }
 
@@ -94,9 +76,7 @@ class GetUpcomingWidgetTrainsUseCase(
                 operator = config.operator,
                 originId = origin.id,
                 destinationId = destination.id,
-                date = tomorrow,
-                forceRefresh = false,
-                cacheOnly = cacheOnly
+                date = tomorrow
             ).getOrNull()
             if (tomorrowData != null) {
                 val existingKeys = combined.map { "${it.trainNumber}_${it.departureDateTime}" }.toSet()
@@ -111,16 +91,11 @@ class GetUpcomingWidgetTrainsUseCase(
             config = config,
             originStation = origin,
             destinationStation = destination,
-            upcomingTrains = combined.sortedBy { it.departureDateTime }.take(config.displayCount),
-            updatedAt = todayData.fetchedAt,
-            isFromCache = todayData.isFromCache
+            upcomingTrains = combined.sortedBy { it.departureDateTime }.take(config.displayCount)
         )
     }
 }
 
-/**
- * 桌面小工具一鍵反轉起訖方向（例如 台北 → 台南 ⇄ 台南 → 台北）。
- */
 class SwapWidgetDirectionUseCase(
     private val widgetConfigRepository: WidgetConfigRepository
 ) {

@@ -24,19 +24,15 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.ConfirmationNumber
 import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.DataObject
 import androidx.compose.material.icons.rounded.DeleteOutline
-import androidx.compose.material.icons.rounded.FastForward
 import androidx.compose.material.icons.rounded.LinearScale
-import androidx.compose.material.icons.rounded.Sync
-import androidx.compose.material.icons.rounded.Timer
-import androidx.compose.material.icons.rounded.Widgets
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -63,30 +59,25 @@ import com.railtime.app.core.designsystem.theme.AppColors
 import com.railtime.app.core.designsystem.theme.AppTypography
 import com.railtime.app.core.designsystem.theme.LocalIsDarkTheme
 import com.railtime.app.core.designsystem.theme.ThemePreference
+import com.railtime.app.domain.model.FareCabin
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
-private enum class SettingsSheet { NONE, THEME_PICKER, SYNC_INTERVAL, CLEAR_CACHE_CONFIRM }
+private enum class SettingsSheet { NONE, THEME, FARE_CABIN }
 
 /**
- * 偏好設定頁面（1:1 延續 LensWise_Android SettingsScreen 視覺與分組規範，無返回按鈕、右滑返回）。
+ * 極簡偏好設定頁（對齊 LensWise 風格：開關列無副標、選擇列僅顯示當前數值、無冗長說明文字）。
  */
 @Composable
 fun SettingsScreen(
     viewModel: SettingsViewModel,
-    onNavigateToWidgetManager: () -> Unit,
     onNavigateToApiLogs: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val isDark = LocalIsDarkTheme.current
-    val state by viewModel.uiState.collectAsState()
-    val prefs = state.preferences
+    val prefs by viewModel.preferences.collectAsState()
     var activeSheet by remember { mutableStateOf(SettingsSheet.NONE) }
-
-    LaunchedEffect(Unit) {
-        viewModel.refreshCacheStats()
-    }
 
     Box(
         modifier = modifier
@@ -102,81 +93,45 @@ fun SettingsScreen(
                 .padding(bottom = 36.dp)
         ) {
             PremiumConfigHeader(
-                title = "偏好設定",
-                subtitle = "SYSTEM CONFIGURATION"
+                title = "設定",
+                subtitle = "SETTINGS"
             )
 
-            // Section 1: 外觀與時刻表顯示
-            SettingsSection(title = "外觀與時刻表顯示") {
+            SettingsSection(title = "顯示") {
                 SettingsTile(
                     icon = Icons.Rounded.DarkMode,
                     iconColor = AppColors.primary,
                     title = "外觀主題",
                     subtitle = prefs.themePreference.displayName,
-                    onTap = { activeSheet = SettingsSheet.THEME_PICKER }
+                    onTap = { activeSheet = SettingsSheet.THEME }
                 )
                 SettingsDivider()
                 SettingsTile(
-                    icon = Icons.Rounded.FastForward,
-                    iconColor = AppColors.primary,
-                    title = "自動捲動至最近班次",
-                    subtitle = "顯示當日全部車次時自動對焦下一班車",
-                    trailing = {
-                        AppSwitch(
-                            checked = prefs.autoScrollToNextTrain,
-                            onCheckedChange = viewModel::setAutoScrollToNextTrain
-                        )
-                    }
+                    icon = Icons.Rounded.ConfirmationNumber,
+                    iconColor = AppColors.thsrAccent,
+                    title = "預設車廂",
+                    subtitle = prefs.preferredFareCabin.displayName,
+                    onTap = { activeSheet = SettingsSheet.FARE_CABIN }
                 )
                 SettingsDivider()
                 SettingsTile(
                     icon = Icons.Rounded.LinearScale,
                     iconColor = AppColors.primary,
-                    title = "停靠站預設顯示過站不停",
-                    subtitle = "於車次時間軸呈現高鐵全線 12 站位置",
+                    title = "顯示過站不停",
                     trailing = {
                         AppSwitch(
-                            checked = prefs.showNonStopStationsByDefault,
-                            onCheckedChange = viewModel::setShowNonStopStationsByDefault
+                            checked = prefs.showNonStopStations,
+                            onCheckedChange = viewModel::setShowNonStopStations
                         )
                     }
                 )
             }
 
-            // Section 2: 桌面小工具
-            SettingsSection(title = "桌面小工具") {
-                SettingsTile(
-                    icon = Icons.Rounded.Widgets,
-                    iconColor = AppColors.thsrAccent,
-                    title = "桌面小工具管理",
-                    subtitle = "檢視、編輯或釘選多組獨立時刻表小工具",
-                    onTap = onNavigateToWidgetManager
-                )
-                SettingsDivider()
-                SettingsTile(
-                    icon = Icons.Rounded.Timer,
-                    iconColor = AppColors.primary,
-                    title = "背景自動同步頻率",
-                    subtitle = "每 ${prefs.widgetSyncIntervalMinutes} 分鐘自動更新小工具快取",
-                    onTap = { activeSheet = SettingsSheet.SYNC_INTERVAL }
-                )
-                SettingsDivider()
-                SettingsTile(
-                    icon = Icons.Rounded.Sync,
-                    iconColor = AppColors.primary,
-                    title = "立即同步所有小工具",
-                    subtitle = "背景強制刷新全部已釘選小工具",
-                    onTap = viewModel::syncWidgetsNow
-                )
-            }
-
-            // Section 3: 資料快取與診斷
-            SettingsSection(title = "資料快取與診斷") {
+            SettingsSection(title = "系統") {
                 SettingsTile(
                     icon = Icons.Rounded.DataObject,
                     iconColor = AppColors.primary,
-                    title = "API 請求除錯日誌",
-                    subtitle = "點擊檢視最近的高鐵 API 封包紀錄",
+                    title = "API 日誌",
                     onTap = onNavigateToApiLogs,
                     trailing = {
                         AppSwitch(
@@ -185,20 +140,11 @@ fun SettingsScreen(
                         )
                     }
                 )
-                SettingsDivider()
-                SettingsTile(
-                    icon = Icons.Rounded.DeleteOutline,
-                    title = "清除本地時刻表快取",
-                    subtitle = "目前共有 ${state.cacheEntryCount} 筆每日路線快取",
-                    isDestructive = true,
-                    onTap = { activeSheet = SettingsSheet.CLEAR_CACHE_CONFIRM }
-                )
             }
         }
 
-        // Bottom Sheets (Zero centered modal dialogs!)
         when (activeSheet) {
-            SettingsSheet.THEME_PICKER -> {
+            SettingsSheet.THEME -> {
                 OptionPickerSheet(
                     title = "外觀主題",
                     options = ThemePreference.entries,
@@ -212,50 +158,18 @@ fun SettingsScreen(
                 )
             }
 
-            SettingsSheet.SYNC_INTERVAL -> {
-                val intervals = listOf(15, 30, 60, 120, 180)
+            SettingsSheet.FARE_CABIN -> {
                 OptionPickerSheet(
-                    title = "小工具同步頻率",
-                    options = intervals,
-                    selected = prefs.widgetSyncIntervalMinutes,
-                    label = { "每 $it 分鐘" },
+                    title = "預設車廂",
+                    options = FareCabin.entries,
+                    selected = prefs.preferredFareCabin,
+                    label = { it.displayName },
                     onSelect = {
-                        viewModel.setWidgetSyncIntervalMinutes(it)
+                        viewModel.setPreferredFareCabin(it)
                         activeSheet = SettingsSheet.NONE
                     },
                     onDismiss = { activeSheet = SettingsSheet.NONE }
                 )
-            }
-
-            SettingsSheet.CLEAR_CACHE_CONFIRM -> {
-                RailFixedSheet(
-                    onDismissRequest = { activeSheet = SettingsSheet.NONE },
-                    headerContent = { dragModifier ->
-                        Column(modifier = Modifier.fillMaxWidth().then(dragModifier)) {
-                            RailSheetHandle()
-                            RailSheetHeader(
-                                title = "清除時刻表快取",
-                                onConfirm = {
-                                    viewModel.clearTimetableCache()
-                                    activeSheet = SettingsSheet.NONE
-                                },
-                                confirmColor = AppColors.danger
-                            )
-                        }
-                    }
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 24.dp, vertical = 16.dp)
-                    ) {
-                        Text(
-                            text = "確定要清除所有已快取的每日時刻表嗎？清除後下次查詢將重新向官方伺服器取得最新班次，不會影響您的常用路線與桌面小工具設定。",
-                            style = AppTypography.body.copy(color = AppColors.textSecondary(isDark))
-                        )
-                        Spacer(modifier = Modifier.height(16.dp))
-                    }
-                }
             }
 
             SettingsSheet.NONE -> Unit
@@ -332,9 +246,6 @@ private fun <T> OptionPickerSheet(
     }
 }
 
-/**
- * API 除錯日誌檢視頁（右滑返回、無返回鍵）。
- */
 @Composable
 fun ApiLogViewerScreen(
     viewModel: SettingsViewModel,
@@ -362,7 +273,7 @@ fun ApiLogViewerScreen(
             item(key = "header") {
                 PremiumConfigHeader(
                     title = "API 日誌",
-                    subtitle = "NETWORK DIAGNOSTICS",
+                    subtitle = "NETWORK LOGS",
                     trailing = {
                         if (logs.isNotEmpty()) {
                             GlassIconButton(
@@ -385,7 +296,7 @@ fun ApiLogViewerScreen(
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
-                            text = "尚無 API 請求紀錄（請於設定開啟除錯日誌）",
+                            text = "尚無紀錄",
                             style = AppTypography.body.copy(color = AppColors.textSecondary(isDark))
                         )
                     }
@@ -448,7 +359,7 @@ fun ApiLogViewerScreen(
                             if (entry.requestSummary.isNotBlank()) {
                                 Spacer(modifier = Modifier.height(4.dp))
                                 Text(
-                                    text = "REQ: ${entry.requestSummary}",
+                                    text = entry.requestSummary,
                                     style = AppTypography.caption.copy(
                                         fontSize = 11.sp,
                                         color = AppColors.textSecondary(isDark)

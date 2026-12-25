@@ -1,9 +1,5 @@
 package com.railtime.app.data.repository
 
-import com.railtime.app.core.time.ClockProvider
-import com.railtime.app.data.local.cache.TimetableCacheSerializer
-import com.railtime.app.data.local.db.TimetableCacheDao
-import com.railtime.app.data.local.db.TimetableCacheEntity
 import com.railtime.app.data.provider.thsr.ThsrStationCatalog
 import com.railtime.app.domain.model.DailyTimetableData
 import com.railtime.app.domain.model.RailError
@@ -16,41 +12,20 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.runTest
-import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.net.SocketTimeoutException
-import java.time.Instant
 import java.time.LocalDate
-import java.time.ZoneId
 import java.util.concurrent.atomic.AtomicInteger
 
 class TimetableRepositoryImplTest {
 
     private val taipei = ThsrStationCatalog.findByCode("TaiPei")!!
     private val tainan = ThsrStationCatalog.findByCode("TaiNan")!!
-    private val fixedInstant = Instant.parse("2026-12-25T04:00:00Z")
-
-    private val fakeClock = object : ClockProvider {
-        override val zoneId: ZoneId = ZoneId.of("Asia/Taipei")
-        override fun nowInstant(): Instant = fixedInstant
-    }
-
-    private class InMemoryCacheDao : TimetableCacheDao {
-        private val map = mutableMapOf<String, TimetableCacheEntity>()
-        override suspend fun getByKey(cacheKey: String): TimetableCacheEntity? = map[cacheKey]
-        override suspend fun upsert(entity: TimetableCacheEntity) { map[entity.cacheKey] = entity }
-        override suspend fun deleteExpiredBefore(cutoffDateIso: String) {
-            map.entries.removeIf { it.value.serviceDateIso < cutoffDateIso }
-        }
-        override suspend fun count(): Int = map.size
-        override suspend fun totalPayloadBytes(): Long = map.values.sumOf { it.payloadJson.length.toLong() }
-        override suspend fun clearAll() = map.clear()
-    }
 
     @Test
-    fun `deduplicates concurrent in-flight requests for the same route and date`() = runTest {
+    fun `deduplicates concurrent in-flight requests and fetches fresh on subsequent calls`() = runTest {
         val remoteCalls = AtomicInteger(0)
         val provider = object : TimetableProvider {
             override val operator: RailOperator = RailOperator.THSR
@@ -63,7 +38,7 @@ class TimetableRepositoryImplTest {
                 date: LocalDate
             ): Result<DailyTimetableData> {
                 remoteCalls.incrementAndGet()
-                delay(100)
+                delay(80)
                 return Result.success(
                     DailyTimetableData(
                         operator = RailOperator.THSR,
@@ -71,34 +46,33 @@ class TimetableRepositoryImplTest {
                         destinationStation = destination,
                         serviceDate = date,
                         services = emptyList(),
-                        fares = emptyList(),
-                        fetchedAt = fixedInstant,
-                        isFromCache = false
+                        fares = emptyList()
                     )
                 )
             }
         }
 
         val repo = TimetableRepositoryImpl(
-            registry = TimetableProviderRegistry(mapOf(RailOperator.THSR to provider)),
-            cacheDao = InMemoryCacheDao(),
-            cacheSerializer = TimetableCacheSerializer(Json { ignoreUnknownKeys = true }),
-            clockProvider = fakeClock
+            registry = TimetableProviderRegistry(mapOf(RailOperator.THSR to provider))
         )
 
         val date = LocalDate.of(2026, 12, 25)
-        val results = listOf(
-            async { repo.getDailyTimetable(RailOperator.THSR, taipei.id, tainan.id, date) },
+        // Concurrent calls share the same in-flight request
+        val concurrent = listOf(
             async { repo.getDailyTimetable(RailOperator.THSR, taipei.id, tainan.id, date) },
             async { repo.getDailyTimetable(RailOperator.THSR, taipei.id, tainan.id, date) }
         ).awaitAll()
-
-        assertTrue(results.all { it.isSuccess })
+        assertTrue(concurrent.all { it.isSuccess })
         assertEquals(1, remoteCalls.get())
+
+        // Subsequent search fetches fresh (zero cache)
+        val second = repo.getDailyTimetable(RailOperator.THSR, taipei.id, tainan.id, date)
+        assertTrue(second.isSuccess)
+        assertEquals(2, remoteCalls.get())
     }
 
     @Test
-    fun `maps network timeout to user-friendly RailError Timeout when cache is empty`() = runTest {
+    fun `maps network timeout to user-friendly RailError Timeout`() = runTest {
         val provider = object : TimetableProvider {
             override val operator: RailOperator = RailOperator.THSR
             override fun getStations(): List<Station> = ThsrStationCatalog.stations
@@ -112,10 +86,7 @@ class TimetableRepositoryImplTest {
         }
 
         val repo = TimetableRepositoryImpl(
-            registry = TimetableProviderRegistry(mapOf(RailOperator.THSR to provider)),
-            cacheDao = InMemoryCacheDao(),
-            cacheSerializer = TimetableCacheSerializer(Json { ignoreUnknownKeys = true }),
-            clockProvider = fakeClock
+            registry = TimetableProviderRegistry(mapOf(RailOperator.THSR to provider))
         )
 
         val result = repo.getDailyTimetable(RailOperator.THSR, taipei.id, tainan.id, LocalDate.of(2026, 12, 25))

@@ -1,0 +1,158 @@
+package com.railtime.app.feature.search
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.railtime.app.core.designsystem.component.ToastController
+import com.railtime.app.core.designsystem.navigation.AppRoute
+import com.railtime.app.core.time.ClockProvider
+import com.railtime.app.domain.model.FavoriteRoute
+import com.railtime.app.domain.model.RailOperator
+import com.railtime.app.domain.model.Station
+import com.railtime.app.domain.model.StationId
+import com.railtime.app.domain.provider.TimetableProviderRegistry
+import com.railtime.app.domain.repository.FavoriteRouteRepository
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import java.time.LocalDate
+import java.time.LocalTime
+
+data class SearchUiState(
+    val availableOperators: List<RailOperator>,
+    val selectedOperator: RailOperator,
+    val stations: List<Station>,
+    val originStation: Station,
+    val destinationStation: Station,
+    val selectedDate: LocalDate,
+    val today: LocalDate,
+    val selectedTime: LocalTime?,
+    val favorites: List<FavoriteRoute> = emptyList()
+)
+
+class SearchViewModel(
+    private val registry: TimetableProviderRegistry,
+    private val favoriteRouteRepository: FavoriteRouteRepository,
+    private val clockProvider: ClockProvider,
+    private val toastController: ToastController
+) : ViewModel() {
+
+    private val _uiState = MutableStateFlow(buildInitialState())
+    val uiState: StateFlow<SearchUiState> = _uiState.asStateFlow()
+
+    init {
+        viewModelScope.launch {
+            favoriteRouteRepository.observeFavorites().collect { favs ->
+                _uiState.update { it.copy(favorites = favs) }
+            }
+        }
+    }
+
+    private fun buildInitialState(): SearchUiState {
+        val operators = registry.availableOperators
+        val defaultOp = operators.firstOrNull() ?: RailOperator.THSR
+        val provider = registry.getProvider(defaultOp)
+        val today = clockProvider.today()
+        return SearchUiState(
+            availableOperators = operators,
+            selectedOperator = defaultOp,
+            stations = provider.getStations(),
+            originStation = provider.defaultOrigin(),
+            destinationStation = provider.defaultDestination(),
+            selectedDate = today,
+            today = today,
+            selectedTime = null
+        )
+    }
+
+    fun refreshToday() {
+        val today = clockProvider.today()
+        _uiState.update { state ->
+            val adjustedDate = if (state.selectedDate.isBefore(today)) today else state.selectedDate
+            state.copy(today = today, selectedDate = adjustedDate)
+        }
+    }
+
+    fun selectOperator(operator: RailOperator) {
+        if (_uiState.value.selectedOperator == operator) return
+        val provider = registry.getProvider(operator)
+        _uiState.update {
+            it.copy(
+                selectedOperator = operator,
+                stations = provider.getStations(),
+                originStation = provider.defaultOrigin(),
+                destinationStation = provider.defaultDestination()
+            )
+        }
+    }
+
+    fun selectOrigin(station: Station) {
+        _uiState.update { state ->
+            val newDest = if (state.destinationStation.id == station.id) state.originStation else state.destinationStation
+            state.copy(originStation = station, destinationStation = newDest)
+        }
+    }
+
+    fun selectDestination(station: Station) {
+        _uiState.update { state ->
+            val newOrigin = if (state.originStation.id == station.id) state.destinationStation else state.originStation
+            state.copy(originStation = newOrigin, destinationStation = station)
+        }
+    }
+
+    fun swapStations() {
+        _uiState.update { state ->
+            state.copy(originStation = state.destinationStation, destinationStation = state.originStation)
+        }
+    }
+
+    fun selectDate(date: LocalDate) {
+        _uiState.update { it.copy(selectedDate = date) }
+    }
+
+    fun selectTime(time: LocalTime) {
+        _uiState.update { it.copy(selectedTime = time) }
+    }
+
+    fun clearTime() {
+        _uiState.update { it.copy(selectedTime = null) }
+    }
+
+    fun buildSearchRoute(): AppRoute.TimetableResult {
+        val state = _uiState.value
+        return AppRoute.TimetableResult(
+            operatorCode = state.selectedOperator.code,
+            originStationId = state.originStation.id.raw,
+            destinationStationId = state.destinationStation.id.raw,
+            serviceDateIso = state.selectedDate.toString(),
+            startTimeIso = state.selectedTime?.toString()
+        )
+    }
+
+    fun buildFavoriteRoute(favorite: FavoriteRoute): AppRoute.TimetableResult {
+        val today = clockProvider.today()
+        return AppRoute.TimetableResult(
+            operatorCode = favorite.operator.code,
+            originStationId = favorite.originStationId.raw,
+            destinationStationId = favorite.destinationStationId.raw,
+            serviceDateIso = today.toString()
+        )
+    }
+
+    fun removeFavorite(favorite: FavoriteRoute) {
+        viewModelScope.launch {
+            favoriteRouteRepository.removeFavorite(
+                favorite.operator,
+                favorite.originStationId,
+                favorite.destinationStationId
+            )
+            toastController.showInfo("已移除常用路線")
+        }
+    }
+
+    fun resolveStationName(stationId: StationId): String =
+        registry.findStation(stationId)?.nameZh ?: stationId.stationCode
+
+    fun nowTime(): LocalTime = clockProvider.nowTime().withSecond(0).withNano(0)
+}

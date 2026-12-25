@@ -26,8 +26,8 @@ buildOutputCleanup/
 .cxx/
 obj/
 
-# Note: app/schemas/ (Room database schema exports) is intentionally tracked
-# for safe future database migrations.
+# Room exported schemas (not tracked during active dev)
+/app/schemas/
 
 # ==========================================
 # Local Configuration & Secrets
@@ -75,6 +75,7 @@ proguard_logs/
 
 # Network capture archives
 *.har
+/highrailed.json
 
 # ==========================================
 # OS-Specific Files

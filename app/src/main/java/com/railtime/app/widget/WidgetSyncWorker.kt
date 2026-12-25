@@ -4,10 +4,8 @@ import android.content.Context
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
-import androidx.work.ExistingWorkPolicy
 import androidx.work.ListenableWorker
 import androidx.work.NetworkType
-import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerFactory
@@ -23,7 +21,7 @@ class WidgetSyncWorker(
 
     override suspend fun doWork(): Result {
         return runCatching {
-            widgetOrchestrator.syncAllActiveWidgets(forceRefresh = false)
+            widgetOrchestrator.updateAllActiveWidgets()
             Result.success()
         }.getOrElse {
             Result.retry()
@@ -31,9 +29,6 @@ class WidgetSyncWorker(
     }
 }
 
-/**
- * 純 Kotlin 編譯期安全之 WorkManager 工廠，完全取代 HiltWorkerFactory。
- */
 class RailTimeWorkerFactory(
     private val appGraph: RailTimeAppGraph
 ) : WorkerFactory() {
@@ -56,35 +51,24 @@ class WidgetScheduler(
     private val appContext: Context
 ) {
     companion object {
-        private const val PERIODIC_WORK_NAME = "railtime_widget_periodic_sync"
-        private const val IMMEDIATE_WORK_NAME = "railtime_widget_immediate_sync"
+        private const val PERIODIC_WORK_NAME = "railtime_widget_update"
     }
 
-    fun schedulePeriodicSync(intervalMinutes: Int) {
-        val clamped = intervalMinutes.coerceAtLeast(15).toLong()
+    fun scheduleDefaultPeriodicUpdate() {
         val constraints = Constraints.Builder()
             .setRequiredNetworkType(NetworkType.CONNECTED)
             .build()
-        val request = PeriodicWorkRequestBuilder<WidgetSyncWorker>(clamped, TimeUnit.MINUTES)
+        val request = PeriodicWorkRequestBuilder<WidgetSyncWorker>(30, TimeUnit.MINUTES)
             .setConstraints(constraints)
             .build()
         WorkManager.getInstance(appContext).enqueueUniquePeriodicWork(
             PERIODIC_WORK_NAME,
-            ExistingPeriodicWorkPolicy.UPDATE,
+            ExistingPeriodicWorkPolicy.KEEP,
             request
         )
     }
 
-    fun triggerImmediateSync() {
-        val request = OneTimeWorkRequestBuilder<WidgetSyncWorker>().build()
-        WorkManager.getInstance(appContext).enqueueUniqueWork(
-            IMMEDIATE_WORK_NAME,
-            ExistingWorkPolicy.REPLACE,
-            request
-        )
-    }
-
-    fun cancelPeriodicSync() {
+    fun cancelPeriodicUpdate() {
         WorkManager.getInstance(appContext).cancelUniqueWork(PERIODIC_WORK_NAME)
     }
 }

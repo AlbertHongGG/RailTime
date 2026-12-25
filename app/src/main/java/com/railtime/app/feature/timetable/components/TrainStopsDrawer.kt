@@ -3,7 +3,6 @@ package com.railtime.app.feature.timetable.components
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,16 +18,10 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Widgets
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -37,7 +30,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.railtime.app.core.designsystem.component.AppSwitch
 import com.railtime.app.core.designsystem.sheet.RailAdjustableDrawer
 import com.railtime.app.core.designsystem.sheet.RailFixedSheet
 import com.railtime.app.core.designsystem.sheet.RailSheetHandle
@@ -52,20 +44,17 @@ import com.railtime.app.domain.model.TrainService
 import java.time.format.DateTimeFormatter
 
 /**
- * 列車停靠站時間軸詳情（可自由拖拉高度之底部抽屜）。
- * 完整展示經過之所有站點與時間，並清楚區分上車站、途經停靠站、過站不停與下車站。
+ * 純淨列車停靠站時間軸抽屜：
+ * 僅呈現該車次之經過／停靠站點與時間（是否顯示過站不停統一由設定頁控制，無多餘開關、無重複票價與按鈕）。
  */
 @Composable
 fun TrainStopsDrawer(
     train: TrainService,
-    fares: List<FareOption>,
-    showNonStopDefault: Boolean,
-    onPinWidgetClick: () -> Unit,
+    showNonStopping: Boolean,
     onDismiss: () -> Unit
 ) {
     val isDark = LocalIsDarkTheme.current
     val timeFormatter = remember { DateTimeFormatter.ofPattern("HH:mm") }
-    var showNonStopping by remember(train.trainNumber) { mutableStateOf(showNonStopDefault) }
     val thsrExtras = train.extras as? TrainExtras.Thsr
 
     val displayedStops = remember(train.stops, showNonStopping) {
@@ -80,14 +69,13 @@ fun TrainStopsDrawer(
 
     RailAdjustableDrawer(
         onDismissRequest = onDismiss,
-        defaultHeightRatio = 0.68f,
-        maxHeightRatio = 0.92f,
+        defaultHeightRatio = 0.64f,
+        maxHeightRatio = 0.90f,
         headerContent = { dragModifier ->
             Column(modifier = Modifier.fillMaxWidth().then(dragModifier)) {
                 RailSheetHandle()
-                RailSheetHeader(title = "高鐵 ${train.trainNumber} 停靠站")
+                RailSheetHeader(title = "${train.operator.shortNameZh} ${train.trainNumber}")
 
-                // Journey summary bar
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -128,33 +116,7 @@ fun TrainStopsDrawer(
                     }
                 }
 
-                // Toggle non-stop stations
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 24.dp, vertical = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Text(
-                        text = "顯示過站不停車站",
-                        style = AppTypography.caption.copy(
-                            fontSize = 13.sp,
-                            color = AppColors.textSecondary(isDark)
-                        )
-                    )
-                    AppSwitch(
-                        checked = showNonStopping,
-                        onCheckedChange = { showNonStopping = it },
-                        width = 44.dp,
-                        height = 24.dp
-                    )
-                }
-
-                HorizontalDivider(
-                    modifier = Modifier.padding(top = 6.dp),
-                    color = AppColors.divider(isDark)
-                )
+                HorizontalDivider(color = AppColors.divider(isDark))
             }
         }
     ) {
@@ -189,7 +151,6 @@ fun TrainStopsDrawer(
                         .alpha(if (isOutsideJourney) 0.45f else 1f),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    // Departure time column (tabular)
                     Box(
                         modifier = Modifier.width(56.dp),
                         contentAlignment = Alignment.CenterStart
@@ -212,7 +173,6 @@ fun TrainStopsDrawer(
                         )
                     }
 
-                    // Timeline rail & dot
                     Column(
                         modifier = Modifier.width(26.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
@@ -271,7 +231,6 @@ fun TrainStopsDrawer(
 
                     Spacer(modifier = Modifier.width(12.dp))
 
-                    // Station name & tags
                     Row(
                         modifier = Modifier.weight(1f),
                         verticalAlignment = Alignment.CenterVertically,
@@ -294,129 +253,38 @@ fun TrainStopsDrawer(
                         }
 
                         when {
-                            stop.segmentRole == StopSegmentRole.BOARDING -> {
-                                RolePill("上車", AppColors.thsrAccent)
-                            }
-                            stop.segmentRole == StopSegmentRole.ALIGHTING -> {
-                                RolePill("下車", AppColors.success)
-                            }
-                            !stop.isStopping -> {
-                                Text(
-                                    text = "過站不停",
-                                    style = AppTypography.caption.copy(
-                                        fontSize = 11.sp,
-                                        color = AppColors.textMuted(isDark)
-                                    )
+                            stop.segmentRole == StopSegmentRole.BOARDING -> RolePill("上車", AppColors.thsrAccent)
+                            stop.segmentRole == StopSegmentRole.ALIGHTING -> RolePill("下車", AppColors.thsrAccent)
+                            !stop.isStopping -> Text(
+                                text = "不停靠",
+                                style = AppTypography.caption.copy(
+                                    fontSize = 11.sp,
+                                    color = AppColors.textMuted(isDark)
                                 )
-                            }
+                            )
                         }
                     }
                 }
-            }
-
-            // Fare summary + Pin Widget CTA inside drawer footer
-            if (fares.isNotEmpty()) {
-                item {
-                    Spacer(modifier = Modifier.height(16.dp))
-                    Text(
-                        text = "本區間參考票價",
-                        style = AppTypography.sectionHeader.copy(color = AppColors.textSecondary(isDark))
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        fares.forEach { fare ->
-                            Column(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .clip(RoundedCornerShape(14.dp))
-                                    .background(AppColors.surfaceElevated(isDark))
-                                    .padding(vertical = 10.dp, horizontal = 10.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally
-                            ) {
-                                Text(
-                                    text = fare.cabinName,
-                                    style = AppTypography.caption.copy(color = AppColors.textSecondary(isDark))
-                                )
-                                Spacer(modifier = Modifier.height(3.dp))
-                                Text(
-                                    text = "$${fare.fullPrice}",
-                                    style = AppTypography.timeSecondary.copy(color = AppColors.textPrimary(isDark))
-                                )
-                                Text(
-                                    text = "優待 $${fare.concessionPrice}",
-                                    style = AppTypography.caption.copy(
-                                        fontSize = 10.5.sp,
-                                        fontFeatureSettings = "tnum",
-                                        color = AppColors.textMuted(isDark)
-                                    )
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-
-            item {
-                Spacer(modifier = Modifier.height(16.dp))
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(AppColors.thsrAccent.copy(alpha = 0.14f))
-                        .border(
-                            BorderStroke(1.dp, AppColors.thsrAccent.copy(alpha = 0.3f)),
-                            RoundedCornerShape(16.dp)
-                        )
-                        .clickable {
-                            onDismiss()
-                            onPinWidgetClick()
-                        }
-                        .padding(vertical = 13.dp),
-                    horizontalArrangement = Arrangement.Center,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Widgets,
-                        contentDescription = null,
-                        tint = AppColors.thsrAccent,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = "管理或新增此路線桌面小工具",
-                        style = AppTypography.tileTitle.copy(
-                            color = AppColors.thsrAccent,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                    )
-                }
-                Spacer(modifier = Modifier.height(12.dp))
             }
         }
     }
 }
 
 @Composable
-private fun RolePill(label: String, color: Color) {
+private fun RolePill(text: String, color: Color) {
     Box(
         modifier = Modifier
             .clip(RoundedCornerShape(8.dp))
-            .background(color.copy(alpha = 0.16f))
+            .background(color.copy(alpha = 0.14f))
             .padding(horizontal = 8.dp, vertical = 2.dp)
     ) {
         Text(
-            text = label,
+            text = text,
             style = AppTypography.badge.copy(color = color)
         )
     }
 }
 
-/**
- * 票價詳情下拉面板。
- */
 @Composable
 fun FareDetailSheet(
     originName: String,
@@ -447,36 +315,34 @@ fun FareDetailSheet(
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(16.dp))
                         .background(AppColors.surfaceElevated(isDark))
+                        .border(BorderStroke(1.dp, AppColors.border(isDark)), RoundedCornerShape(16.dp))
                         .padding(horizontal = 16.dp, vertical = 14.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Text(
-                        text = fare.cabinName,
+                        text = fare.cabin.displayName,
                         style = AppTypography.cardTitle.copy(color = AppColors.textPrimary(isDark))
                     )
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(16.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                         Column(horizontalAlignment = Alignment.End) {
                             Text(
                                 text = "全票",
                                 style = AppTypography.caption.copy(color = AppColors.textMuted(isDark))
                             )
                             Text(
-                                text = "$${fare.fullPrice}",
-                                style = AppTypography.timeSecondary.copy(color = AppColors.textPrimary(isDark))
+                                text = "\$${fare.fullPrice}",
+                                style = AppTypography.timeSecondary.copy(color = AppColors.thsrAccent)
                             )
                         }
                         Column(horizontalAlignment = Alignment.End) {
                             Text(
-                                text = "優待票",
+                                text = "優待",
                                 style = AppTypography.caption.copy(color = AppColors.textMuted(isDark))
                             )
                             Text(
-                                text = "$${fare.concessionPrice}",
-                                style = AppTypography.timeSecondary.copy(color = AppColors.thsrAccent)
+                                text = "\$${fare.concessionPrice}",
+                                style = AppTypography.timeSecondary.copy(color = AppColors.textSecondary(isDark))
                             )
                         }
                     }

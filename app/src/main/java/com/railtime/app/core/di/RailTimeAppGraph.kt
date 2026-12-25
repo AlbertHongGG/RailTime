@@ -6,9 +6,9 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.room.Room
 import com.railtime.app.core.designsystem.component.ToastController
+import com.railtime.app.core.designsystem.navigation.AppRoute
 import com.railtime.app.core.time.ClockProvider
 import com.railtime.app.core.time.TaipeiClockProvider
-import com.railtime.app.data.local.cache.TimetableCacheSerializer
 import com.railtime.app.data.local.db.RailTimeDatabase
 import com.railtime.app.data.local.preferences.DataStoreUserPreferencesRepository
 import com.railtime.app.data.network.RailNetworkInterceptor
@@ -29,9 +29,9 @@ import com.railtime.app.domain.repository.WidgetConfigRepository
 import com.railtime.app.domain.usecase.GetUpcomingWidgetTrainsUseCase
 import com.railtime.app.domain.usecase.QueryTimetableUseCase
 import com.railtime.app.domain.usecase.SwapWidgetDirectionUseCase
+import com.railtime.app.feature.result.TimetableResultViewModel
+import com.railtime.app.feature.search.SearchViewModel
 import com.railtime.app.feature.settings.SettingsViewModel
-import com.railtime.app.feature.timetable.TimetableViewModel
-import com.railtime.app.feature.widgetmanager.WidgetManagerViewModel
 import com.railtime.app.widget.WidgetConfigViewModel
 import com.railtime.app.widget.WidgetOrchestrator
 import com.railtime.app.widget.WidgetScheduler
@@ -42,10 +42,6 @@ import retrofit2.Retrofit
 import retrofit2.converter.kotlinx.serialization.asConverterFactory
 import java.util.concurrent.TimeUnit
 
-/**
- * 純 Kotlin 編譯期強型別依賴圖（零反射、零 ASM 位元組碼魔改、零靜態全域單例）。
- * 未來 Phase 6 接入台鐵時，僅需在 [timetableProviderRegistry] 註冊 TraTimetableProvider 即可全站生效。
- */
 class RailTimeAppGraph(
     private val appContext: Context
 ) {
@@ -53,7 +49,6 @@ class RailTimeAppGraph(
         private const val THSR_BASE_URL = "https://www.thsrc.com.tw/"
     }
 
-    // Core
     val clockProvider: ClockProvider by lazy { TaipeiClockProvider() }
 
     val json: Json by lazy {
@@ -67,7 +62,6 @@ class RailTimeAppGraph(
 
     val toastController: ToastController by lazy { ToastController() }
 
-    // Local persistence
     private val database: RailTimeDatabase by lazy {
         Room.databaseBuilder(
             appContext,
@@ -92,7 +86,6 @@ class RailTimeAppGraph(
         WidgetConfigRepositoryImpl(database.widgetConfigDao())
     }
 
-    // Networking & Rail Providers
     private val networkInterceptor: RailNetworkInterceptor by lazy {
         RailNetworkInterceptor(
             preferencesRepository = userPreferencesRepository,
@@ -124,8 +117,7 @@ class RailTimeAppGraph(
     private val thsrProvider: ThsrWebTimetableProvider by lazy {
         ThsrWebTimetableProvider(
             apiService = thsrApiService,
-            mapper = thsrTimetableMapper,
-            clockProvider = clockProvider
+            mapper = thsrTimetableMapper
         )
     }
 
@@ -138,20 +130,10 @@ class RailTimeAppGraph(
         )
     }
 
-    private val cacheSerializer: TimetableCacheSerializer by lazy {
-        TimetableCacheSerializer(json)
-    }
-
     val timetableRepository: TimetableRepository by lazy {
-        TimetableRepositoryImpl(
-            registry = timetableProviderRegistry,
-            cacheDao = database.timetableCacheDao(),
-            cacheSerializer = cacheSerializer,
-            clockProvider = clockProvider
-        )
+        TimetableRepositoryImpl(registry = timetableProviderRegistry)
     }
 
-    // UseCases
     val queryTimetableUseCase: QueryTimetableUseCase by lazy {
         QueryTimetableUseCase(timetableRepository)
     }
@@ -168,7 +150,6 @@ class RailTimeAppGraph(
         SwapWidgetDirectionUseCase(widgetConfigRepository)
     }
 
-    // Widget Engine
     val widgetScheduler: WidgetScheduler by lazy {
         WidgetScheduler(appContext)
     }
@@ -178,37 +159,20 @@ class RailTimeAppGraph(
             appContext = appContext,
             registry = timetableProviderRegistry,
             widgetConfigRepository = widgetConfigRepository,
-            userPreferencesRepository = userPreferencesRepository,
             getUpcomingWidgetTrainsUseCase = getUpcomingWidgetTrainsUseCase,
             swapWidgetDirectionUseCase = swapWidgetDirectionUseCase,
             widgetScheduler = widgetScheduler
         )
     }
 
-    // ViewModel Factories (Official AndroidX viewModelFactory, zero reflection)
-    val timetableViewModelFactory: ViewModelProvider.Factory by lazy {
+    // ViewModel Factories
+    val searchViewModelFactory: ViewModelProvider.Factory by lazy {
         viewModelFactory {
             initializer {
-                TimetableViewModel(
+                SearchViewModel(
                     registry = timetableProviderRegistry,
-                    queryTimetableUseCase = queryTimetableUseCase,
                     favoriteRouteRepository = favoriteRouteRepository,
-                    userPreferencesRepository = userPreferencesRepository,
                     clockProvider = clockProvider,
-                    toastController = toastController
-                )
-            }
-        }
-    }
-
-    val widgetManagerViewModelFactory: ViewModelProvider.Factory by lazy {
-        viewModelFactory {
-            initializer {
-                WidgetManagerViewModel(
-                    widgetConfigRepository = widgetConfigRepository,
-                    registry = timetableProviderRegistry,
-                    widgetOrchestrator = widgetOrchestrator,
-                    widgetScheduler = widgetScheduler,
                     toastController = toastController
                 )
             }
@@ -220,14 +184,27 @@ class RailTimeAppGraph(
             initializer {
                 SettingsViewModel(
                     preferencesRepository = userPreferencesRepository,
-                    timetableRepository = timetableRepository,
                     apiLogRepository = apiLogRepository,
-                    widgetScheduler = widgetScheduler,
                     toastController = toastController
                 )
             }
         }
     }
+
+    fun timetableResultViewModelFactory(route: AppRoute.TimetableResult): ViewModelProvider.Factory =
+        viewModelFactory {
+            initializer {
+                TimetableResultViewModel(
+                    route = route,
+                    registry = timetableProviderRegistry,
+                    queryTimetableUseCase = queryTimetableUseCase,
+                    favoriteRouteRepository = favoriteRouteRepository,
+                    userPreferencesRepository = userPreferencesRepository,
+                    clockProvider = clockProvider,
+                    toastController = toastController
+                )
+            }
+        }
 
     fun widgetConfigViewModelFactory(appWidgetId: Int): ViewModelProvider.Factory =
         viewModelFactory {

@@ -4,17 +4,6 @@ import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
 
-@Entity(tableName = "timetable_cache")
-data class TimetableCacheEntity(
-    @PrimaryKey val cacheKey: String,
-    val operatorCode: String,
-    val originStationId: String,
-    val destinationStationId: String,
-    val serviceDateIso: String,
-    val payloadJson: String,
-    val fetchedAtEpochMillis: Long
-)
-
 @Entity(
     tableName = "favorite_routes",
     indices = [

@@ -9,12 +9,19 @@ sealed interface AppRoute : Parcelable {
         get() = true
 
     @Parcelize
-    data object Timetable : AppRoute {
+    data object Search : AppRoute {
         override val isSwipeBackEnabled: Boolean get() = false
     }
 
     @Parcelize
-    data object WidgetManager : AppRoute
+    data class TimetableResult(
+        val operatorCode: String,
+        val originStationId: String,
+        val destinationStationId: String,
+        val serviceDateIso: String,
+        val startTimeIso: String? = null,
+        val highlightTrainNumber: String? = null
+    ) : AppRoute
 
     @Parcelize
     data object Settings : AppRoute

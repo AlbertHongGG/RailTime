@@ -8,20 +8,36 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ViewList
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.DirectionsTransit
+import androidx.compose.material.icons.rounded.Palette
+import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -34,21 +50,29 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.railtime.app.core.designsystem.component.AppSwitch
 import com.railtime.app.core.designsystem.component.PremiumConfigHeader
+import com.railtime.app.core.designsystem.component.RailSegmentSelector
+import com.railtime.app.core.designsystem.component.SettingsDivider
+import com.railtime.app.core.designsystem.component.SettingsSection
+import com.railtime.app.core.designsystem.component.SettingsTile
+import com.railtime.app.core.designsystem.sheet.RailFixedSheet
+import com.railtime.app.core.designsystem.sheet.RailSheetHandle
+import com.railtime.app.core.designsystem.sheet.RailSheetHeader
 import com.railtime.app.core.designsystem.theme.AppColors
 import com.railtime.app.core.designsystem.theme.AppTypography
 import com.railtime.app.core.designsystem.theme.LocalIsDarkTheme
 import com.railtime.app.core.designsystem.theme.RailTimeTheme
 import com.railtime.app.core.designsystem.theme.ThemePreference
 import com.railtime.app.core.di.requireAppGraph
+import com.railtime.app.domain.model.Station
+import com.railtime.app.domain.model.WidgetThemeStyle
 import com.railtime.app.feature.timetable.components.StationPickerSheet
-import com.railtime.app.widget.ui.WidgetConfigFormContent
-import com.railtime.app.widget.ui.WidgetThemePickerSheet
 
 /**
- * 桌面新增或重新設定小工具時由系統自動開啟的獨立設定頁面。
- * 遵循單向資料流 (WidgetConfigViewModel) 並與 WidgetManagerScreen 共用同一套表單 UI。
+ * Android 原生桌面小工具新增／長按重新設定頁（零冗長說明文字）。
  */
 class WidgetConfigActivity : ComponentActivity() {
 
@@ -89,10 +113,7 @@ class WidgetConfigActivity : ComponentActivity() {
             }
 
             RailTimeTheme(themePreference = prefs?.themePreference ?: ThemePreference.SYSTEM) {
-                WidgetConfigScreen(
-                    state = state,
-                    viewModel = viewModel
-                )
+                WidgetConfigScreen(state = state, viewModel = viewModel)
             }
         }
     }
@@ -122,23 +143,101 @@ private fun WidgetConfigScreen(
                 .padding(bottom = 100.dp)
         ) {
             PremiumConfigHeader(
-                title = "設定小工具",
-                subtitle = "WIDGET #${state.appWidgetId} CONFIGURATION"
+                title = "小工具設定",
+                subtitle = "WIDGET"
             )
 
-            WidgetConfigFormContent(
-                origin = state.origin,
-                destination = state.destination,
-                displayCount = state.displayCount,
-                themeStyle = state.themeStyle,
-                showNonReservedCar = state.showNonReservedCar,
-                onOriginClick = { activeSheet = WidgetConfigSheet.ORIGIN },
-                onDestinationClick = { activeSheet = WidgetConfigSheet.DESTINATION },
-                onSwapStations = viewModel::swapStations,
-                onThemeClick = { activeSheet = WidgetConfigSheet.THEME },
-                onDisplayCountChange = viewModel::setDisplayCount,
-                onShowNonReservedCarChange = viewModel::setShowNonReservedCar
-            )
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp),
+                shape = RoundedCornerShape(20.dp),
+                color = AppColors.surface(isDark),
+                border = BorderStroke(1.dp, AppColors.border(isDark))
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    WidgetStationBox(
+                        label = "出發站",
+                        station = state.origin,
+                        onClick = { activeSheet = WidgetConfigSheet.ORIGIN },
+                        modifier = Modifier.weight(1f)
+                    )
+
+                    Box(
+                        modifier = Modifier
+                            .padding(horizontal = 10.dp)
+                            .size(40.dp)
+                            .clip(CircleShape)
+                            .background(AppColors.thsrAccent.copy(alpha = 0.16f))
+                            .clickable { viewModel.swapStations() },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.SwapHoriz,
+                            contentDescription = "互換",
+                            tint = AppColors.thsrAccent
+                        )
+                    }
+
+                    WidgetStationBox(
+                        label = "抵達站",
+                        station = state.destination,
+                        onClick = { activeSheet = WidgetConfigSheet.DESTINATION },
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            }
+
+            SettingsSection(title = "顯示") {
+                SettingsTile(
+                    icon = Icons.Rounded.Palette,
+                    iconColor = AppColors.thsrAccent,
+                    title = "外觀風格",
+                    subtitle = state.themeStyle.displayName,
+                    onTap = { activeSheet = WidgetConfigSheet.THEME }
+                )
+                SettingsDivider()
+                Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.ViewList,
+                            contentDescription = null,
+                            tint = AppColors.primary,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(10.dp))
+                        Text(
+                            text = "顯示班次",
+                            style = AppTypography.tileTitle.copy(color = AppColors.textPrimary(isDark))
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(10.dp))
+                    val countOptions = listOf(2, 3, 4, 5)
+                    RailSegmentSelector(
+                        items = countOptions,
+                        selectedIndex = countOptions.indexOf(state.displayCount).coerceAtLeast(0),
+                        onItemSelected = { viewModel.setDisplayCount(countOptions[it]) },
+                        itemTitle = { "$it 班" }
+                    )
+                }
+                SettingsDivider()
+                SettingsTile(
+                    icon = Icons.Rounded.DirectionsTransit,
+                    iconColor = AppColors.primary,
+                    title = "顯示自由座",
+                    trailing = {
+                        AppSwitch(
+                            checked = state.showNonReservedCar,
+                            onCheckedChange = viewModel::setShowNonReservedCar
+                        )
+                    }
+                )
+            }
         }
 
         Box(
@@ -165,7 +264,7 @@ private fun WidgetConfigScreen(
                     )
                 } else {
                     Text(
-                        text = "套用並建立小工具",
+                        text = "套用",
                         style = AppTypography.cardTitle.copy(color = Color.White)
                     )
                 }
@@ -175,7 +274,7 @@ private fun WidgetConfigScreen(
         when (activeSheet) {
             WidgetConfigSheet.ORIGIN -> {
                 StationPickerSheet(
-                    title = "選擇小工具出發站",
+                    title = "選擇出發站",
                     stations = state.stations,
                     selectedStation = state.origin,
                     oppositeStation = state.destination,
@@ -186,7 +285,7 @@ private fun WidgetConfigScreen(
 
             WidgetConfigSheet.DESTINATION -> {
                 StationPickerSheet(
-                    title = "選擇小工具抵達站",
+                    title = "選擇抵達站",
                     stations = state.stations,
                     selectedStation = state.destination,
                     oppositeStation = state.origin,
@@ -196,7 +295,7 @@ private fun WidgetConfigScreen(
             }
 
             WidgetConfigSheet.THEME -> {
-                WidgetThemePickerSheet(
+                WidgetThemeSheet(
                     selected = state.themeStyle,
                     onSelect = {
                         viewModel.setThemeStyle(it)
@@ -207,6 +306,99 @@ private fun WidgetConfigScreen(
             }
 
             WidgetConfigSheet.NONE -> Unit
+        }
+    }
+}
+
+@Composable
+private fun WidgetStationBox(
+    label: String,
+    station: Station,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val isDark = LocalIsDarkTheme.current
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(14.dp))
+            .background(AppColors.surfaceElevated(isDark))
+            .clickable { onClick() }
+            .padding(horizontal = 14.dp, vertical = 12.dp)
+    ) {
+        Text(
+            text = label,
+            style = AppTypography.caption.copy(color = AppColors.textMuted(isDark))
+        )
+        Spacer(modifier = Modifier.height(2.dp))
+        Text(
+            text = station.nameZh,
+            style = AppTypography.stationLarge.copy(color = AppColors.textPrimary(isDark))
+        )
+    }
+}
+
+@Composable
+private fun WidgetThemeSheet(
+    selected: WidgetThemeStyle,
+    onSelect: (WidgetThemeStyle) -> Unit,
+    onDismiss: () -> Unit
+) {
+    val isDark = LocalIsDarkTheme.current
+    RailFixedSheet(
+        onDismissRequest = onDismiss,
+        headerContent = { dragModifier ->
+            Column(modifier = Modifier.fillMaxWidth().then(dragModifier)) {
+                RailSheetHandle()
+                RailSheetHeader(title = "外觀風格")
+            }
+        }
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            WidgetThemeStyle.entries.forEach { style ->
+                val isSelected = style == selected
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(
+                            if (isSelected) AppColors.thsrAccent.copy(alpha = 0.14f)
+                            else AppColors.surfaceElevated(isDark)
+                        )
+                        .border(
+                            BorderStroke(
+                                1.dp,
+                                if (isSelected) AppColors.thsrAccent.copy(alpha = 0.45f) else Color.Transparent
+                            ),
+                            RoundedCornerShape(14.dp)
+                        )
+                        .clickable { onSelect(style) }
+                        .padding(horizontal = 16.dp, vertical = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text(
+                        text = style.displayName,
+                        style = AppTypography.tileTitle.copy(
+                            fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
+                            color = if (isSelected) AppColors.thsrAccent else AppColors.textPrimary(isDark)
+                        )
+                    )
+                    if (isSelected) {
+                        Icon(
+                            imageVector = Icons.Rounded.Check,
+                            contentDescription = null,
+                            tint = AppColors.thsrAccent,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                }
+            }
+            Spacer(modifier = Modifier.height(10.dp))
         }
     }
 }

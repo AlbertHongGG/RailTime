@@ -1,7 +1,6 @@
 package com.railtime.app.domain.model
 
 import com.railtime.app.core.designsystem.theme.ThemePreference
-import java.time.Instant
 
 data class FavoriteRoute(
     val id: Long = 0L,
@@ -24,9 +23,6 @@ enum class WidgetThemeStyle(val displayName: String) {
     }
 }
 
-/**
- * 單一桌面小工具實例之獨立設定，以 Android 系統配發之 [appWidgetId] 作為唯一主鍵。
- */
 data class WidgetConfig(
     val appWidgetId: Int,
     val operator: RailOperator = RailOperator.THSR,
@@ -40,9 +36,8 @@ data class WidgetConfig(
 
 data class UserPreferences(
     val themePreference: ThemePreference = ThemePreference.SYSTEM,
-    val autoScrollToNextTrain: Boolean = true,
-    val showNonStopStationsByDefault: Boolean = true,
-    val widgetSyncIntervalMinutes: Int = 60,
+    val preferredFareCabin: FareCabin = FareCabin.STANDARD,
+    val showNonStopStations: Boolean = true,
     val isApiLogEnabled: Boolean = false
 )
 
@@ -58,15 +53,10 @@ data class ApiLogEntry(
     val isSuccess: Boolean
 )
 
-/**
- * 桌面小工具渲染快照資料模型。
- */
 data class WidgetTimetableSnapshot(
     val config: WidgetConfig,
     val originStation: Station,
     val destinationStation: Station,
     val upcomingTrains: List<TrainService>,
-    val updatedAt: Instant,
-    val isFromCache: Boolean,
     val errorMessage: String? = null
 )

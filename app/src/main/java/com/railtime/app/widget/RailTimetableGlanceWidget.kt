@@ -51,12 +51,11 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
-import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
 /**
- * 支援無限多實例的客製化時刻表桌面小工具。
- * 透過 [WidgetOrchestrator] 採「快取優先」渲染，避免 Glance Session 因高鐵 API 慢速回應而逾時。
+ * 極簡多實例桌面小工具：僅呈現運具、起迄站、一鍵反轉方向 (⇄) 與接下來班次清單，
+ * 移除無意義的手動刷新鈕與更新時間戳。
  */
 class RailTimetableGlanceWidget : GlanceAppWidget() {
 
@@ -158,7 +157,6 @@ private fun WidgetCardContent(
         minOf(snapshot.config.displayCount, maxRowsByHeight)
     )
     val palette = resolvePalette(snapshot.config.themeStyle, isSystemDark)
-    val updatedFormatter = DateTimeFormatter.ofPattern("HH:mm").withZone(ZoneId.of("Asia/Taipei"))
 
     val titleText = snapshot.config.customTitle?.takeIf { it.isNotBlank() }
         ?: "${snapshot.originStation.nameZh} → ${snapshot.destinationStation.nameZh}"
@@ -170,7 +168,7 @@ private fun WidgetCardContent(
             .background(ColorProvider(palette.background))
             .padding(horizontal = 14.dp, vertical = 12.dp)
     ) {
-        // Header Row: Operator Pill + Route Title + Swap Button + Refresh Button
+        // Header Row: Operator Pill + Route Title + One-tap Swap Direction (⇄)
         Row(
             modifier = GlanceModifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
@@ -233,26 +231,6 @@ private fun WidgetCardContent(
                     )
                 )
             }
-
-            Spacer(modifier = GlanceModifier.width(6.dp))
-
-            Box(
-                modifier = GlanceModifier
-                    .size(28.dp)
-                    .cornerRadius(14.dp)
-                    .background(ColorProvider(palette.rowBg))
-                    .clickable(actionRunCallback<RefreshWidgetAction>()),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = "↻",
-                    style = TextStyle(
-                        color = ColorProvider(palette.textSecondary),
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                )
-            }
         }
 
         Spacer(modifier = GlanceModifier.height(8.dp))
@@ -263,8 +241,7 @@ private fun WidgetCardContent(
                     .fillMaxWidth()
                     .defaultWeight()
                     .cornerRadius(12.dp)
-                    .background(ColorProvider(palette.rowBg))
-                    .clickable(actionRunCallback<RefreshWidgetAction>()),
+                    .background(ColorProvider(palette.rowBg)),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
@@ -281,8 +258,7 @@ private fun WidgetCardContent(
                     .fillMaxWidth()
                     .defaultWeight()
                     .cornerRadius(12.dp)
-                    .background(ColorProvider(palette.rowBg))
-                    .clickable(actionRunCallback<RefreshWidgetAction>()),
+                    .background(ColorProvider(palette.rowBg)),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
@@ -312,30 +288,6 @@ private fun WidgetCardContent(
                     }
                 }
             }
-        }
-
-        Spacer(modifier = GlanceModifier.height(5.dp))
-
-        Row(
-            modifier = GlanceModifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = "更新於 ${updatedFormatter.format(snapshot.updatedAt)}${if (snapshot.isFromCache) " · 快取" else ""}",
-                modifier = GlanceModifier.defaultWeight(),
-                style = TextStyle(
-                    color = ColorProvider(palette.textSecondary),
-                    fontSize = 10.sp
-                )
-            )
-            Text(
-                text = "RailTime",
-                style = TextStyle(
-                    color = ColorProvider(palette.textSecondary),
-                    fontSize = 10.sp,
-                    fontWeight = FontWeight.Medium
-                )
-            )
         }
     }
 }
@@ -446,16 +398,6 @@ internal fun buildDeepLinkIntent(
     }
 }
 
-class RefreshWidgetAction : ActionCallback {
-    override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
-        val appWidgetId = GlanceAppWidgetManager(context).getAppWidgetId(glanceId)
-        context.requireAppGraph().widgetOrchestrator.refreshSingleWidget(
-            appWidgetId = appWidgetId,
-            forceRefresh = true
-        )
-    }
-}
-
 class SwapDirectionWidgetAction : ActionCallback {
     override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
         val appWidgetId = GlanceAppWidgetManager(context).getAppWidgetId(glanceId)
@@ -463,19 +405,13 @@ class SwapDirectionWidgetAction : ActionCallback {
     }
 }
 
-/**
- * Glance AppWidgetReceiver：使用標準 [goAsync] 保護所有非同步生命週期操作，
- * 確保系統不會在 Room 清理或排程完成前提前回收 BroadcastReceiver 行程。
- */
 class RailTimetableWidgetReceiver : GlanceAppWidgetReceiver() {
 
     override val glanceAppWidget: GlanceAppWidget = RailTimetableGlanceWidget()
 
     override fun onEnabled(context: Context) {
         super.onEnabled(context)
-        runAsyncSafely {
-            context.requireAppGraph().widgetOrchestrator.onWidgetsEnabled()
-        }
+        context.requireAppGraph().widgetOrchestrator.onWidgetsEnabled()
     }
 
     override fun onDeleted(context: Context, appWidgetIds: IntArray) {

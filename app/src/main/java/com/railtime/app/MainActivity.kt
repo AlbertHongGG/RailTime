@@ -11,10 +11,13 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.railtime.app.core.designsystem.component.GlobalToastOverlay
 import com.railtime.app.core.designsystem.component.LocalToastController
 import com.railtime.app.core.designsystem.navigation.AppRoute
@@ -22,40 +25,39 @@ import com.railtime.app.core.designsystem.navigation.CupertinoSwipeBackContainer
 import com.railtime.app.core.designsystem.navigation.LocalCupertinoNavigator
 import com.railtime.app.core.designsystem.navigation.rememberNavBackStack
 import com.railtime.app.core.designsystem.theme.RailTimeTheme
+import com.railtime.app.core.di.RailTimeAppGraph
 import com.railtime.app.core.di.requireAppGraph
+import com.railtime.app.feature.result.TimetableResultScreen
+import com.railtime.app.feature.result.TimetableResultViewModel
+import com.railtime.app.feature.search.SearchScreen
+import com.railtime.app.feature.search.SearchViewModel
 import com.railtime.app.feature.settings.ApiLogViewerScreen
 import com.railtime.app.feature.settings.SettingsScreen
 import com.railtime.app.feature.settings.SettingsViewModel
-import com.railtime.app.feature.timetable.TimetableScreen
-import com.railtime.app.feature.timetable.TimetableViewModel
-import com.railtime.app.feature.widgetmanager.WidgetManagerScreen
-import com.railtime.app.feature.widgetmanager.WidgetManagerViewModel
-import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
 
     private val appGraph by lazy { requireAppGraph() }
 
-    private val timetableViewModel: TimetableViewModel by viewModels {
-        appGraph.timetableViewModelFactory
-    }
-    private val widgetManagerViewModel: WidgetManagerViewModel by viewModels {
-        appGraph.widgetManagerViewModelFactory
+    private val searchViewModel: SearchViewModel by viewModels {
+        appGraph.searchViewModelFactory
     }
     private val settingsViewModel: SettingsViewModel by viewModels {
         appGraph.settingsViewModelFactory
     }
 
+    private var pendingDeepLinkRoute by mutableStateOf<AppRoute.TimetableResult?>(null)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
 
-        handleDeepLink(intent)
+        parseDeepLink(intent)?.let { pendingDeepLinkRoute = it }
 
         setContent {
-            val settingsState by settingsViewModel.uiState.collectAsState()
+            val prefs by settingsViewModel.preferences.collectAsState()
 
-            RailTimeTheme(themePreference = settingsState.preferences.themePreference) {
+            RailTimeTheme(themePreference = prefs.themePreference) {
                 CompositionLocalProvider(LocalToastController provides appGraph.toastController) {
                     GlobalToastOverlay(toastController = appGraph.toastController) {
                         Surface(
@@ -63,9 +65,11 @@ class MainActivity : ComponentActivity() {
                             color = MaterialTheme.colorScheme.background
                         ) {
                             RailTimeNavigationHost(
-                                timetableViewModel = timetableViewModel,
-                                widgetManagerViewModel = widgetManagerViewModel,
-                                settingsViewModel = settingsViewModel
+                                appGraph = appGraph,
+                                searchViewModel = searchViewModel,
+                                settingsViewModel = settingsViewModel,
+                                pendingDeepLink = pendingDeepLinkRoute,
+                                onDeepLinkConsumed = { pendingDeepLinkRoute = null }
                             )
                         }
                     }
@@ -74,64 +78,66 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    override fun onResume() {
-        super.onResume()
-        // 零網路耗電：回前景時利用本地快取推進所有桌面小工具的下一班車次
-        lifecycleScope.launch {
-            appGraph.widgetOrchestrator.refreshAllWidgetsFromCacheOnly()
-        }
-    }
-
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        handleDeepLink(intent)
+        parseDeepLink(intent)?.let { pendingDeepLinkRoute = it }
     }
 
-    private fun handleDeepLink(intent: Intent?) {
-        val uri = intent?.data ?: return
-        if (uri.scheme == "railtime" && uri.host == "route") {
-            val op = uri.getQueryParameter("op") ?: return
-            val origin = uri.getQueryParameter("origin") ?: return
-            val dest = uri.getQueryParameter("dest") ?: return
-            val train = uri.getQueryParameter("train")
-            timetableViewModel.openFromDeepLink(
-                operatorCode = op,
-                originIdRaw = origin,
-                destinationIdRaw = dest,
-                trainNumber = train
-            )
-        }
+    private fun parseDeepLink(intent: Intent?): AppRoute.TimetableResult? {
+        val uri = intent?.data ?: return null
+        if (uri.scheme != "railtime" || uri.host != "route") return null
+        val op = uri.getQueryParameter("op") ?: return null
+        val origin = uri.getQueryParameter("origin") ?: return null
+        val dest = uri.getQueryParameter("dest") ?: return null
+        val train = uri.getQueryParameter("train")
+        return AppRoute.TimetableResult(
+            operatorCode = op,
+            originStationId = origin,
+            destinationStationId = dest,
+            serviceDateIso = appGraph.clockProvider.today().toString(),
+            highlightTrainNumber = train
+        )
     }
 }
 
 @Composable
 private fun RailTimeNavigationHost(
-    timetableViewModel: TimetableViewModel,
-    widgetManagerViewModel: WidgetManagerViewModel,
-    settingsViewModel: SettingsViewModel
+    appGraph: RailTimeAppGraph,
+    searchViewModel: SearchViewModel,
+    settingsViewModel: SettingsViewModel,
+    pendingDeepLink: AppRoute.TimetableResult?,
+    onDeepLinkConsumed: () -> Unit
 ) {
-    val backStack = rememberNavBackStack(initialRoute = AppRoute.Timetable)
+    val backStack = rememberNavBackStack(initialRoute = AppRoute.Search)
+
+    LaunchedEffect(pendingDeepLink) {
+        val target = pendingDeepLink ?: return@LaunchedEffect
+        backStack.push(target)
+        onDeepLinkConsumed()
+    }
 
     CupertinoSwipeBackContainer(backStack = backStack) { route ->
         val navigator = LocalCupertinoNavigator.current
         when (route) {
-            AppRoute.Timetable -> {
-                TimetableScreen(
-                    viewModel = timetableViewModel,
-                    onNavigateToWidgetManager = { navigator.push(AppRoute.WidgetManager) },
+            AppRoute.Search -> {
+                SearchScreen(
+                    viewModel = searchViewModel,
+                    onNavigateToResult = { navigator.push(it) },
                     onNavigateToSettings = { navigator.push(AppRoute.Settings) }
                 )
             }
 
-            AppRoute.WidgetManager -> {
-                WidgetManagerScreen(viewModel = widgetManagerViewModel)
+            is AppRoute.TimetableResult -> {
+                val resultViewModel: TimetableResultViewModel = viewModel(
+                    factory = appGraph.timetableResultViewModelFactory(route)
+                )
+                TimetableResultScreen(viewModel = resultViewModel)
             }
 
             AppRoute.Settings -> {
                 SettingsScreen(
                     viewModel = settingsViewModel,
-                    onNavigateToWidgetManager = { navigator.push(AppRoute.WidgetManager) },
                     onNavigateToApiLogs = { navigator.push(AppRoute.ApiLogs) }
                 )
             }

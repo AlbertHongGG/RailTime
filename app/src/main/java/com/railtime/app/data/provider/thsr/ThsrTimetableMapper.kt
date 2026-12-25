@@ -2,6 +2,7 @@ package com.railtime.app.data.provider.thsr
 
 import com.railtime.app.domain.model.DailyTimetableData
 import com.railtime.app.domain.model.DiscountBadge
+import com.railtime.app.domain.model.FareCabin
 import com.railtime.app.domain.model.FareOption
 import com.railtime.app.domain.model.RailOperator
 import com.railtime.app.domain.model.Station
@@ -10,22 +11,11 @@ import com.railtime.app.domain.model.StopTime
 import com.railtime.app.domain.model.TrainExtras
 import com.railtime.app.domain.model.TrainService
 import java.time.Duration
-import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 
-/**
- * 將高鐵官方 Web API DTO 轉換為純淨且時序精準的領域模型。
- *
- * 重點邊界處理：
- * 1. 跨夜車次 (`IsCrossNight`, `RunDate`, `DepartureTime_Order >= 24:00`)：
- *    精準推算真實發車與抵達 [LocalDateTime]，剔除已在前一日出發完成的班次，保留跨午夜發車之班次。
- * 2. 南下／北上停靠站序正規化：
- *    一律依行車方向由起站往迄站排序，並精確標註每站 [StopSegmentRole]。
- * 3. 票價字串正規化：將 `"$1350"` / `"$1,350"` 轉為精準整數金額。
- */
 class ThsrTimetableMapper {
 
     private val runDateFormatter = DateTimeFormatter.ofPattern("yyyy/MM/dd")
@@ -34,8 +24,7 @@ class ThsrTimetableMapper {
         response: ThsrSearchResponseDto,
         origin: Station,
         destination: Station,
-        requestedDate: LocalDate,
-        fetchedAt: Instant
+        requestedDate: LocalDate
     ): DailyTimetableData {
         val data = response.data
         val rawItems = data?.departureTable?.trainItems.orEmpty()
@@ -51,7 +40,6 @@ class ThsrTimetableMapper {
                     isSouthbound = isSouthbound
                 )
             }
-            // 僅保留於查詢日發車的車次（避免查詢日出現前一日 22:30 已出發之舊班次）
             .filter { it.departureDateTime.toLocalDate() == requestedDate }
             .sortedBy { it.departureDateTime }
 
@@ -63,9 +51,7 @@ class ThsrTimetableMapper {
             destinationStation = destination,
             serviceDate = requestedDate,
             services = services,
-            fares = fares,
-            fetchedAt = fetchedAt,
-            isFromCache = false
+            fares = fares
         )
     }
 
@@ -184,23 +170,22 @@ class ThsrTimetableMapper {
     private fun mapPriceTable(priceTable: ThsrPriceTableDto?): List<FareOption> {
         if (priceTable == null) return emptyList()
         val result = mutableListOf<FareOption>()
-        parseFareOption("標準車廂", priceTable.coach)?.let { result.add(it) }
-        parseFareOption("商務車廂", priceTable.business)?.let { result.add(it) }
-        parseFareOption("自由座", priceTable.unreserved)?.let { result.add(it) }
+        parseFareOption(FareCabin.STANDARD, priceTable.coach)?.let { result.add(it) }
+        parseFareOption(FareCabin.BUSINESS, priceTable.business)?.let { result.add(it) }
+        parseFareOption(FareCabin.UNRESERVED, priceTable.unreserved)?.let { result.add(it) }
         return result
     }
 
-    private fun parseFareOption(cabinName: String, values: List<String>): FareOption? {
+    private fun parseFareOption(cabin: FareCabin, values: List<String>): FareOption? {
         if (values.isEmpty()) return null
         val full = parsePrice(values.getOrNull(0)) ?: return null
         val concession = parsePrice(values.getOrNull(1)) ?: (full / 2)
-        return FareOption(cabinName = cabinName, fullPrice = full, concessionPrice = concession)
+        return FareOption(cabin = cabin, fullPrice = full, concessionPrice = concession)
     }
 
     private fun parsePrice(raw: String?): Int? {
         if (raw.isNullOrBlank()) return null
-        val digits = raw.filter { it.isDigit() }
-        return digits.toIntOrNull()
+        return raw.filter { it.isDigit() }.toIntOrNull()
     }
 
     private fun parseRunDate(raw: String?): LocalDate? {
@@ -208,9 +193,6 @@ class ThsrTimetableMapper {
         return runCatching { LocalDate.parse(raw.trim(), runDateFormatter) }.getOrNull()
     }
 
-    /**
-     * 優先以 `orderTime`（支援 "24:15" 跨夜格式）推算精準日期與時間；若缺漏則以 `displayTime` 解析。
-     */
     internal fun resolveDateTime(
         baseDate: LocalDate,
         displayTime: String,

@@ -11,7 +11,6 @@ import com.railtime.app.domain.model.TrainService
 import com.railtime.app.domain.model.WidgetConfig
 import com.railtime.app.domain.provider.TimetableProvider
 import com.railtime.app.domain.provider.TimetableProviderRegistry
-import com.railtime.app.domain.repository.CacheStats
 import com.railtime.app.domain.repository.TimetableRepository
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -53,14 +52,12 @@ class GetUpcomingWidgetTrainsUseCaseTest {
                 operator: RailOperator,
                 originId: StationId,
                 destinationId: StationId,
-                date: LocalDate,
-                forceRefresh: Boolean,
-                cacheOnly: Boolean
+                date: LocalDate
             ): Result<DailyTimetableData> {
                 val trains = if (date == LocalDate.of(2026, 12, 25)) {
                     listOf(
-                        train("0855", LocalDateTime.of(2026, 12, 25, 21, 0)), // departed
-                        train("0295", LocalDateTime.of(2026, 12, 25, 22, 46))  // 1 remaining today
+                        train("0855", LocalDateTime.of(2026, 12, 25, 21, 0)),
+                        train("0295", LocalDateTime.of(2026, 12, 25, 22, 46))
                     )
                 } else {
                     listOf(
@@ -76,15 +73,10 @@ class GetUpcomingWidgetTrainsUseCaseTest {
                         destinationStation = tainan,
                         serviceDate = date,
                         services = trains,
-                        fares = emptyList(),
-                        fetchedAt = fakeClock.nowInstant(),
-                        isFromCache = true
+                        fares = emptyList()
                     )
                 )
             }
-
-            override suspend fun getCacheStats(): CacheStats = CacheStats(0, 0L)
-            override suspend fun clearCache() = Unit
         }
 
         val useCase = GetUpcomingWidgetTrainsUseCase(

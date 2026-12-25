@@ -5,16 +5,14 @@ import androidx.room.RoomDatabase
 
 @Database(
     entities = [
-        TimetableCacheEntity::class,
         FavoriteRouteEntity::class,
         WidgetConfigEntity::class,
         ApiLogEntity::class
     ],
-    version = 1,
-    exportSchema = true
+    version = 2,
+    exportSchema = false
 )
 abstract class RailTimeDatabase : RoomDatabase() {
-    abstract fun timetableCacheDao(): TimetableCacheDao
     abstract fun favoriteRouteDao(): FavoriteRouteDao
     abstract fun widgetConfigDao(): WidgetConfigDao
     abstract fun apiLogDao(): ApiLogDao
