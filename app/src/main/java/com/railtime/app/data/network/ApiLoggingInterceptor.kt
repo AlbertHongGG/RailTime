@@ -8,24 +8,32 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
 import okhttp3.Interceptor
 import okhttp3.Response
 import okio.Buffer
-import javax.inject.Inject
-import javax.inject.Singleton
+import java.util.concurrent.atomic.AtomicBoolean
 
 /**
- * 統一注入標準瀏覽器 User-Agent，並於使用者開啟除錯模式時自動記錄 API 請求與耗時至 Room。
+ * 無鎖零阻塞網路攔截器：
+ * 1. 統一注入現代瀏覽器 User-Agent 以確保高鐵官方端點穩定回應。
+ * 2. 透過背景協程訂閱偏好設定同步 [AtomicBoolean]，徹底免除 OkHttp 執行緒內的 runBlocking 阻塞。
  */
-@Singleton
-class RailNetworkInterceptor @Inject constructor(
-    private val preferencesRepository: UserPreferencesRepository,
+class RailNetworkInterceptor(
+    preferencesRepository: UserPreferencesRepository,
     private val apiLogRepository: ApiLogRepository,
     private val clockProvider: ClockProvider
 ) : Interceptor {
 
-    private val logScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val ioScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val isLoggingEnabled = AtomicBoolean(false)
+
+    init {
+        ioScope.launch {
+            preferencesRepository.preferences.collect { prefs ->
+                isLoggingEnabled.set(prefs.isApiLogEnabled)
+            }
+        }
+    }
 
     override fun intercept(chain: Interceptor.Chain): Response {
         val request = chain.request().newBuilder()
@@ -35,11 +43,7 @@ class RailNetworkInterceptor @Inject constructor(
             )
             .build()
 
-        val loggingEnabled = runCatching {
-            runBlocking { preferencesRepository.getCurrentPreferences().isApiLogEnabled }
-        }.getOrDefault(false)
-
-        if (!loggingEnabled) {
+        if (!isLoggingEnabled.get()) {
             return chain.proceed(request)
         }
 
@@ -57,7 +61,7 @@ class RailNetworkInterceptor @Inject constructor(
                 response.peekBody(1024).string().take(600)
             }.getOrDefault("")
 
-            logScope.launch {
+            ioScope.launch {
                 apiLogRepository.record(
                     ApiLogEntry(
                         timestampMillis = clockProvider.nowInstant().toEpochMilli(),
@@ -74,7 +78,7 @@ class RailNetworkInterceptor @Inject constructor(
             response
         } catch (e: Exception) {
             val durationMs = System.currentTimeMillis() - startMs
-            logScope.launch {
+            ioScope.launch {
                 apiLogRepository.record(
                     ApiLogEntry(
                         timestampMillis = clockProvider.nowInstant().toEpochMilli(),

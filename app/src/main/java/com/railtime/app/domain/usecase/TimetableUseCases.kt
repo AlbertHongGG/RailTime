@@ -2,21 +2,23 @@ package com.railtime.app.domain.usecase
 
 import com.railtime.app.core.time.ClockProvider
 import com.railtime.app.domain.model.DailyTimetableData
+import com.railtime.app.domain.model.RailError
+import com.railtime.app.domain.model.RailException
 import com.railtime.app.domain.model.RailOperator
 import com.railtime.app.domain.model.StationId
 import com.railtime.app.domain.model.TrainService
 import com.railtime.app.domain.model.WidgetConfig
 import com.railtime.app.domain.model.WidgetTimetableSnapshot
+import com.railtime.app.domain.model.toRailError
 import com.railtime.app.domain.provider.TimetableProviderRegistry
 import com.railtime.app.domain.repository.TimetableRepository
 import com.railtime.app.domain.repository.WidgetConfigRepository
 import java.time.LocalDate
-import javax.inject.Inject
 
 /**
- * 查詢單日時刻表（整合快取、強制重新整理與防呆檢核）。
+ * 查詢單日時刻表（整合快取、強制重新整理與領域防呆檢核）。
  */
-class QueryTimetableUseCase @Inject constructor(
+class QueryTimetableUseCase(
     private val timetableRepository: TimetableRepository
 ) {
     suspend operator fun invoke(
@@ -27,7 +29,7 @@ class QueryTimetableUseCase @Inject constructor(
         forceRefresh: Boolean = false
     ): Result<DailyTimetableData> {
         if (originId == destinationId) {
-            return Result.failure(IllegalArgumentException("起訖車站不可相同"))
+            return Result.failure(RailException(RailError.SameStation))
         }
         return timetableRepository.getDailyTimetable(
             operator = operator,
@@ -41,16 +43,18 @@ class QueryTimetableUseCase @Inject constructor(
 
 /**
  * 取得指定桌面小工具接下來要發車的 N 班車次。
- * 若深夜剩餘班次不足 displayCount，自動銜接明日早班車，確保小工具隨時呈現有效資訊。
+ * - 支援 [cacheOnly] 零網路快速通道，確保 Glance 渲染不被慢速網路卡死。
+ * - 若深夜剩餘班次不足 displayCount，自動銜接明日頭班車次。
  */
-class GetUpcomingWidgetTrainsUseCase @Inject constructor(
+class GetUpcomingWidgetTrainsUseCase(
     private val registry: TimetableProviderRegistry,
     private val timetableRepository: TimetableRepository,
     private val clockProvider: ClockProvider
 ) {
     suspend operator fun invoke(
         config: WidgetConfig,
-        forceRefresh: Boolean = false
+        forceRefresh: Boolean = false,
+        cacheOnly: Boolean = false
     ): WidgetTimetableSnapshot {
         val provider = registry.getProvider(config.operator)
         val origin = registry.findStation(config.originStationId) ?: provider.defaultOrigin()
@@ -63,11 +67,13 @@ class GetUpcomingWidgetTrainsUseCase @Inject constructor(
             originId = origin.id,
             destinationId = destination.id,
             date = today,
-            forceRefresh = forceRefresh
+            forceRefresh = forceRefresh,
+            cacheOnly = cacheOnly
         )
 
         val todayData = todayResult.getOrNull()
         if (todayData == null) {
+            val errorMsg = todayResult.exceptionOrNull()?.toRailError()?.userMessage ?: "無法取得時刻表"
             return WidgetTimetableSnapshot(
                 config = config,
                 originStation = origin,
@@ -75,7 +81,7 @@ class GetUpcomingWidgetTrainsUseCase @Inject constructor(
                 upcomingTrains = emptyList(),
                 updatedAt = clockProvider.nowInstant(),
                 isFromCache = false,
-                errorMessage = todayResult.exceptionOrNull()?.message ?: "無法取得時刻表"
+                errorMessage = if (cacheOnly) null else errorMsg
             )
         }
 
@@ -89,7 +95,8 @@ class GetUpcomingWidgetTrainsUseCase @Inject constructor(
                 originId = origin.id,
                 destinationId = destination.id,
                 date = tomorrow,
-                forceRefresh = false
+                forceRefresh = false,
+                cacheOnly = cacheOnly
             ).getOrNull()
             if (tomorrowData != null) {
                 val existingKeys = combined.map { "${it.trainNumber}_${it.departureDateTime}" }.toSet()
@@ -114,7 +121,7 @@ class GetUpcomingWidgetTrainsUseCase @Inject constructor(
 /**
  * 桌面小工具一鍵反轉起訖方向（例如 台北 → 台南 ⇄ 台南 → 台北）。
  */
-class SwapWidgetDirectionUseCase @Inject constructor(
+class SwapWidgetDirectionUseCase(
     private val widgetConfigRepository: WidgetConfigRepository
 ) {
     suspend operator fun invoke(appWidgetId: Int): WidgetConfig? {

@@ -10,7 +10,6 @@ import com.railtime.app.domain.repository.ApiLogRepository
 import com.railtime.app.domain.repository.TimetableRepository
 import com.railtime.app.domain.repository.UserPreferencesRepository
 import com.railtime.app.widget.WidgetScheduler
-import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -18,15 +17,13 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import javax.inject.Inject
 
 data class SettingsUiState(
     val preferences: UserPreferences = UserPreferences(),
     val cacheEntryCount: Int = 0
 )
 
-@HiltViewModel
-class SettingsViewModel @Inject constructor(
+class SettingsViewModel(
     private val preferencesRepository: UserPreferencesRepository,
     private val timetableRepository: TimetableRepository,
     private val apiLogRepository: ApiLogRepository,

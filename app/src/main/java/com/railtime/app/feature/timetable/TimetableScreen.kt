@@ -32,6 +32,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -45,6 +46,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.railtime.app.core.designsystem.component.GlassIconButton
 import com.railtime.app.core.designsystem.component.PremiumConfigHeader
 import com.railtime.app.core.designsystem.component.RailSegmentSelector
@@ -82,11 +86,27 @@ fun TimetableScreen(
     val state by viewModel.uiState.collectAsState()
     var activeSheet by remember { mutableStateOf(ActiveSheet.NONE) }
     val listState = rememberLazyListState()
+    val lifecycleOwner = LocalLifecycleOwner.current
     val updatedFormatter = remember {
         DateTimeFormatter.ofPattern("HH:mm").withZone(ZoneId.of("Asia/Taipei"))
     }
 
-    // Auto-scroll to next upcoming train when route/date updates and preference is enabled
+    // Refresh clock immediately when returning to foreground
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                viewModel.refreshClock()
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
+    val headerItemCount = remember(state.availableOperators.size, state.favorites.isNotEmpty()) {
+        3 + (if (state.availableOperators.size > 1) 1 else 0) + (if (state.favorites.isNotEmpty()) 1 else 0)
+    }
+
+    // Auto-scroll to next upcoming train with exact dynamic header offset
     LaunchedEffect(
         state.originStation?.id,
         state.destinationStation?.id,
@@ -96,7 +116,7 @@ fun TimetableScreen(
         if (state.autoScrollToNextTrain && state.isToday && !state.hideDeparted && state.displayedServices.isNotEmpty()) {
             val targetIndex = state.nextUpcomingTrainIndex
             if (targetIndex > 0) {
-                listState.animateScrollToItem(targetIndex + 2)
+                listState.animateScrollToItem(targetIndex + headerItemCount)
             }
         }
     }
@@ -221,9 +241,9 @@ fun TimetableScreen(
                                 Spacer(modifier = Modifier.width(6.dp))
                                 Text(
                                     text = buildString {
-                                        append("標準 $${standardFare.fullPrice}")
+                                        append("標準 \$${standardFare.fullPrice}")
                                         if (unreservedFare != null) {
-                                            append(" · 自由 $${unreservedFare.fullPrice}")
+                                            append(" · 自由 \$${unreservedFare.fullPrice}")
                                         }
                                     },
                                     style = AppTypography.caption.copy(
@@ -487,7 +507,10 @@ fun TimetableScreen(
                 train = selectedTrain,
                 fares = state.fares,
                 showNonStopDefault = state.showNonStopStationsByDefault,
-                onPinWidgetClick = onNavigateToWidgetManager,
+                onPinWidgetClick = {
+                    viewModel.dismissTrainStops()
+                    onNavigateToWidgetManager()
+                },
                 onDismiss = viewModel::dismissTrainStops
             )
         }

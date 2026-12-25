@@ -43,8 +43,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import java.util.UUID
-import javax.inject.Inject
-import javax.inject.Singleton
 
 enum class ToastType { INFO, SUCCESS, WARNING, ERROR }
 
@@ -55,8 +53,7 @@ data class ToastMessage(
     val durationMillis: Long = 2600L
 )
 
-@Singleton
-class ToastController @Inject constructor() {
+class ToastController {
     private val _current = MutableStateFlow<ToastMessage?>(null)
     val current: StateFlow<ToastMessage?> = _current.asStateFlow()
 

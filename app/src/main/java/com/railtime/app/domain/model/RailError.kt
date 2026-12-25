@@ -1,0 +1,52 @@
+package com.railtime.app.domain.model
+
+import java.io.IOException
+import java.net.SocketTimeoutException
+import java.net.UnknownHostException
+
+/**
+ * 封閉式領域錯誤模型：將底層網路、逾時、伺服器維護與解析例外轉譯為清晰可懂的繁體中文使用者訊息，
+ * 避免原始英文技術堆疊外洩至 UI 或桌面小工具。
+ */
+sealed interface RailError {
+    val userMessage: String
+
+    data object SameStation : RailError {
+        override val userMessage: String = "出發站與抵達站不可相同"
+    }
+
+    data object NetworkUnavailable : RailError {
+        override val userMessage: String = "無法連線至網路，請確認網路狀態後重試"
+    }
+
+    data object Timeout : RailError {
+        override val userMessage: String = "官方伺服器回應逾時，請稍後再試"
+    }
+
+    data class ServerError(val detail: String?) : RailError {
+        override val userMessage: String = detail?.takeIf { it.isNotBlank() }
+            ?: "高鐵官方系統暫時無法服務，請稍後再試"
+    }
+
+    data object ParseFailure : RailError {
+        override val userMessage: String = "時刻表資料格式異常，請稍後重試"
+    }
+
+    data class Unknown(val causeMessage: String?) : RailError {
+        override val userMessage: String = "查詢發生未預期錯誤，請稍後重試"
+    }
+}
+
+class RailException(
+    val error: RailError,
+    cause: Throwable? = null
+) : Exception(error.userMessage, cause)
+
+fun Throwable.toRailError(): RailError = when (this) {
+    is RailException -> this.error
+    is UnknownHostException -> RailError.NetworkUnavailable
+    is SocketTimeoutException -> RailError.Timeout
+    is IOException -> RailError.NetworkUnavailable
+    is kotlinx.serialization.SerializationException -> RailError.ParseFailure
+    else -> RailError.Unknown(this.message)
+}

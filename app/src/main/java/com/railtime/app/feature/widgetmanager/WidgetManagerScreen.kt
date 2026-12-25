@@ -19,11 +19,12 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.material.icons.rounded.Widgets
@@ -43,16 +44,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import com.railtime.app.core.designsystem.component.AppSwitch
 import com.railtime.app.core.designsystem.component.GlassIconButton
 import com.railtime.app.core.designsystem.component.PremiumConfigHeader
-import com.railtime.app.core.designsystem.component.RailSegmentSelector
 import com.railtime.app.core.designsystem.sheet.RailFixedSheet
 import com.railtime.app.core.designsystem.sheet.RailSheetHandle
 import com.railtime.app.core.designsystem.sheet.RailSheetHeader
@@ -61,8 +59,8 @@ import com.railtime.app.core.designsystem.theme.AppTypography
 import com.railtime.app.core.designsystem.theme.LocalIsDarkTheme
 import com.railtime.app.domain.model.WidgetConfig
 import com.railtime.app.feature.timetable.components.StationPickerSheet
-import com.railtime.app.widget.WidgetStationButton
-import com.railtime.app.widget.WidgetThemePickerSheet
+import com.railtime.app.widget.ui.WidgetConfigFormContent
+import com.railtime.app.widget.ui.WidgetThemePickerSheet
 
 @Composable
 fun WidgetManagerScreen(
@@ -118,7 +116,6 @@ fun WidgetManagerScreen(
                 )
             }
 
-            // Explanation banner card
             item(key = "guide") {
                 Surface(
                     modifier = Modifier
@@ -167,7 +164,7 @@ fun WidgetManagerScreen(
                         )
                         Spacer(modifier = Modifier.height(6.dp))
                         Text(
-                            text = "點擊下方「新增至桌面」或於桌面長按新增 RailTime 小工具，即可同時監控多段行程班次。",
+                            text = "點擊下方「新增桌面小工具」或於桌面長按新增 RailTime 小工具，即可同時監控多段行程班次。",
                             style = AppTypography.caption.copy(
                                 color = AppColors.textSecondary(isDark),
                                 lineHeight = 18.sp
@@ -250,7 +247,6 @@ fun WidgetManagerScreen(
             }
         }
 
-        // Bottom Pin New Widget CTA
         Box(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
@@ -282,7 +278,6 @@ fun WidgetManagerScreen(
             }
         }
 
-        // Edit existing widget bottom sheet (Zero centered modal!)
         state.editingConfig?.let { editing ->
             WidgetEditBottomSheet(
                 initialConfig = editing,
@@ -303,7 +298,6 @@ private fun WidgetEditBottomSheet(
     onConfirm: (WidgetConfig) -> Unit,
     onDismiss: () -> Unit
 ) {
-    val isDark = LocalIsDarkTheme.current
     val stations = remember(initialConfig.operator) { viewModel.getStations(initialConfig.operator) }
     var origin by remember(initialConfig) {
         mutableStateOf(viewModel.resolveStation(initialConfig.originStationId) ?: stations.first())
@@ -313,7 +307,7 @@ private fun WidgetEditBottomSheet(
     }
     var displayCount by remember(initialConfig) { mutableIntStateOf(initialConfig.displayCount) }
     var themeStyle by remember(initialConfig) { mutableStateOf(initialConfig.themeStyle) }
-    var showNonReserved by remember(initialConfig) { mutableStateOf(initialConfig.showNonReservedCar) }
+    var showNonReservedCar by remember(initialConfig) { mutableStateOf(initialConfig.showNonReservedCar) }
     var subSheet by remember { mutableStateOf(EditSubSheet.NONE) }
 
     Box(modifier = Modifier.fillMaxSize()) {
@@ -331,7 +325,7 @@ private fun WidgetEditBottomSheet(
                                     destinationStationId = destination.id,
                                     displayCount = displayCount,
                                     themeStyle = themeStyle,
-                                    showNonReservedCar = showNonReserved
+                                    showNonReservedCar = showNonReservedCar
                                 )
                             )
                         },
@@ -343,114 +337,26 @@ private fun WidgetEditBottomSheet(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 20.dp, vertical = 14.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
+                    .verticalScroll(rememberScrollState())
+                    .padding(top = 8.dp, bottom = 20.dp)
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    WidgetStationButton(
-                        label = "出發站",
-                        station = origin,
-                        onClick = { subSheet = EditSubSheet.ORIGIN },
-                        modifier = Modifier.weight(1f)
-                    )
-                    Box(
-                        modifier = Modifier
-                            .padding(horizontal = 10.dp)
-                            .size(38.dp)
-                            .clip(CircleShape)
-                            .background(AppColors.thsrAccent.copy(alpha = 0.16f))
-                            .clickable {
-                                val tmp = origin
-                                origin = destination
-                                destination = tmp
-                            },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.SwapHoriz,
-                            contentDescription = "互換",
-                            tint = AppColors.thsrAccent
-                        )
-                    }
-                    WidgetStationButton(
-                        label = "抵達站",
-                        station = destination,
-                        onClick = { subSheet = EditSubSheet.DESTINATION },
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-
-                // Count selector
-                Column {
-                    Text(
-                        text = "顯示班次數",
-                        style = AppTypography.caption.copy(color = AppColors.textSecondary(isDark))
-                    )
-                    Spacer(modifier = Modifier.height(6.dp))
-                    val countOptions = listOf(2, 3, 4, 5)
-                    RailSegmentSelector(
-                        items = countOptions,
-                        selectedIndex = countOptions.indexOf(displayCount).coerceAtLeast(0),
-                        onItemSelected = { displayCount = countOptions[it] },
-                        itemTitle = { "$it 班" }
-                    )
-                }
-
-                // Theme picker row
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(AppColors.surfaceElevated(isDark))
-                        .clickable { subSheet = EditSubSheet.THEME }
-                        .padding(horizontal = 14.dp, vertical = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            imageVector = Icons.Rounded.Palette,
-                            contentDescription = null,
-                            tint = AppColors.thsrAccent,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Spacer(modifier = Modifier.width(10.dp))
-                        Text(
-                            text = "外觀風格",
-                            style = AppTypography.tileTitle.copy(color = AppColors.textPrimary(isDark))
-                        )
-                    }
-                    Text(
-                        text = themeStyle.displayName,
-                        style = AppTypography.body.copy(
-                            color = AppColors.thsrAccent,
-                            fontWeight = FontWeight.Medium
-                        )
-                    )
-                }
-
-                // Show non-reserved toggle
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Text(
-                        text = "顯示自由座車廂資訊",
-                        style = AppTypography.tileTitle.copy(color = AppColors.textPrimary(isDark))
-                    )
-                    AppSwitch(
-                        checked = showNonReserved,
-                        onCheckedChange = { showNonReserved = it }
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(8.dp))
+                WidgetConfigFormContent(
+                    origin = origin,
+                    destination = destination,
+                    displayCount = displayCount,
+                    themeStyle = themeStyle,
+                    showNonReservedCar = showNonReservedCar,
+                    onOriginClick = { subSheet = EditSubSheet.ORIGIN },
+                    onDestinationClick = { subSheet = EditSubSheet.DESTINATION },
+                    onSwapStations = {
+                        val tmp = origin
+                        origin = destination
+                        destination = tmp
+                    },
+                    onThemeClick = { subSheet = EditSubSheet.THEME },
+                    onDisplayCountChange = { displayCount = it },
+                    onShowNonReservedCarChange = { showNonReservedCar = it }
+                )
             }
         }
 

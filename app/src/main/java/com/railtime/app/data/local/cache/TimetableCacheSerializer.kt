@@ -18,8 +18,6 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
-import javax.inject.Inject
-import javax.inject.Singleton
 
 @Serializable
 private data class CachedDailyTimetablePayload(
@@ -71,8 +69,7 @@ private data class CachedFareOptionDto(
 /**
  * 負責將 [DailyTimetableData] 序列化存入 Room 每日快取，並毫秒級無損反序列化還原。
  */
-@Singleton
-class TimetableCacheSerializer @Inject constructor(
+class TimetableCacheSerializer(
     private val json: Json
 ) {
     fun encode(data: DailyTimetableData): String {

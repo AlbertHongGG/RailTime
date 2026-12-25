@@ -11,20 +11,16 @@ import androidx.datastore.preferences.preferencesDataStore
 import com.railtime.app.core.designsystem.theme.ThemePreference
 import com.railtime.app.domain.model.UserPreferences
 import com.railtime.app.domain.repository.UserPreferencesRepository
-import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
-import javax.inject.Inject
-import javax.inject.Singleton
 
 private val Context.userPreferencesDataStore: DataStore<Preferences> by preferencesDataStore(
     name = "railtime_user_prefs"
 )
 
-@Singleton
-class DataStoreUserPreferencesRepository @Inject constructor(
-    @ApplicationContext private val context: Context
+class DataStoreUserPreferencesRepository(
+    private val context: Context
 ) : UserPreferencesRepository {
 
     private object Keys {

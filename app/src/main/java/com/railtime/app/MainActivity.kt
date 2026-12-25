@@ -14,14 +14,15 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.lifecycleScope
 import com.railtime.app.core.designsystem.component.GlobalToastOverlay
 import com.railtime.app.core.designsystem.component.LocalToastController
-import com.railtime.app.core.designsystem.component.ToastController
 import com.railtime.app.core.designsystem.navigation.AppRoute
 import com.railtime.app.core.designsystem.navigation.CupertinoSwipeBackContainer
 import com.railtime.app.core.designsystem.navigation.LocalCupertinoNavigator
 import com.railtime.app.core.designsystem.navigation.rememberNavBackStack
 import com.railtime.app.core.designsystem.theme.RailTimeTheme
+import com.railtime.app.core.di.requireAppGraph
 import com.railtime.app.feature.settings.ApiLogViewerScreen
 import com.railtime.app.feature.settings.SettingsScreen
 import com.railtime.app.feature.settings.SettingsViewModel
@@ -29,18 +30,21 @@ import com.railtime.app.feature.timetable.TimetableScreen
 import com.railtime.app.feature.timetable.TimetableViewModel
 import com.railtime.app.feature.widgetmanager.WidgetManagerScreen
 import com.railtime.app.feature.widgetmanager.WidgetManagerViewModel
-import dagger.hilt.android.AndroidEntryPoint
-import javax.inject.Inject
+import kotlinx.coroutines.launch
 
-@AndroidEntryPoint
 class MainActivity : ComponentActivity() {
 
-    @Inject
-    lateinit var toastController: ToastController
+    private val appGraph by lazy { requireAppGraph() }
 
-    private val timetableViewModel: TimetableViewModel by viewModels()
-    private val widgetManagerViewModel: WidgetManagerViewModel by viewModels()
-    private val settingsViewModel: SettingsViewModel by viewModels()
+    private val timetableViewModel: TimetableViewModel by viewModels {
+        appGraph.timetableViewModelFactory
+    }
+    private val widgetManagerViewModel: WidgetManagerViewModel by viewModels {
+        appGraph.widgetManagerViewModelFactory
+    }
+    private val settingsViewModel: SettingsViewModel by viewModels {
+        appGraph.settingsViewModelFactory
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
@@ -52,8 +56,8 @@ class MainActivity : ComponentActivity() {
             val settingsState by settingsViewModel.uiState.collectAsState()
 
             RailTimeTheme(themePreference = settingsState.preferences.themePreference) {
-                CompositionLocalProvider(LocalToastController provides toastController) {
-                    GlobalToastOverlay(toastController = toastController) {
+                CompositionLocalProvider(LocalToastController provides appGraph.toastController) {
+                    GlobalToastOverlay(toastController = appGraph.toastController) {
                         Surface(
                             modifier = Modifier.fillMaxSize(),
                             color = MaterialTheme.colorScheme.background
@@ -67,6 +71,14 @@ class MainActivity : ComponentActivity() {
                     }
                 }
             }
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // 零網路耗電：回前景時利用本地快取推進所有桌面小工具的下一班車次
+        lifecycleScope.launch {
+            appGraph.widgetOrchestrator.refreshAllWidgetsFromCacheOnly()
         }
     }
 

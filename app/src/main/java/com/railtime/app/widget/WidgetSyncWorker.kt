@@ -1,59 +1,59 @@
 package com.railtime.app.widget
 
 import android.content.Context
-import androidx.glance.appwidget.GlanceAppWidgetManager
-import androidx.hilt.work.HiltWorker
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.ExistingWorkPolicy
+import androidx.work.ListenableWorker
 import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
+import androidx.work.WorkerFactory
 import androidx.work.WorkerParameters
-import com.railtime.app.domain.repository.WidgetConfigRepository
-import com.railtime.app.domain.usecase.GetUpcomingWidgetTrainsUseCase
-import dagger.assisted.Assisted
-import dagger.assisted.AssistedInject
-import dagger.hilt.android.qualifiers.ApplicationContext
+import com.railtime.app.core.di.RailTimeAppGraph
 import java.util.concurrent.TimeUnit
-import javax.inject.Inject
-import javax.inject.Singleton
 
-@HiltWorker
-class WidgetSyncWorker @AssistedInject constructor(
-    @Assisted private val appContext: Context,
-    @Assisted workerParams: WorkerParameters,
-    private val widgetConfigRepository: WidgetConfigRepository,
-    private val getUpcomingWidgetTrainsUseCase: GetUpcomingWidgetTrainsUseCase
+class WidgetSyncWorker(
+    appContext: Context,
+    workerParams: WorkerParameters,
+    private val widgetOrchestrator: WidgetOrchestrator
 ) : CoroutineWorker(appContext, workerParams) {
 
     override suspend fun doWork(): Result {
-        val manager = GlanceAppWidgetManager(appContext)
-        val glanceIds = manager.getGlanceIds(RailTimetableGlanceWidget::class.java)
-        val activeIds = glanceIds.map { manager.getAppWidgetId(it) }.toSet()
-
-        // Reconcile orphaned configs if widgets were removed while app was killed
-        widgetConfigRepository.deleteNotIn(activeIds)
-
-        val widget = RailTimetableGlanceWidget()
-        for (glanceId in glanceIds) {
-            val appWidgetId = manager.getAppWidgetId(glanceId)
-            val config = widgetConfigRepository.getByWidgetId(appWidgetId)
-            if (config != null) {
-                getUpcomingWidgetTrainsUseCase(config = config, forceRefresh = false)
-            }
-            widget.update(appContext, glanceId)
+        return runCatching {
+            widgetOrchestrator.syncAllActiveWidgets(forceRefresh = false)
+            Result.success()
+        }.getOrElse {
+            Result.retry()
         }
-
-        return Result.success()
     }
 }
 
-@Singleton
-class WidgetScheduler @Inject constructor(
-    @ApplicationContext private val context: Context
+/**
+ * 純 Kotlin 編譯期安全之 WorkManager 工廠，完全取代 HiltWorkerFactory。
+ */
+class RailTimeWorkerFactory(
+    private val appGraph: RailTimeAppGraph
+) : WorkerFactory() {
+
+    override fun createWorker(
+        appContext: Context,
+        workerClassName: String,
+        workerParameters: WorkerParameters
+    ): ListenableWorker? = when (workerClassName) {
+        WidgetSyncWorker::class.java.name -> WidgetSyncWorker(
+            appContext = appContext,
+            workerParams = workerParameters,
+            widgetOrchestrator = appGraph.widgetOrchestrator
+        )
+        else -> null
+    }
+}
+
+class WidgetScheduler(
+    private val appContext: Context
 ) {
     companion object {
         private const val PERIODIC_WORK_NAME = "railtime_widget_periodic_sync"
@@ -68,7 +68,7 @@ class WidgetScheduler @Inject constructor(
         val request = PeriodicWorkRequestBuilder<WidgetSyncWorker>(clamped, TimeUnit.MINUTES)
             .setConstraints(constraints)
             .build()
-        WorkManager.getInstance(context).enqueueUniquePeriodicWork(
+        WorkManager.getInstance(appContext).enqueueUniquePeriodicWork(
             PERIODIC_WORK_NAME,
             ExistingPeriodicWorkPolicy.UPDATE,
             request
@@ -77,7 +77,7 @@ class WidgetScheduler @Inject constructor(
 
     fun triggerImmediateSync() {
         val request = OneTimeWorkRequestBuilder<WidgetSyncWorker>().build()
-        WorkManager.getInstance(context).enqueueUniqueWork(
+        WorkManager.getInstance(appContext).enqueueUniqueWork(
             IMMEDIATE_WORK_NAME,
             ExistingWorkPolicy.REPLACE,
             request
@@ -85,6 +85,6 @@ class WidgetScheduler @Inject constructor(
     }
 
     fun cancelPeriodicSync() {
-        WorkManager.getInstance(context).cancelUniqueWork(PERIODIC_WORK_NAME)
+        WorkManager.getInstance(appContext).cancelUniqueWork(PERIODIC_WORK_NAME)
     }
 }

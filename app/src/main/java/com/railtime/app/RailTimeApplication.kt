@@ -1,19 +1,19 @@
 package com.railtime.app
 
 import android.app.Application
-import androidx.hilt.work.HiltWorkerFactory
 import androidx.work.Configuration
-import dagger.hilt.android.HiltAndroidApp
-import javax.inject.Inject
+import com.railtime.app.core.di.AppGraphOwner
+import com.railtime.app.core.di.RailTimeAppGraph
+import com.railtime.app.widget.RailTimeWorkerFactory
 
-@HiltAndroidApp
-class RailTimeApplication : Application(), Configuration.Provider {
+class RailTimeApplication : Application(), AppGraphOwner, Configuration.Provider {
 
-    @Inject
-    lateinit var workerFactory: HiltWorkerFactory
+    override val appGraph: RailTimeAppGraph by lazy {
+        RailTimeAppGraph(applicationContext)
+    }
 
     override val workManagerConfiguration: Configuration
         get() = Configuration.Builder()
-            .setWorkerFactory(workerFactory)
+            .setWorkerFactory(RailTimeWorkerFactory(appGraph))
             .build()
 }

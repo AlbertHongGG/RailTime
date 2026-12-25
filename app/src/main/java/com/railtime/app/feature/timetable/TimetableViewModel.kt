@@ -11,31 +11,33 @@ import com.railtime.app.domain.model.Station
 import com.railtime.app.domain.model.StationId
 import com.railtime.app.domain.model.TrainExtras
 import com.railtime.app.domain.model.TrainService
+import com.railtime.app.domain.model.toRailError
 import com.railtime.app.domain.provider.TimetableProviderRegistry
 import com.railtime.app.domain.repository.FavoriteRouteRepository
 import com.railtime.app.domain.repository.UserPreferencesRepository
 import com.railtime.app.domain.usecase.QueryTimetableUseCase
-import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
-import javax.inject.Inject
 
 data class TimetableUiState(
-    val availableOperators: List<RailOperator> = listOf(RailOperator.THSR),
-    val selectedOperator: RailOperator = RailOperator.THSR,
-    val stations: List<Station> = emptyList(),
-    val originStation: Station? = null,
-    val destinationStation: Station? = null,
-    val selectedDate: LocalDate = LocalDate.now(),
-    val selectedTime: LocalTime = LocalTime.of(0, 0),
+    val availableOperators: List<RailOperator>,
+    val selectedOperator: RailOperator,
+    val stations: List<Station>,
+    val originStation: Station?,
+    val destinationStation: Station?,
+    val selectedDate: LocalDate,
+    val selectedTime: LocalTime,
+    val nowDateTime: LocalDateTime,
     val useTimeFilter: Boolean = false,
     val hideDeparted: Boolean = true,
     val onlyDiscounted: Boolean = false,
@@ -51,8 +53,7 @@ data class TimetableUiState(
     val isCurrentRouteFavorite: Boolean = false,
     val showNonStopStationsByDefault: Boolean = true,
     val autoScrollToNextTrain: Boolean = true,
-    val selectedTrainForStops: TrainService? = null,
-    val nowDateTime: LocalDateTime = LocalDateTime.now()
+    val selectedTrainForStops: TrainService? = null
 ) {
     val isToday: Boolean get() = selectedDate == nowDateTime.toLocalDate()
 
@@ -86,8 +87,7 @@ data class TimetableUiState(
             .takeIf { it >= 0 } ?: 0
 }
 
-@HiltViewModel
-class TimetableViewModel @Inject constructor(
+class TimetableViewModel(
     private val registry: TimetableProviderRegistry,
     private val queryTimetableUseCase: QueryTimetableUseCase,
     private val favoriteRouteRepository: FavoriteRouteRepository,
@@ -105,6 +105,7 @@ class TimetableViewModel @Inject constructor(
     init {
         observeFavorites()
         observePreferences()
+        startClockTicker()
         loadTimetable(forceRefresh = false)
     }
 
@@ -123,6 +124,33 @@ class TimetableViewModel @Inject constructor(
             selectedTime = now.toLocalTime().withSecond(0).withNano(0),
             nowDateTime = now
         )
+    }
+
+    private fun startClockTicker() {
+        viewModelScope.launch {
+            while (isActive) {
+                delay(30_000L)
+                refreshClock()
+            }
+        }
+    }
+
+    fun refreshClock() {
+        val now = clockProvider.nowDateTime()
+        val previousDate = _uiState.value.nowDateTime.toLocalDate()
+        val currentSelectedDate = _uiState.value.selectedDate
+        val crossedMidnightWhileOnToday = currentSelectedDate == previousDate &&
+            now.toLocalDate().isAfter(previousDate)
+
+        _uiState.update { state ->
+            state.copy(
+                nowDateTime = now,
+                selectedDate = if (crossedMidnightWhileOnToday) now.toLocalDate() else state.selectedDate
+            )
+        }
+        if (crossedMidnightWhileOnToday) {
+            loadTimetable(forceRefresh = false)
+        }
     }
 
     private fun observeFavorites() {
@@ -412,7 +440,7 @@ class TimetableViewModel @Inject constructor(
                         it.copy(
                             isLoading = false,
                             isRefreshing = false,
-                            errorMessage = error.message ?: "查詢時刻表失敗，請確認網路連線"
+                            errorMessage = error.toRailError().userMessage
                         )
                     }
                 }

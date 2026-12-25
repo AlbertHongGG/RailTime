@@ -101,11 +101,7 @@ fun RouteSearchCard(
         }
     }
 
-    val dateLabel = when (selectedDate) {
-        today -> "今天 · ${selectedDate.format(dateFormatter)} ($weekdayText)"
-        today.plusDays(1) -> "明天 · ${selectedDate.format(dateFormatter)} ($weekdayText)"
-        else -> "${selectedDate.format(dateFormatter)} (週$weekdayText)"
-    }
+    val dateLabel = "${selectedDate.format(dateFormatter)} ($weekdayText)"
 
     Surface(
         modifier = modifier

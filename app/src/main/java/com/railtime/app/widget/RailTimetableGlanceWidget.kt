@@ -1,7 +1,6 @@
 package com.railtime.app.widget
 
-import android.appwidget.AppWidgetManager
-import android.content.ComponentName
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.res.Configuration
@@ -42,13 +41,12 @@ import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
 import com.railtime.app.MainActivity
-import com.railtime.app.domain.model.RailOperator
+import com.railtime.app.core.di.requireAppGraph
 import com.railtime.app.domain.model.TrainExtras
 import com.railtime.app.domain.model.TrainService
 import com.railtime.app.domain.model.WidgetConfig
 import com.railtime.app.domain.model.WidgetThemeStyle
 import com.railtime.app.domain.model.WidgetTimetableSnapshot
-import dagger.hilt.android.EntryPointAccessors
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -58,7 +56,7 @@ import java.time.format.DateTimeFormatter
 
 /**
  * 支援無限多實例的客製化時刻表桌面小工具。
- * 每個加入桌面的小工具以獨立的 appWidgetId 對應 Room 設定，互不干擾。
+ * 透過 [WidgetOrchestrator] 採「快取優先」渲染，避免 Glance Session 因高鐵 API 慢速回應而逾時。
  */
 class RailTimetableGlanceWidget : GlanceAppWidget() {
 
@@ -73,26 +71,9 @@ class RailTimetableGlanceWidget : GlanceAppWidget() {
     )
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
-        val entryPoint = EntryPointAccessors.fromApplication(
-            context.applicationContext,
-            WidgetEntryPoint::class.java
-        )
+        val orchestrator = context.requireAppGraph().widgetOrchestrator
         val appWidgetId = GlanceAppWidgetManager(context).getAppWidgetId(id)
-        val configRepo = entryPoint.widgetConfigRepository()
-        val registry = entryPoint.timetableProviderRegistry()
-        val getUpcomingUseCase = entryPoint.getUpcomingWidgetTrainsUseCase()
-
-        val config = configRepo.getByWidgetId(appWidgetId) ?: run {
-            val defaultProvider = registry.getProvider(RailOperator.THSR)
-            WidgetConfig(
-                appWidgetId = appWidgetId,
-                operator = RailOperator.THSR,
-                originStationId = defaultProvider.defaultOrigin().id,
-                destinationStationId = defaultProvider.defaultDestination().id
-            )
-        }
-
-        val snapshot = getUpcomingUseCase(config = config, forceRefresh = false)
+        val snapshot = orchestrator.loadSnapshotForRender(appWidgetId)
         val isSystemDark = (context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
             Configuration.UI_MODE_NIGHT_YES
 
@@ -189,12 +170,11 @@ private fun WidgetCardContent(
             .background(ColorProvider(palette.background))
             .padding(horizontal = 14.dp, vertical = 12.dp)
     ) {
-        // Header Row: Operator Dot + Route Title + Swap Button + Refresh Button
+        // Header Row: Operator Pill + Route Title + Swap Button + Refresh Button
         Row(
             modifier = GlanceModifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // Operator pill
             Box(
                 modifier = GlanceModifier
                     .cornerRadius(7.dp)
@@ -236,7 +216,6 @@ private fun WidgetCardContent(
                 )
             )
 
-            // One-tap Swap Direction
             Box(
                 modifier = GlanceModifier
                     .size(28.dp)
@@ -257,7 +236,6 @@ private fun WidgetCardContent(
 
             Spacer(modifier = GlanceModifier.width(6.dp))
 
-            // One-tap Refresh
             Box(
                 modifier = GlanceModifier
                     .size(28.dp)
@@ -279,7 +257,6 @@ private fun WidgetCardContent(
 
         Spacer(modifier = GlanceModifier.height(8.dp))
 
-        // Body: Upcoming Train Rows
         if (snapshot.errorMessage != null && visibleTrains.isEmpty()) {
             Box(
                 modifier = GlanceModifier
@@ -291,7 +268,7 @@ private fun WidgetCardContent(
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    text = "暫時無法載入，點擊重試",
+                    text = snapshot.errorMessage,
                     style = TextStyle(
                         color = ColorProvider(palette.textSecondary),
                         fontSize = 12.sp
@@ -304,7 +281,8 @@ private fun WidgetCardContent(
                     .fillMaxWidth()
                     .defaultWeight()
                     .cornerRadius(12.dp)
-                    .background(ColorProvider(palette.rowBg)),
+                    .background(ColorProvider(palette.rowBg))
+                    .clickable(actionRunCallback<RefreshWidgetAction>()),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
@@ -338,7 +316,6 @@ private fun WidgetCardContent(
 
         Spacer(modifier = GlanceModifier.height(5.dp))
 
-        // Footer timestamp
         Row(
             modifier = GlanceModifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
@@ -398,7 +375,6 @@ private fun WidgetTrainRow(
             .padding(horizontal = 10.dp, vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        // Departure -> Arrival
         Text(
             text = "$dep → $arr",
             style = TextStyle(
@@ -410,7 +386,6 @@ private fun WidgetTrainRow(
 
         Spacer(modifier = GlanceModifier.width(8.dp))
 
-        // Train No
         Box(
             modifier = GlanceModifier
                 .cornerRadius(6.dp)
@@ -471,89 +446,58 @@ internal fun buildDeepLinkIntent(
     }
 }
 
-/**
- * 桌面小工具：手動強制重新整理班次。
- */
 class RefreshWidgetAction : ActionCallback {
     override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
-        val entryPoint = EntryPointAccessors.fromApplication(
-            context.applicationContext,
-            WidgetEntryPoint::class.java
-        )
         val appWidgetId = GlanceAppWidgetManager(context).getAppWidgetId(glanceId)
-        val config = entryPoint.widgetConfigRepository().getByWidgetId(appWidgetId)
-        if (config != null) {
-            entryPoint.getUpcomingWidgetTrainsUseCase()(config = config, forceRefresh = true)
-        }
-        RailTimetableGlanceWidget().update(context, glanceId)
+        context.requireAppGraph().widgetOrchestrator.refreshSingleWidget(
+            appWidgetId = appWidgetId,
+            forceRefresh = true
+        )
     }
 }
 
-/**
- * 桌面小工具：一鍵反轉該小工具之起訖方向（例如 台北 → 台南 ⇄ 台南 → 台北），不影響其他桌面小工具。
- */
 class SwapDirectionWidgetAction : ActionCallback {
     override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
-        val entryPoint = EntryPointAccessors.fromApplication(
-            context.applicationContext,
-            WidgetEntryPoint::class.java
-        )
         val appWidgetId = GlanceAppWidgetManager(context).getAppWidgetId(glanceId)
-        val swapped = entryPoint.swapWidgetDirectionUseCase()(appWidgetId)
-        if (swapped != null) {
-            entryPoint.getUpcomingWidgetTrainsUseCase()(config = swapped, forceRefresh = false)
-        }
-        RailTimetableGlanceWidget().update(context, glanceId)
+        context.requireAppGraph().widgetOrchestrator.swapDirectionAndRefresh(appWidgetId)
     }
 }
 
 /**
- * Glance AppWidgetReceiver：負責生命週期管理與清理已刪除之小工具設定。
+ * Glance AppWidgetReceiver：使用標準 [goAsync] 保護所有非同步生命週期操作，
+ * 確保系統不會在 Room 清理或排程完成前提前回收 BroadcastReceiver 行程。
  */
 class RailTimetableWidgetReceiver : GlanceAppWidgetReceiver() {
 
     override val glanceAppWidget: GlanceAppWidget = RailTimetableGlanceWidget()
 
-    private val receiverScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-
     override fun onEnabled(context: Context) {
         super.onEnabled(context)
-        val entryPoint = EntryPointAccessors.fromApplication(
-            context.applicationContext,
-            WidgetEntryPoint::class.java
-        )
-        receiverScope.launch {
-            val interval = entryPoint.userPreferencesRepository().getCurrentPreferences().widgetSyncIntervalMinutes
-            entryPoint.widgetScheduler().schedulePeriodicSync(interval)
+        runAsyncSafely {
+            context.requireAppGraph().widgetOrchestrator.onWidgetsEnabled()
         }
     }
 
     override fun onDeleted(context: Context, appWidgetIds: IntArray) {
         super.onDeleted(context, appWidgetIds)
-        val entryPoint = EntryPointAccessors.fromApplication(
-            context.applicationContext,
-            WidgetEntryPoint::class.java
-        )
-        receiverScope.launch {
-            val repo = entryPoint.widgetConfigRepository()
-            appWidgetIds.forEach { repo.deleteByWidgetId(it) }
+        runAsyncSafely {
+            context.requireAppGraph().widgetOrchestrator.onWidgetsDeleted(appWidgetIds)
         }
     }
 
     override fun onDisabled(context: Context) {
         super.onDisabled(context)
-        val entryPoint = EntryPointAccessors.fromApplication(
-            context.applicationContext,
-            WidgetEntryPoint::class.java
-        )
-        entryPoint.widgetScheduler().cancelPeriodicSync()
+        context.requireAppGraph().widgetOrchestrator.onAllWidgetsDisabled()
     }
 
-    companion object {
-        fun getActiveAppWidgetIds(context: Context): IntArray {
-            val manager = AppWidgetManager.getInstance(context)
-            val component = ComponentName(context, RailTimetableWidgetReceiver::class.java)
-            return manager.getAppWidgetIds(component)
+    private fun BroadcastReceiver.runAsyncSafely(block: suspend () -> Unit) {
+        val pendingResult = goAsync()
+        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+            try {
+                block()
+            } finally {
+                pendingResult.finish()
+            }
         }
     }
 }

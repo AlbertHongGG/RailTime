@@ -22,7 +22,8 @@ interface TimetableRepository {
         originId: StationId,
         destinationId: StationId,
         date: LocalDate,
-        forceRefresh: Boolean = false
+        forceRefresh: Boolean = false,
+        cacheOnly: Boolean = false
     ): Result<DailyTimetableData>
 
     suspend fun getCacheStats(): CacheStats

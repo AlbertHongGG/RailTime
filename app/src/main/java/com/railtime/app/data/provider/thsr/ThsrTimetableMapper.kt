@@ -15,8 +15,6 @@ import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
-import javax.inject.Inject
-import javax.inject.Singleton
 
 /**
  * 將高鐵官方 Web API DTO 轉換為純淨且時序精準的領域模型。
@@ -28,8 +26,7 @@ import javax.inject.Singleton
  *    一律依行車方向由起站往迄站排序，並精確標註每站 [StopSegmentRole]。
  * 3. 票價字串正規化：將 `"$1350"` / `"$1,350"` 轉為精準整數金額。
  */
-@Singleton
-class ThsrTimetableMapper @Inject constructor() {
+class ThsrTimetableMapper {
 
     private val runDateFormatter = DateTimeFormatter.ofPattern("yyyy/MM/dd")
 

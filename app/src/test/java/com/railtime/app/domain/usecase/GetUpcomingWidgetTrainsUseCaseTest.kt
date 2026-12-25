@@ -54,7 +54,8 @@ class GetUpcomingWidgetTrainsUseCaseTest {
                 originId: StationId,
                 destinationId: StationId,
                 date: LocalDate,
-                forceRefresh: Boolean
+                forceRefresh: Boolean,
+                cacheOnly: Boolean
             ): Result<DailyTimetableData> {
                 val trains = if (date == LocalDate.of(2026, 12, 25)) {
                     listOf(
