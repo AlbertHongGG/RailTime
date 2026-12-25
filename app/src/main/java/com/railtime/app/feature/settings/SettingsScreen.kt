@@ -7,7 +7,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -17,8 +16,6 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -27,10 +24,9 @@ import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.ConfirmationNumber
 import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.DataObject
-import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.LinearScale
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -43,11 +39,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.railtime.app.core.designsystem.component.AppSwitch
-import com.railtime.app.core.designsystem.component.GlassIconButton
 import com.railtime.app.core.designsystem.component.PremiumConfigHeader
 import com.railtime.app.core.designsystem.component.SettingsDivider
 import com.railtime.app.core.designsystem.component.SettingsSection
@@ -60,18 +53,16 @@ import com.railtime.app.core.designsystem.theme.AppTypography
 import com.railtime.app.core.designsystem.theme.LocalIsDarkTheme
 import com.railtime.app.core.designsystem.theme.ThemePreference
 import com.railtime.app.domain.model.FareCabin
-import java.time.Instant
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
 
 private enum class SettingsSheet { NONE, THEME, FARE_CABIN }
 
 /**
- * 極簡偏好設定頁（對齊 LensWise 風格：開關列無副標、選擇列僅顯示當前數值、無冗長說明文字）。
+ * 極簡偏好設定頁（對齊 LensWise 風格：開關列無副標、選擇列僅顯示當前數值）。
  */
 @Composable
 fun SettingsScreen(
     viewModel: SettingsViewModel,
+    onNavigateToSystemLogs: () -> Unit,
     onNavigateToApiLogs: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -129,9 +120,22 @@ fun SettingsScreen(
 
             SettingsSection(title = "系統") {
                 SettingsTile(
+                    icon = Icons.Rounded.History,
+                    iconColor = AppColors.primary,
+                    title = "系統通知日誌",
+                    onTap = onNavigateToSystemLogs,
+                    trailing = {
+                        AppSwitch(
+                            checked = prefs.isSystemLogEnabled,
+                            onCheckedChange = viewModel::setSystemLogEnabled
+                        )
+                    }
+                )
+                SettingsDivider()
+                SettingsTile(
                     icon = Icons.Rounded.DataObject,
                     iconColor = AppColors.primary,
-                    title = "API 日誌",
+                    title = "API 請求日誌",
                     onTap = onNavigateToApiLogs,
                     trailing = {
                         AppSwitch(
@@ -242,136 +246,6 @@ private fun <T> OptionPickerSheet(
                 }
             }
             Spacer(modifier = Modifier.height(10.dp))
-        }
-    }
-}
-
-@Composable
-fun ApiLogViewerScreen(
-    viewModel: SettingsViewModel,
-    modifier: Modifier = Modifier
-) {
-    val isDark = LocalIsDarkTheme.current
-    val logs by viewModel.apiLogs.collectAsState()
-    val timeFormatter = remember {
-        DateTimeFormatter.ofPattern("MM/dd HH:mm:ss").withZone(ZoneId.of("Asia/Taipei"))
-    }
-
-    Box(
-        modifier = modifier
-            .fillMaxSize()
-            .background(AppColors.background(isDark))
-            .statusBarsPadding()
-    ) {
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .navigationBarsPadding(),
-            contentPadding = PaddingValues(bottom = 32.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            item(key = "header") {
-                PremiumConfigHeader(
-                    title = "API 日誌",
-                    subtitle = "NETWORK LOGS",
-                    trailing = {
-                        if (logs.isNotEmpty()) {
-                            GlassIconButton(
-                                icon = Icons.Rounded.DeleteOutline,
-                                contentDescription = "清除日誌",
-                                tint = AppColors.danger,
-                                onClick = viewModel::clearApiLogs
-                            )
-                        }
-                    }
-                )
-            }
-
-            if (logs.isEmpty()) {
-                item(key = "empty") {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 64.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = "尚無紀錄",
-                            style = AppTypography.body.copy(color = AppColors.textSecondary(isDark))
-                        )
-                    }
-                }
-            } else {
-                items(logs, key = { it.id }) { entry ->
-                    val statusColor = if (entry.isSuccess) AppColors.success else AppColors.danger
-                    Surface(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp),
-                        shape = RoundedCornerShape(16.dp),
-                        color = AppColors.surface(isDark),
-                        border = BorderStroke(1.dp, AppColors.border(isDark))
-                    ) {
-                        Column(modifier = Modifier.padding(14.dp)) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween
-                            ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .clip(RoundedCornerShape(6.dp))
-                                            .background(statusColor.copy(alpha = 0.16f))
-                                            .padding(horizontal = 7.dp, vertical = 2.dp)
-                                    ) {
-                                        Text(
-                                            text = "${entry.method} ${entry.statusCode}",
-                                            style = AppTypography.badge.copy(color = statusColor)
-                                        )
-                                    }
-                                    Text(
-                                        text = "${entry.durationMs} ms",
-                                        style = AppTypography.caption.copy(
-                                            fontFeatureSettings = "tnum",
-                                            color = AppColors.textMuted(isDark)
-                                        )
-                                    )
-                                }
-                                Text(
-                                    text = timeFormatter.format(Instant.ofEpochMilli(entry.timestampMillis)),
-                                    style = AppTypography.caption.copy(
-                                        fontFeatureSettings = "tnum",
-                                        color = AppColors.textMuted(isDark)
-                                    )
-                                )
-                            }
-                            Spacer(modifier = Modifier.height(6.dp))
-                            Text(
-                                text = entry.url,
-                                style = AppTypography.caption.copy(color = AppColors.textPrimary(isDark)),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            if (entry.requestSummary.isNotBlank()) {
-                                Spacer(modifier = Modifier.height(4.dp))
-                                Text(
-                                    text = entry.requestSummary,
-                                    style = AppTypography.caption.copy(
-                                        fontSize = 11.sp,
-                                        color = AppColors.textSecondary(isDark)
-                                    ),
-                                    maxLines = 2,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
-                        }
-                    }
-                }
-            }
         }
     }
 }

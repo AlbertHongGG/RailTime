@@ -12,6 +12,8 @@ import com.railtime.app.domain.model.Station
 import com.railtime.app.domain.model.StationId
 import com.railtime.app.domain.model.TrainExtras
 import com.railtime.app.domain.model.TrainService
+import com.railtime.app.domain.model.log.RailLogger
+import com.railtime.app.domain.model.log.SystemLogSource
 import com.railtime.app.domain.model.toRailError
 import com.railtime.app.domain.provider.TimetableProviderRegistry
 import com.railtime.app.domain.repository.FavoriteRouteRepository
@@ -88,7 +90,8 @@ class TimetableResultViewModel(
     private val favoriteRouteRepository: FavoriteRouteRepository,
     private val userPreferencesRepository: UserPreferencesRepository,
     private val clockProvider: ClockProvider,
-    private val toastController: ToastController
+    private val toastController: ToastController,
+    private val railLogger: RailLogger
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(buildInitialState())
@@ -211,10 +214,15 @@ class TimetableResultViewModel(
                     }
                 },
                 onFailure = { error ->
+                    val message = error.toRailError().userMessage
+                    railLogger.error(
+                        SystemLogSource.TIMETABLE,
+                        "${state.origin.nameZh} → ${state.destination.nameZh} 查詢失敗：$message"
+                    )
                     _uiState.update {
                         it.copy(
                             isLoading = false,
-                            errorMessage = error.toRailError().userMessage
+                            errorMessage = message
                         )
                     }
                 }

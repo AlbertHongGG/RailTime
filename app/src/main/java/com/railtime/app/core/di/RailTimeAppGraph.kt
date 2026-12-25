@@ -6,7 +6,10 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.room.Room
 import com.railtime.app.core.designsystem.component.ToastController
+import com.railtime.app.core.designsystem.component.ToastType
 import com.railtime.app.core.designsystem.navigation.AppRoute
+import com.railtime.app.core.logging.ApiLogManager
+import com.railtime.app.core.logging.SystemLogManager
 import com.railtime.app.core.time.ClockProvider
 import com.railtime.app.core.time.TaipeiClockProvider
 import com.railtime.app.data.local.db.RailTimeDatabase
@@ -15,13 +18,13 @@ import com.railtime.app.data.network.RailNetworkInterceptor
 import com.railtime.app.data.provider.thsr.ThsrApiService
 import com.railtime.app.data.provider.thsr.ThsrTimetableMapper
 import com.railtime.app.data.provider.thsr.ThsrWebTimetableProvider
-import com.railtime.app.data.repository.ApiLogRepositoryImpl
 import com.railtime.app.data.repository.FavoriteRouteRepositoryImpl
 import com.railtime.app.data.repository.TimetableRepositoryImpl
 import com.railtime.app.data.repository.WidgetConfigRepositoryImpl
 import com.railtime.app.domain.model.RailOperator
+import com.railtime.app.domain.model.log.SystemLogLevel
+import com.railtime.app.domain.model.log.SystemLogSource
 import com.railtime.app.domain.provider.TimetableProviderRegistry
-import com.railtime.app.domain.repository.ApiLogRepository
 import com.railtime.app.domain.repository.FavoriteRouteRepository
 import com.railtime.app.domain.repository.TimetableRepository
 import com.railtime.app.domain.repository.UserPreferencesRepository
@@ -40,6 +43,7 @@ import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import retrofit2.Retrofit
 import retrofit2.converter.kotlinx.serialization.asConverterFactory
+import java.io.File
 import java.util.concurrent.TimeUnit
 
 class RailTimeAppGraph(
@@ -60,7 +64,39 @@ class RailTimeAppGraph(
         }
     }
 
-    val toastController: ToastController by lazy { ToastController() }
+    val userPreferencesRepository: UserPreferencesRepository by lazy {
+        DataStoreUserPreferencesRepository(appContext)
+    }
+
+    val systemLogManager: SystemLogManager by lazy {
+        SystemLogManager(
+            logDir = File(appContext.filesDir, "logs/system"),
+            preferencesRepository = userPreferencesRepository,
+            clockProvider = clockProvider
+        )
+    }
+
+    val apiLogManager: ApiLogManager by lazy {
+        ApiLogManager(
+            logDir = File(appContext.filesDir, "logs/api"),
+            preferencesRepository = userPreferencesRepository,
+            clockProvider = clockProvider
+        )
+    }
+
+    val toastController: ToastController by lazy {
+        ToastController().also { controller ->
+            controller.addListener { type, message ->
+                val level = when (type) {
+                    ToastType.INFO -> SystemLogLevel.INFO
+                    ToastType.SUCCESS -> SystemLogLevel.SUCCESS
+                    ToastType.WARNING -> SystemLogLevel.WARNING
+                    ToastType.ERROR -> SystemLogLevel.ERROR
+                }
+                systemLogManager.log(level, SystemLogSource.TOAST, message)
+            }
+        }
+    }
 
     private val database: RailTimeDatabase by lazy {
         Room.databaseBuilder(
@@ -68,14 +104,6 @@ class RailTimeAppGraph(
             RailTimeDatabase::class.java,
             "railtime.db"
         ).fallbackToDestructiveMigration().build()
-    }
-
-    val userPreferencesRepository: UserPreferencesRepository by lazy {
-        DataStoreUserPreferencesRepository(appContext)
-    }
-
-    val apiLogRepository: ApiLogRepository by lazy {
-        ApiLogRepositoryImpl(database.apiLogDao())
     }
 
     val favoriteRouteRepository: FavoriteRouteRepository by lazy {
@@ -88,9 +116,10 @@ class RailTimeAppGraph(
 
     private val networkInterceptor: RailNetworkInterceptor by lazy {
         RailNetworkInterceptor(
-            preferencesRepository = userPreferencesRepository,
-            apiLogRepository = apiLogRepository,
-            clockProvider = clockProvider
+            apiLogManager = apiLogManager,
+            railLogger = systemLogManager,
+            clockProvider = clockProvider,
+            json = json
         )
     }
 
@@ -184,7 +213,6 @@ class RailTimeAppGraph(
             initializer {
                 SettingsViewModel(
                     preferencesRepository = userPreferencesRepository,
-                    apiLogRepository = apiLogRepository,
                     toastController = toastController
                 )
             }
@@ -201,7 +229,8 @@ class RailTimeAppGraph(
                     favoriteRouteRepository = favoriteRouteRepository,
                     userPreferencesRepository = userPreferencesRepository,
                     clockProvider = clockProvider,
-                    toastController = toastController
+                    toastController = toastController,
+                    railLogger = systemLogManager
                 )
             }
         }

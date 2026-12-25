@@ -57,8 +57,18 @@ class ToastController {
     private val _current = MutableStateFlow<ToastMessage?>(null)
     val current: StateFlow<ToastMessage?> = _current.asStateFlow()
 
+    private val listeners = mutableListOf<(ToastType, String) -> Unit>()
+
+    fun addListener(listener: (ToastType, String) -> Unit) {
+        synchronized(listeners) {
+            listeners.add(listener)
+        }
+    }
+
     fun show(text: String, type: ToastType = ToastType.INFO) {
         _current.value = ToastMessage(text = text, type = type)
+        val snapshot = synchronized(listeners) { listeners.toList() }
+        snapshot.forEach { it(type, text) }
     }
 
     fun showSuccess(text: String) = show(text, ToastType.SUCCESS)

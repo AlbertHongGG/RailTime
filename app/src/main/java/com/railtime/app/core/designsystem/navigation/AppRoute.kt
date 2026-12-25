@@ -27,7 +27,13 @@ sealed interface AppRoute : Parcelable {
     data object Settings : AppRoute
 
     @Parcelize
+    data object SystemLogs : AppRoute
+
+    @Parcelize
     data object ApiLogs : AppRoute
+
+    @Parcelize
+    data class ApiLogDetail(val logId: String) : AppRoute
 }
 
 @Parcelize

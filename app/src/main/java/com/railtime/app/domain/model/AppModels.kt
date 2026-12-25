@@ -38,19 +38,8 @@ data class UserPreferences(
     val themePreference: ThemePreference = ThemePreference.SYSTEM,
     val preferredFareCabin: FareCabin = FareCabin.STANDARD,
     val showNonStopStations: Boolean = true,
-    val isApiLogEnabled: Boolean = false
-)
-
-data class ApiLogEntry(
-    val id: Long = 0L,
-    val timestampMillis: Long,
-    val method: String,
-    val url: String,
-    val statusCode: Int,
-    val durationMs: Long,
-    val requestSummary: String,
-    val responseSummary: String,
-    val isSuccess: Boolean
+    val isSystemLogEnabled: Boolean = true,
+    val isApiLogEnabled: Boolean = true
 )
 
 data class WidgetTimetableSnapshot(

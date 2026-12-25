@@ -47,18 +47,3 @@ interface WidgetConfigDao {
     @Query("DELETE FROM widget_configs")
     suspend fun deleteAll()
 }
-
-@Dao
-interface ApiLogDao {
-    @Query("SELECT * FROM api_logs ORDER BY timestampMillis DESC LIMIT 150")
-    fun observeLatest(): Flow<List<ApiLogEntity>>
-
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun insert(entity: ApiLogEntity)
-
-    @Query("DELETE FROM api_logs WHERE id NOT IN (SELECT id FROM api_logs ORDER BY timestampMillis DESC LIMIT 150)")
-    suspend fun trimOldLogs()
-
-    @Query("DELETE FROM api_logs")
-    suspend fun clearAll()
-}

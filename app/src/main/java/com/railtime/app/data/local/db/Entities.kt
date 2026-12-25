@@ -32,16 +32,3 @@ data class WidgetConfigEntity(
     val showNonReservedCar: Boolean,
     val customTitle: String?
 )
-
-@Entity(tableName = "api_logs")
-data class ApiLogEntity(
-    @PrimaryKey(autoGenerate = true) val id: Long = 0L,
-    val timestampMillis: Long,
-    val method: String,
-    val url: String,
-    val statusCode: Int,
-    val durationMs: Long,
-    val requestSummary: String,
-    val responseSummary: String,
-    val isSuccess: Boolean
-)

@@ -1,7 +1,6 @@
 package com.railtime.app.domain.repository
 
 import com.railtime.app.core.designsystem.theme.ThemePreference
-import com.railtime.app.domain.model.ApiLogEntry
 import com.railtime.app.domain.model.DailyTimetableData
 import com.railtime.app.domain.model.FareCabin
 import com.railtime.app.domain.model.FavoriteRoute
@@ -43,11 +42,6 @@ interface UserPreferencesRepository {
     suspend fun setThemePreference(theme: ThemePreference)
     suspend fun setPreferredFareCabin(cabin: FareCabin)
     suspend fun setShowNonStopStations(enabled: Boolean)
+    suspend fun setSystemLogEnabled(enabled: Boolean)
     suspend fun setApiLogEnabled(enabled: Boolean)
-}
-
-interface ApiLogRepository {
-    fun observeLogs(): Flow<List<ApiLogEntry>>
-    suspend fun record(entry: ApiLogEntry)
-    suspend fun clearAll()
 }

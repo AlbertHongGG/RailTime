@@ -6,14 +6,12 @@ import androidx.room.RoomDatabase
 @Database(
     entities = [
         FavoriteRouteEntity::class,
-        WidgetConfigEntity::class,
-        ApiLogEntity::class
+        WidgetConfigEntity::class
     ],
-    version = 2,
+    version = 3,
     exportSchema = false
 )
 abstract class RailTimeDatabase : RoomDatabase() {
     abstract fun favoriteRouteDao(): FavoriteRouteDao
     abstract fun widgetConfigDao(): WidgetConfigDao
-    abstract fun apiLogDao(): ApiLogDao
 }

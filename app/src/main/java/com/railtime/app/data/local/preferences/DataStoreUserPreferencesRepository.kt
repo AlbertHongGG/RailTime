@@ -27,6 +27,7 @@ class DataStoreUserPreferencesRepository(
         val THEME = stringPreferencesKey("theme_preference")
         val PREFERRED_FARE_CABIN = stringPreferencesKey("preferred_fare_cabin")
         val SHOW_NON_STOP = booleanPreferencesKey("show_non_stop_stations")
+        val SYSTEM_LOG_ENABLED = booleanPreferencesKey("system_log_enabled")
         val API_LOG_ENABLED = booleanPreferencesKey("api_log_enabled")
     }
 
@@ -38,7 +39,8 @@ class DataStoreUserPreferencesRepository(
             themePreference = theme,
             preferredFareCabin = cabin,
             showNonStopStations = prefs[Keys.SHOW_NON_STOP] ?: true,
-            isApiLogEnabled = prefs[Keys.API_LOG_ENABLED] ?: false
+            isSystemLogEnabled = prefs[Keys.SYSTEM_LOG_ENABLED] ?: true,
+            isApiLogEnabled = prefs[Keys.API_LOG_ENABLED] ?: true
         )
     }
 
@@ -54,6 +56,10 @@ class DataStoreUserPreferencesRepository(
 
     override suspend fun setShowNonStopStations(enabled: Boolean) {
         context.userPreferencesDataStore.edit { it[Keys.SHOW_NON_STOP] = enabled }
+    }
+
+    override suspend fun setSystemLogEnabled(enabled: Boolean) {
+        context.userPreferencesDataStore.edit { it[Keys.SYSTEM_LOG_ENABLED] = enabled }
     }
 
     override suspend fun setApiLogEnabled(enabled: Boolean) {

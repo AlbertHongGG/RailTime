@@ -34,11 +34,13 @@ import com.railtime.app.core.designsystem.navigation.rememberNavBackStack
 import com.railtime.app.core.designsystem.theme.RailTimeTheme
 import com.railtime.app.core.di.RailTimeAppGraph
 import com.railtime.app.core.di.requireAppGraph
+import com.railtime.app.feature.log.ApiLogDetailScreen
+import com.railtime.app.feature.log.ApiLogViewerScreen
+import com.railtime.app.feature.log.SystemLogScreen
 import com.railtime.app.feature.result.TimetableResultScreen
 import com.railtime.app.feature.result.TimetableResultViewModel
 import com.railtime.app.feature.search.SearchScreen
 import com.railtime.app.feature.search.SearchViewModel
-import com.railtime.app.feature.settings.ApiLogViewerScreen
 import com.railtime.app.feature.settings.SettingsScreen
 import com.railtime.app.feature.settings.SettingsViewModel
 import com.railtime.app.feature.splash.SplashScreen
@@ -177,12 +179,27 @@ private fun RailTimeNavigationHost(
             AppRoute.Settings -> {
                 SettingsScreen(
                     viewModel = settingsViewModel,
+                    onNavigateToSystemLogs = { navigator.push(AppRoute.SystemLogs) },
                     onNavigateToApiLogs = { navigator.push(AppRoute.ApiLogs) }
                 )
             }
 
+            AppRoute.SystemLogs -> {
+                SystemLogScreen(logManager = appGraph.systemLogManager)
+            }
+
             AppRoute.ApiLogs -> {
-                ApiLogViewerScreen(viewModel = settingsViewModel)
+                ApiLogViewerScreen(
+                    apiLogManager = appGraph.apiLogManager,
+                    onNavigateToDetail = { logId -> navigator.push(AppRoute.ApiLogDetail(logId)) }
+                )
+            }
+
+            is AppRoute.ApiLogDetail -> {
+                ApiLogDetailScreen(
+                    logId = route.logId,
+                    apiLogManager = appGraph.apiLogManager
+                )
             }
         }
     }
