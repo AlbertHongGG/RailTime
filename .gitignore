@@ -1,0 +1,93 @@
+# ==========================================
+# Android & Gradle Build Artifacts
+# ==========================================
+*.apk
+*.ap_
+*.aab
+*.dex
+*.class
+*.bin
+*.jar
+!gradle/wrapper/gradle-wrapper.jar
+
+# Build outputs
+build/
+**/build/
+out/
+
+# Gradle & Kotlin incremental caches
+.gradle/
+.kotlin/
+buildOutputCleanup/
+.navigation/
+
+# Native / C++ build artifacts
+.externalNativeBuild/
+.cxx/
+obj/
+
+# Note: app/schemas/ (Room database schema exports) is intentionally tracked
+# for safe future database migrations.
+
+# ==========================================
+# Local Configuration & Secrets
+# ==========================================
+local.properties
+.env
+.env.*
+*.env
+keystore.properties
+signing.properties
+google-services.json
+
+# Keystore & signing certificates
+*.jks
+*.keystore
+*.key
+*.p12
+*.pem
+
+# ==========================================
+# Android Studio / IntelliJ IDEA
+# ==========================================
+*.iml
+.idea/
+captures/
+*.ipr
+*.iws
+
+# ==========================================
+# VS Code & Other Editors
+# ==========================================
+.vscode/
+*.swp
+*.swo
+*~
+
+# ==========================================
+# Logs, Profiler & Crash Dumps
+# ==========================================
+*.log
+*.hprof
+hs_err_pid*
+replay_pid*
+proguard_logs/
+
+# Network capture archives
+*.har
+
+# ==========================================
+# OS-Specific Files
+# ==========================================
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+
+# Windows
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+*.lnk

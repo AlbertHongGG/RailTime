@@ -1,0 +1,993 @@
+{
+  "log": {
+    "version": "1.2",
+    "creator": {
+      "name": "WebInspector",
+      "version": "537.36"
+    },
+    "pages": [],
+    "entries": [
+      {
+        "_initialPriority": "High",
+        "_initiator": {
+          "type": "script",
+          "stack": {
+            "callFrames": [
+              {
+                "functionName": "e.send",
+                "scriptId": "41",
+                "url": "chrome-extension://bkkbcggnhapdmkeljlodobbkopceiche/injectScriptAdjust.js",
+                "lineNumber": 0,
+                "columnNumber": 4912
+              },
+              {
+                "functionName": "s.XMLHttpRequest.send",
+                "scriptId": "52",
+                "url": "chrome-extension://eppiocemhmnlbhjplcgkofciiegomcon/libs/requests.js",
+                "lineNumber": 0,
+                "columnNumber": 4967
+              },
+              {
+                "functionName": "XMLHttpRequest.send",
+                "scriptId": "46",
+                "url": "chrome-extension://eppiocemhmnlbhjplcgkofciiegomcon/executors/200.js",
+                "lineNumber": 0,
+                "columnNumber": 2727
+              },
+              {
+                "functionName": "send",
+                "scriptId": "56",
+                "url": "https://www.thsrc.com.tw/Common/assets/js/jquery-3.7.0.min.js",
+                "lineNumber": 1,
+                "columnNumber": 80563
+              },
+              {
+                "functionName": "ajax",
+                "scriptId": "56",
+                "url": "https://www.thsrc.com.tw/Common/assets/js/jquery-3.7.0.min.js",
+                "lineNumber": 1,
+                "columnNumber": 76105
+              },
+              {
+                "functionName": "s.ajax",
+                "scriptId": "60",
+                "url": "https://www.thsrc.com.tw/Common/assets/js/jquery-migrate-1.4.1.min.js",
+                "lineNumber": 1,
+                "columnNumber": 3153
+              },
+              {
+                "functionName": "search",
+                "scriptId": "80",
+                "url": "https://www.thsrc.com.tw/ArticleContent/a3b630bb-1066-4352-a1ef-58c7b4e8ef7c",
+                "lineNumber": 2385,
+                "columnNumber": 26
+              },
+              {
+                "functionName": "",
+                "scriptId": "80",
+                "url": "https://www.thsrc.com.tw/ArticleContent/a3b630bb-1066-4352-a1ef-58c7b4e8ef7c",
+                "lineNumber": 2467,
+                "columnNumber": 28
+              },
+              {
+                "functionName": "dispatch",
+                "scriptId": "56",
+                "url": "https://www.thsrc.com.tw/Common/assets/js/jquery-3.7.0.min.js",
+                "lineNumber": 1,
+                "columnNumber": 39996
+              },
+              {
+                "functionName": "v.handle",
+                "scriptId": "56",
+                "url": "https://www.thsrc.com.tw/Common/assets/js/jquery-3.7.0.min.js",
+                "lineNumber": 1,
+                "columnNumber": 37967
+              }
+            ]
+          }
+        },
+        "_priority": "High",
+        "_resourceType": "xhr",
+        "cache": {},
+        "connection": "443",
+        "request": {
+          "method": "POST",
+          "url": "https://www.thsrc.com.tw/TimeTable/Search",
+          "httpVersion": "http/2.0",
+          "headers": [
+            {
+              "name": ":authority",
+              "value": "www.thsrc.com.tw"
+            },
+            {
+              "name": ":method",
+              "value": "POST"
+            },
+            {
+              "name": ":path",
+              "value": "/TimeTable/Search"
+            },
+            {
+              "name": ":scheme",
+              "value": "https"
+            },
+            {
+              "name": "accept",
+              "value": "*/*"
+            },
+            {
+              "name": "accept-encoding",
+              "value": "gzip, deflate, br, zstd"
+            },
+            {
+              "name": "accept-language",
+              "value": "zh-TW,zh;q=0.9,en-US;q=0.8,en;q=0.7"
+            },
+            {
+              "name": "content-length",
+              "value": "190"
+            },
+            {
+              "name": "content-type",
+              "value": "application/x-www-form-urlencoded; charset=UTF-8"
+            },
+            {
+              "name": "cookie",
+              "value": "AcceptThsrcCookiePolicyTime=Thu%20Dec%2024%202026%2023:17:06%20GMT+0800%20(%E5%8F%B0%E5%8C%97%E6%A8%99%E6%BA%96%E6%99%82%E9%96%93)"
+            },
+            {
+              "name": "origin",
+              "value": "https://www.thsrc.com.tw"
+            },
+            {
+              "name": "priority",
+              "value": "u=1, i"
+            },
+            {
+              "name": "referer",
+              "value": "https://www.thsrc.com.tw/ArticleContent/a3b630bb-1066-4352-a1ef-58c7b4e8ef7c"
+            },
+            {
+              "name": "sec-ch-ua",
+              "value": "\"Google Chrome\";v=\"159\", \"Not/A)Brand\";v=\"8\", \"Chromium\";v=\"159\""
+            },
+            {
+              "name": "sec-ch-ua-mobile",
+              "value": "?0"
+            },
+            {
+              "name": "sec-ch-ua-platform",
+              "value": "\"Windows\""
+            },
+            {
+              "name": "sec-fetch-dest",
+              "value": "empty"
+            },
+            {
+              "name": "sec-fetch-mode",
+              "value": "cors"
+            },
+            {
+              "name": "sec-fetch-site",
+              "value": "same-origin"
+            },
+            {
+              "name": "user-agent",
+              "value": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36"
+            },
+            {
+              "name": "x-requested-with",
+              "value": "XMLHttpRequest"
+            }
+          ],
+          "queryString": [],
+          "cookies": [
+            {
+              "name": "AcceptThsrcCookiePolicyTime",
+              "value": "Thu%20Dec%2024%202026%2023:17:06%20GMT+0800%20(%E5%8F%B0%E5%8C%97%E6%A8%99%E6%BA%96%E6%99%82%E9%96%93)",
+              "path": "/",
+              "domain": "www.thsrc.com.tw",
+              "expires": "2027-12-24T15:17:06.000Z",
+              "httpOnly": false,
+              "secure": false
+            }
+          ],
+          "headersSize": -1,
+          "bodySize": 190,
+          "postData": {
+            "mimeType": "application/x-www-form-urlencoded; charset=UTF-8",
+            "text": "SearchType=S&Lang=TW&StartStation=NanGang&EndStation=ZuoYing&OutWardSearchDate=2026%2F12%2F24&OutWardSearchTime=00%3A30&ReturnSearchDate=2026%2F12%2F24&ReturnSearchTime=23%3A30&DiscountType=",
+            "params": [
+              {
+                "name": "SearchType",
+                "value": "S"
+              },
+              {
+                "name": "Lang",
+                "value": "TW"
+              },
+              {
+                "name": "StartStation",
+                "value": "NanGang"
+              },
+              {
+                "name": "EndStation",
+                "value": "ZuoYing"
+              },
+              {
+                "name": "OutWardSearchDate",
+                "value": "2026%2F12%2F24"
+              },
+              {
+                "name": "OutWardSearchTime",
+                "value": "00%3A30"
+              },
+              {
+                "name": "ReturnSearchDate",
+                "value": "2026%2F12%2F24"
+              },
+              {
+                "name": "ReturnSearchTime",
+                "value": "23%3A30"
+              },
+              {
+                "name": "DiscountType",
+                "value": ""
+              }
+            ]
+          }
+        },
+        "response": {
+          "status": 200,
+          "statusText": "",
+          "httpVersion": "http/2.0",
+          "headers": [
+            {
+              "name": "cache-control",
+              "value": "private"
+            },
+            {
+              "name": "content-encoding",
+              "value": "br"
+            },
+            {
+              "name": "content-security-policy",
+              "value": "default-src 'self'; script-src 'self' https://code.highcharts.com 'unsafe-inline' 'unsafe-eval' https://www.google-analytics.com https://ajax.googleapis.com https://www.youtube.com https://partner.googleadservices.com https://cse.google.com https://unpkg.com https://code.jquery.com https://www.google.com https://connect.facebook.net https://www.gstatic.com https://*.googletagmanager.com; connect-src 'self' https://*.google-analytics.com https://www.facebook.com https://*.analytics.google.com https://*.googletagmanager.com https://*.g.doubleclick.net https://*.google.com *.google.ad *.google.ae *.google.com.af *.google.com.ag *.google.com.ai *.google.al *.google.am *.google.co.ao *.google.com.ar *.google.as *.google.at *.google.com.au *.google.az *.google.ba *.google.com.bd *.google.be *.google.bf *.google.bg *.google.com.bh *.google.bi *.google.bj *.google.com.bn *.google.com.bo *.google.com.br *.google.bs *.google.bt *.google.co.bw *.google.by *.google.com.bz *.google.ca *.google.cd *.google.cf *.google.cg *.google.ch *.google.ci *.google.co.ck *.google.cl *.google.cm *.google.cn *.google.com.co *.google.co.cr *.google.com.cu *.google.cv *.google.com.cy *.google.cz *.google.de *.google.dj *.google.dk *.google.dm *.google.com.do *.google.dz *.google.com.ec *.google.ee *.google.com.eg *.google.es *.google.com.et *.google.fi *.google.com.fj *.google.fm *.google.fr *.google.ga *.google.ge *.google.gg *.google.com.gh *.google.com.gi *.google.gl *.google.gm *.google.gr *.google.com.gt *.google.gy *.google.com.hk *.google.hn *.google.hr *.google.ht *.google.hu *.google.co.id *.google.ie *.google.co.il *.google.im *.google.co.in *.google.iq *.google.is *.google.it *.google.je *.google.com.jm *.google.jo *.google.co.jp *.google.co.ke *.google.com.kh *.google.ki *.google.kg *.google.co.kr *.google.com.kw *.google.kz *.google.la *.google.com.lb *.google.li *.google.lk *.google.co.ls *.google.lt *.google.lu *.google.lv *.google.com.ly *.google.co.ma *.google.md *.google.me *.google.mg *.google.mk *.google.ml *.google.com.mm *.google.mn *.google.ms *.google.com.mt *.google.mu *.google.mv *.google.mw *.google.com.mx *.google.com.my *.google.co.mz *.google.com.na *.google.com.ng *.google.com.ni *.google.ne *.google.nl *.google.no *.google.com.np *.google.nr *.google.nu *.google.co.nz *.google.com.om *.google.com.pa *.google.com.pe *.google.com.pg *.google.com.ph *.google.com.pk *.google.pl *.google.pn *.google.com.pr *.google.ps *.google.pt *.google.com.py *.google.com.qa *.google.ro *.google.ru *.google.rw *.google.com.sa *.google.com.sb *.google.sc *.google.se *.google.com.sg *.google.sh *.google.si *.google.sk *.google.com.sl *.google.sn *.google.so *.google.sm *.google.sr *.google.st *.google.com.sv *.google.td *.google.tg *.google.co.th *.google.com.tj *.google.tl *.google.tm *.google.tn *.google.to *.google.com.tr *.google.tt *.google.com.tw *.google.co.tz *.google.com.ua *.google.co.ug *.google.co.uk *.google.com.uy *.google.co.uz *.google.com.vc *.google.co.ve *.google.vg *.google.co.vi *.google.com.vn *.google.vu *.google.ws *.google.rs *.google.co.za *.google.co.zm *.google.co.zw *.google.cat; img-src 'self' data: blob: 'unsafe-inline' *.thsrc.com.tw https://*.google-analytics.com https://ssl.gstatic.com https://*.gstatic.com https://www.facebook.com https://*.analytics.google.com https://*.googletagmanager.com https://*.g.doubleclick.net https://*.google.com *.google.ad *.google.ae *.google.com.af *.google.com.ag *.google.com.ai *.google.al *.google.am *.google.co.ao *.google.com.ar *.google.as *.google.at *.google.com.au *.google.az *.google.ba *.google.com.bd *.google.be *.google.bf *.google.bg *.google.com.bh *.google.bi *.google.bj *.google.com.bn *.google.com.bo *.google.com.br *.google.bs *.google.bt *.google.co.bw *.google.by *.google.com.bz *.google.ca *.google.cd *.google.cf *.google.cg *.google.ch *.google.ci *.google.co.ck *.google.cl *.google.cm *.google.cn *.google.com.co *.google.co.cr *.google.com.cu *.google.cv *.google.com.cy *.google.cz *.google.de *.google.dj *.google.dk *.google.dm *.google.com.do *.google.dz *.google.com.ec *.google.ee *.google.com.eg *.google.es *.google.com.et *.google.fi *.google.com.fj *.google.fm *.google.fr *.google.ga *.google.ge *.google.gg *.google.com.gh *.google.com.gi *.google.gl *.google.gm *.google.gr *.google.com.gt *.google.gy *.google.com.hk *.google.hn *.google.hr *.google.ht *.google.hu *.google.co.id *.google.ie *.google.co.il *.google.im *.google.co.in *.google.iq *.google.is *.google.it *.google.je *.google.com.jm *.google.jo *.google.co.jp *.google.co.ke *.google.com.kh *.google.ki *.google.kg *.google.co.kr *.google.com.kw *.google.kz *.google.la *.google.com.lb *.google.li *.google.lk *.google.co.ls *.google.lt *.google.lu *.google.lv *.google.com.ly *.google.co.ma *.google.md *.google.me *.google.mg *.google.mk *.google.ml *.google.com.mm *.google.mn *.google.ms *.google.com.mt *.google.mu *.google.mv *.google.mw *.google.com.mx *.google.com.my *.google.co.mz *.google.com.na *.google.com.ng *.google.com.ni *.google.ne *.google.nl *.google.no *.google.com.np *.google.nr *.google.nu *.google.co.nz *.google.com.om *.google.com.pa *.google.com.pe *.google.com.pg *.google.com.ph *.google.com.pk *.google.pl *.google.pn *.google.com.pr *.google.ps *.google.pt *.google.com.py *.google.com.qa *.google.ro *.google.ru *.google.rw *.google.com.sa *.google.com.sb *.google.sc *.google.se *.google.com.sg *.google.sh *.google.si *.google.sk *.google.com.sl *.google.sn *.google.so *.google.sm *.google.sr *.google.st *.google.com.sv *.google.td *.google.tg *.google.co.th *.google.com.tj *.google.tl *.google.tm *.google.tn *.google.to *.google.com.tr *.google.tt *.google.com.tw *.google.co.tz *.google.com.ua *.google.co.ug *.google.co.uk *.google.com.uy *.google.co.uz *.google.com.vc *.google.co.ve *.google.vg *.google.co.vi *.google.com.vn *.google.vu *.google.ws *.google.rs *.google.co.za *.google.co.zm *.google.co.zw *.google.cat; frame-src 'self' https://www.googletagmanager.com https://www.google.com https://www.youtube.com https://www.adsensecustomsearchads.com https://www.facebook.com https://irs.thsrc.com.tw; style-src 'self' 'unsafe-inline' *.thsrc.com.tw https://www.google.com https://cdn.jsdelivr.net fonts.googleapis.com; frame-ancestors 'self'; font-src 'self' https://cdn.jsdelivr.net fonts.gstatic.com; media-src 'self' blob: ; form-action 'self';"
+            },
+            {
+              "name": "content-type",
+              "value": "application/json; charset=utf-8"
+            },
+            {
+              "name": "date",
+              "value": "Thu, 24 Dec 2026 15:18:36 GMT"
+            },
+            {
+              "name": "permissions-policy",
+              "value": "camera=(), geolocation=()"
+            },
+            {
+              "name": "referrer-policy",
+              "value": "unsafe-url"
+            },
+            {
+              "name": "server",
+              "value": "HiNetCDN"
+            },
+            {
+              "name": "strict-transport-security",
+              "value": "max-age=31536000; includeSubDomains"
+            },
+            {
+              "name": "vary",
+              "value": "Accept-Encoding"
+            },
+            {
+              "name": "vary",
+              "value": "Accept-Encoding"
+            },
+            {
+              "name": "x-cache",
+              "value": "-, -"
+            },
+            {
+              "name": "x-content-type-options",
+              "value": "nosniff"
+            },
+            {
+              "name": "x-frame-options",
+              "value": "SAMEORIGIN"
+            },
+            {
+              "name": "x-request-id",
+              "value": "e0f8555436687e9628611162b5a6c779"
+            }
+          ],
+          "cookies": [],
+          "content": {
+            "size": 131955,
+            "mimeType": "application/json"
+          },
+          "redirectURL": "",
+          "headersSize": -1,
+          "bodySize": -1,
+          "_transferSize": 8789,
+          "_error": null,
+          "_fetchedViaServiceWorker": false
+        },
+        "serverIPAddress": "203.66.32.135",
+        "startedDateTime": "2026-12-24T15:18:36.397Z",
+        "time": 2916.91499999979,
+        "timings": {
+          "blocked": 1.9429999998810672,
+          "dns": -1,
+          "ssl": -1,
+          "connect": -1,
+          "send": 0.21799999999999997,
+          "wait": 2912.5050000000165,
+          "receive": 2.248999999892476,
+          "_blocked_queueing": 1.4429999998810672,
+          "_workerStart": -1,
+          "_workerReady": -1,
+          "_workerFetchStart": -1,
+          "_workerRespondWithSettled": -1
+        },
+        "_connectionId": "6473"
+      },
+      {
+        "_initialPriority": "High",
+        "_initiator": {
+          "type": "script",
+          "stack": {
+            "callFrames": [
+              {
+                "functionName": "e.send",
+                "scriptId": "41",
+                "url": "chrome-extension://bkkbcggnhapdmkeljlodobbkopceiche/injectScriptAdjust.js",
+                "lineNumber": 0,
+                "columnNumber": 4912
+              },
+              {
+                "functionName": "s.XMLHttpRequest.send",
+                "scriptId": "52",
+                "url": "chrome-extension://eppiocemhmnlbhjplcgkofciiegomcon/libs/requests.js",
+                "lineNumber": 0,
+                "columnNumber": 4967
+              },
+              {
+                "functionName": "XMLHttpRequest.send",
+                "scriptId": "46",
+                "url": "chrome-extension://eppiocemhmnlbhjplcgkofciiegomcon/executors/200.js",
+                "lineNumber": 0,
+                "columnNumber": 2727
+              },
+              {
+                "functionName": "send",
+                "scriptId": "56",
+                "url": "https://www.thsrc.com.tw/Common/assets/js/jquery-3.7.0.min.js",
+                "lineNumber": 1,
+                "columnNumber": 80563
+              },
+              {
+                "functionName": "ajax",
+                "scriptId": "56",
+                "url": "https://www.thsrc.com.tw/Common/assets/js/jquery-3.7.0.min.js",
+                "lineNumber": 1,
+                "columnNumber": 76105
+              },
+              {
+                "functionName": "s.ajax",
+                "scriptId": "60",
+                "url": "https://www.thsrc.com.tw/Common/assets/js/jquery-migrate-1.4.1.min.js",
+                "lineNumber": 1,
+                "columnNumber": 3153
+              },
+              {
+                "functionName": "search",
+                "scriptId": "80",
+                "url": "https://www.thsrc.com.tw/ArticleContent/a3b630bb-1066-4352-a1ef-58c7b4e8ef7c",
+                "lineNumber": 2385,
+                "columnNumber": 26
+              },
+              {
+                "functionName": "",
+                "scriptId": "80",
+                "url": "https://www.thsrc.com.tw/ArticleContent/a3b630bb-1066-4352-a1ef-58c7b4e8ef7c",
+                "lineNumber": 2467,
+                "columnNumber": 28
+              },
+              {
+                "functionName": "dispatch",
+                "scriptId": "56",
+                "url": "https://www.thsrc.com.tw/Common/assets/js/jquery-3.7.0.min.js",
+                "lineNumber": 1,
+                "columnNumber": 39996
+              },
+              {
+                "functionName": "v.handle",
+                "scriptId": "56",
+                "url": "https://www.thsrc.com.tw/Common/assets/js/jquery-3.7.0.min.js",
+                "lineNumber": 1,
+                "columnNumber": 37967
+              }
+            ]
+          }
+        },
+        "_priority": "High",
+        "_resourceType": "xhr",
+        "cache": {},
+        "connection": "443",
+        "request": {
+          "method": "POST",
+          "url": "https://www.thsrc.com.tw/TimeTable/Search",
+          "httpVersion": "http/2.0",
+          "headers": [
+            {
+              "name": ":authority",
+              "value": "www.thsrc.com.tw"
+            },
+            {
+              "name": ":method",
+              "value": "POST"
+            },
+            {
+              "name": ":path",
+              "value": "/TimeTable/Search"
+            },
+            {
+              "name": ":scheme",
+              "value": "https"
+            },
+            {
+              "name": "accept",
+              "value": "*/*"
+            },
+            {
+              "name": "accept-encoding",
+              "value": "gzip, deflate, br, zstd"
+            },
+            {
+              "name": "accept-language",
+              "value": "zh-TW,zh;q=0.9,en-US;q=0.8,en;q=0.7"
+            },
+            {
+              "name": "content-length",
+              "value": "188"
+            },
+            {
+              "name": "content-type",
+              "value": "application/x-www-form-urlencoded; charset=UTF-8"
+            },
+            {
+              "name": "cookie",
+              "value": "AcceptThsrcCookiePolicyTime=Thu%20Dec%2024%202026%2023:17:06%20GMT+0800%20(%E5%8F%B0%E5%8C%97%E6%A8%99%E6%BA%96%E6%99%82%E9%96%93)"
+            },
+            {
+              "name": "origin",
+              "value": "https://www.thsrc.com.tw"
+            },
+            {
+              "name": "priority",
+              "value": "u=1, i"
+            },
+            {
+              "name": "referer",
+              "value": "https://www.thsrc.com.tw/ArticleContent/a3b630bb-1066-4352-a1ef-58c7b4e8ef7c"
+            },
+            {
+              "name": "sec-ch-ua",
+              "value": "\"Google Chrome\";v=\"159\", \"Not/A)Brand\";v=\"8\", \"Chromium\";v=\"159\""
+            },
+            {
+              "name": "sec-ch-ua-mobile",
+              "value": "?0"
+            },
+            {
+              "name": "sec-ch-ua-platform",
+              "value": "\"Windows\""
+            },
+            {
+              "name": "sec-fetch-dest",
+              "value": "empty"
+            },
+            {
+              "name": "sec-fetch-mode",
+              "value": "cors"
+            },
+            {
+              "name": "sec-fetch-site",
+              "value": "same-origin"
+            },
+            {
+              "name": "user-agent",
+              "value": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36"
+            },
+            {
+              "name": "x-requested-with",
+              "value": "XMLHttpRequest"
+            }
+          ],
+          "queryString": [],
+          "cookies": [
+            {
+              "name": "AcceptThsrcCookiePolicyTime",
+              "value": "Thu%20Dec%2024%202026%2023:17:06%20GMT+0800%20(%E5%8F%B0%E5%8C%97%E6%A8%99%E6%BA%96%E6%99%82%E9%96%93)",
+              "path": "/",
+              "domain": "www.thsrc.com.tw",
+              "expires": "2027-12-24T15:17:06.000Z",
+              "httpOnly": false,
+              "secure": false
+            }
+          ],
+          "headersSize": -1,
+          "bodySize": 188,
+          "postData": {
+            "mimeType": "application/x-www-form-urlencoded; charset=UTF-8",
+            "text": "SearchType=R&Lang=TW&StartStation=TaiPei&EndStation=XinZhu&OutWardSearchDate=2026%2F12%2F24&OutWardSearchTime=00%3A30&ReturnSearchDate=2026%2F12%2F25&ReturnSearchTime=00%3A30&DiscountType=",
+            "params": [
+              {
+                "name": "SearchType",
+                "value": "R"
+              },
+              {
+                "name": "Lang",
+                "value": "TW"
+              },
+              {
+                "name": "StartStation",
+                "value": "TaiPei"
+              },
+              {
+                "name": "EndStation",
+                "value": "XinZhu"
+              },
+              {
+                "name": "OutWardSearchDate",
+                "value": "2026%2F12%2F24"
+              },
+              {
+                "name": "OutWardSearchTime",
+                "value": "00%3A30"
+              },
+              {
+                "name": "ReturnSearchDate",
+                "value": "2026%2F12%2F25"
+              },
+              {
+                "name": "ReturnSearchTime",
+                "value": "00%3A30"
+              },
+              {
+                "name": "DiscountType",
+                "value": ""
+              }
+            ]
+          }
+        },
+        "response": {
+          "status": 200,
+          "statusText": "",
+          "httpVersion": "http/2.0",
+          "headers": [
+            {
+              "name": "cache-control",
+              "value": "private"
+            },
+            {
+              "name": "content-encoding",
+              "value": "br"
+            },
+            {
+              "name": "content-security-policy",
+              "value": "default-src 'self'; script-src 'self' https://code.highcharts.com 'unsafe-inline' 'unsafe-eval' https://www.google-analytics.com https://ajax.googleapis.com https://www.youtube.com https://partner.googleadservices.com https://cse.google.com https://unpkg.com https://code.jquery.com https://www.google.com https://connect.facebook.net https://www.gstatic.com https://*.googletagmanager.com; connect-src 'self' https://*.google-analytics.com https://www.facebook.com https://*.analytics.google.com https://*.googletagmanager.com https://*.g.doubleclick.net https://*.google.com *.google.ad *.google.ae *.google.com.af *.google.com.ag *.google.com.ai *.google.al *.google.am *.google.co.ao *.google.com.ar *.google.as *.google.at *.google.com.au *.google.az *.google.ba *.google.com.bd *.google.be *.google.bf *.google.bg *.google.com.bh *.google.bi *.google.bj *.google.com.bn *.google.com.bo *.google.com.br *.google.bs *.google.bt *.google.co.bw *.google.by *.google.com.bz *.google.ca *.google.cd *.google.cf *.google.cg *.google.ch *.google.ci *.google.co.ck *.google.cl *.google.cm *.google.cn *.google.com.co *.google.co.cr *.google.com.cu *.google.cv *.google.com.cy *.google.cz *.google.de *.google.dj *.google.dk *.google.dm *.google.com.do *.google.dz *.google.com.ec *.google.ee *.google.com.eg *.google.es *.google.com.et *.google.fi *.google.com.fj *.google.fm *.google.fr *.google.ga *.google.ge *.google.gg *.google.com.gh *.google.com.gi *.google.gl *.google.gm *.google.gr *.google.com.gt *.google.gy *.google.com.hk *.google.hn *.google.hr *.google.ht *.google.hu *.google.co.id *.google.ie *.google.co.il *.google.im *.google.co.in *.google.iq *.google.is *.google.it *.google.je *.google.com.jm *.google.jo *.google.co.jp *.google.co.ke *.google.com.kh *.google.ki *.google.kg *.google.co.kr *.google.com.kw *.google.kz *.google.la *.google.com.lb *.google.li *.google.lk *.google.co.ls *.google.lt *.google.lu *.google.lv *.google.com.ly *.google.co.ma *.google.md *.google.me *.google.mg *.google.mk *.google.ml *.google.com.mm *.google.mn *.google.ms *.google.com.mt *.google.mu *.google.mv *.google.mw *.google.com.mx *.google.com.my *.google.co.mz *.google.com.na *.google.com.ng *.google.com.ni *.google.ne *.google.nl *.google.no *.google.com.np *.google.nr *.google.nu *.google.co.nz *.google.com.om *.google.com.pa *.google.com.pe *.google.com.pg *.google.com.ph *.google.com.pk *.google.pl *.google.pn *.google.com.pr *.google.ps *.google.pt *.google.com.py *.google.com.qa *.google.ro *.google.ru *.google.rw *.google.com.sa *.google.com.sb *.google.sc *.google.se *.google.com.sg *.google.sh *.google.si *.google.sk *.google.com.sl *.google.sn *.google.so *.google.sm *.google.sr *.google.st *.google.com.sv *.google.td *.google.tg *.google.co.th *.google.com.tj *.google.tl *.google.tm *.google.tn *.google.to *.google.com.tr *.google.tt *.google.com.tw *.google.co.tz *.google.com.ua *.google.co.ug *.google.co.uk *.google.com.uy *.google.co.uz *.google.com.vc *.google.co.ve *.google.vg *.google.co.vi *.google.com.vn *.google.vu *.google.ws *.google.rs *.google.co.za *.google.co.zm *.google.co.zw *.google.cat; img-src 'self' data: blob: 'unsafe-inline' *.thsrc.com.tw https://*.google-analytics.com https://ssl.gstatic.com https://*.gstatic.com https://www.facebook.com https://*.analytics.google.com https://*.googletagmanager.com https://*.g.doubleclick.net https://*.google.com *.google.ad *.google.ae *.google.com.af *.google.com.ag *.google.com.ai *.google.al *.google.am *.google.co.ao *.google.com.ar *.google.as *.google.at *.google.com.au *.google.az *.google.ba *.google.com.bd *.google.be *.google.bf *.google.bg *.google.com.bh *.google.bi *.google.bj *.google.com.bn *.google.com.bo *.google.com.br *.google.bs *.google.bt *.google.co.bw *.google.by *.google.com.bz *.google.ca *.google.cd *.google.cf *.google.cg *.google.ch *.google.ci *.google.co.ck *.google.cl *.google.cm *.google.cn *.google.com.co *.google.co.cr *.google.com.cu *.google.cv *.google.com.cy *.google.cz *.google.de *.google.dj *.google.dk *.google.dm *.google.com.do *.google.dz *.google.com.ec *.google.ee *.google.com.eg *.google.es *.google.com.et *.google.fi *.google.com.fj *.google.fm *.google.fr *.google.ga *.google.ge *.google.gg *.google.com.gh *.google.com.gi *.google.gl *.google.gm *.google.gr *.google.com.gt *.google.gy *.google.com.hk *.google.hn *.google.hr *.google.ht *.google.hu *.google.co.id *.google.ie *.google.co.il *.google.im *.google.co.in *.google.iq *.google.is *.google.it *.google.je *.google.com.jm *.google.jo *.google.co.jp *.google.co.ke *.google.com.kh *.google.ki *.google.kg *.google.co.kr *.google.com.kw *.google.kz *.google.la *.google.com.lb *.google.li *.google.lk *.google.co.ls *.google.lt *.google.lu *.google.lv *.google.com.ly *.google.co.ma *.google.md *.google.me *.google.mg *.google.mk *.google.ml *.google.com.mm *.google.mn *.google.ms *.google.com.mt *.google.mu *.google.mv *.google.mw *.google.com.mx *.google.com.my *.google.co.mz *.google.com.na *.google.com.ng *.google.com.ni *.google.ne *.google.nl *.google.no *.google.com.np *.google.nr *.google.nu *.google.co.nz *.google.com.om *.google.com.pa *.google.com.pe *.google.com.pg *.google.com.ph *.google.com.pk *.google.pl *.google.pn *.google.com.pr *.google.ps *.google.pt *.google.com.py *.google.com.qa *.google.ro *.google.ru *.google.rw *.google.com.sa *.google.com.sb *.google.sc *.google.se *.google.com.sg *.google.sh *.google.si *.google.sk *.google.com.sl *.google.sn *.google.so *.google.sm *.google.sr *.google.st *.google.com.sv *.google.td *.google.tg *.google.co.th *.google.com.tj *.google.tl *.google.tm *.google.tn *.google.to *.google.com.tr *.google.tt *.google.com.tw *.google.co.tz *.google.com.ua *.google.co.ug *.google.co.uk *.google.com.uy *.google.co.uz *.google.com.vc *.google.co.ve *.google.vg *.google.co.vi *.google.com.vn *.google.vu *.google.ws *.google.rs *.google.co.za *.google.co.zm *.google.co.zw *.google.cat; frame-src 'self' https://www.googletagmanager.com https://www.google.com https://www.youtube.com https://www.adsensecustomsearchads.com https://www.facebook.com https://irs.thsrc.com.tw; style-src 'self' 'unsafe-inline' *.thsrc.com.tw https://www.google.com https://cdn.jsdelivr.net fonts.googleapis.com; frame-ancestors 'self'; font-src 'self' https://cdn.jsdelivr.net fonts.gstatic.com; media-src 'self' blob: ; form-action 'self';"
+            },
+            {
+              "name": "content-type",
+              "value": "application/json; charset=utf-8"
+            },
+            {
+              "name": "date",
+              "value": "Thu, 24 Dec 2026 15:20:24 GMT"
+            },
+            {
+              "name": "permissions-policy",
+              "value": "camera=(), geolocation=()"
+            },
+            {
+              "name": "referrer-policy",
+              "value": "unsafe-url"
+            },
+            {
+              "name": "server",
+              "value": "HiNetCDN"
+            },
+            {
+              "name": "strict-transport-security",
+              "value": "max-age=31536000; includeSubDomains"
+            },
+            {
+              "name": "vary",
+              "value": "Accept-Encoding"
+            },
+            {
+              "name": "vary",
+              "value": "Accept-Encoding"
+            },
+            {
+              "name": "x-cache",
+              "value": "-, -"
+            },
+            {
+              "name": "x-content-type-options",
+              "value": "nosniff"
+            },
+            {
+              "name": "x-frame-options",
+              "value": "SAMEORIGIN"
+            },
+            {
+              "name": "x-request-id",
+              "value": "3045c4cab4b6d00b49e09159c55efd48"
+            }
+          ],
+          "cookies": [],
+          "content": {
+            "size": 188925,
+            "mimeType": "application/json"
+          },
+          "redirectURL": "",
+          "headersSize": -1,
+          "bodySize": -1,
+          "_transferSize": 10511,
+          "_error": null,
+          "_fetchedViaServiceWorker": false
+        },
+        "serverIPAddress": "203.66.32.76",
+        "startedDateTime": "2026-12-24T15:20:20.746Z",
+        "time": 6472.162000000007,
+        "timings": {
+          "blocked": 3.3130000000075235,
+          "dns": 186.952,
+          "ssl": 37.816,
+          "connect": 265.94199999999995,
+          "send": 0.28000000000002956,
+          "wait": 6013.694999999996,
+          "receive": 1.9800000000032014,
+          "_blocked_queueing": 1.5280000000075233,
+          "_workerStart": -1,
+          "_workerReady": -1,
+          "_workerFetchStart": -1,
+          "_workerRespondWithSettled": -1
+        },
+        "_connectionId": "7940"
+      },
+      {
+        "_initialPriority": "High",
+        "_initiator": {
+          "type": "script",
+          "stack": {
+            "callFrames": [
+              {
+                "functionName": "e.send",
+                "scriptId": "41",
+                "url": "chrome-extension://bkkbcggnhapdmkeljlodobbkopceiche/injectScriptAdjust.js",
+                "lineNumber": 0,
+                "columnNumber": 4912
+              },
+              {
+                "functionName": "s.XMLHttpRequest.send",
+                "scriptId": "52",
+                "url": "chrome-extension://eppiocemhmnlbhjplcgkofciiegomcon/libs/requests.js",
+                "lineNumber": 0,
+                "columnNumber": 4967
+              },
+              {
+                "functionName": "XMLHttpRequest.send",
+                "scriptId": "46",
+                "url": "chrome-extension://eppiocemhmnlbhjplcgkofciiegomcon/executors/200.js",
+                "lineNumber": 0,
+                "columnNumber": 2727
+              },
+              {
+                "functionName": "send",
+                "scriptId": "56",
+                "url": "https://www.thsrc.com.tw/Common/assets/js/jquery-3.7.0.min.js",
+                "lineNumber": 1,
+                "columnNumber": 80563
+              },
+              {
+                "functionName": "ajax",
+                "scriptId": "56",
+                "url": "https://www.thsrc.com.tw/Common/assets/js/jquery-3.7.0.min.js",
+                "lineNumber": 1,
+                "columnNumber": 76105
+              },
+              {
+                "functionName": "s.ajax",
+                "scriptId": "60",
+                "url": "https://www.thsrc.com.tw/Common/assets/js/jquery-migrate-1.4.1.min.js",
+                "lineNumber": 1,
+                "columnNumber": 3153
+              },
+              {
+                "functionName": "search",
+                "scriptId": "80",
+                "url": "https://www.thsrc.com.tw/ArticleContent/a3b630bb-1066-4352-a1ef-58c7b4e8ef7c",
+                "lineNumber": 2385,
+                "columnNumber": 26
+              },
+              {
+                "functionName": "",
+                "scriptId": "80",
+                "url": "https://www.thsrc.com.tw/ArticleContent/a3b630bb-1066-4352-a1ef-58c7b4e8ef7c",
+                "lineNumber": 2467,
+                "columnNumber": 28
+              },
+              {
+                "functionName": "dispatch",
+                "scriptId": "56",
+                "url": "https://www.thsrc.com.tw/Common/assets/js/jquery-3.7.0.min.js",
+                "lineNumber": 1,
+                "columnNumber": 39996
+              },
+              {
+                "functionName": "v.handle",
+                "scriptId": "56",
+                "url": "https://www.thsrc.com.tw/Common/assets/js/jquery-3.7.0.min.js",
+                "lineNumber": 1,
+                "columnNumber": 37967
+              }
+            ]
+          }
+        },
+        "_priority": "High",
+        "_resourceType": "xhr",
+        "cache": {},
+        "connection": "443",
+        "request": {
+          "method": "POST",
+          "url": "https://www.thsrc.com.tw/TimeTable/Search",
+          "httpVersion": "http/2.0",
+          "headers": [
+            {
+              "name": ":authority",
+              "value": "www.thsrc.com.tw"
+            },
+            {
+              "name": ":method",
+              "value": "POST"
+            },
+            {
+              "name": ":path",
+              "value": "/TimeTable/Search"
+            },
+            {
+              "name": ":scheme",
+              "value": "https"
+            },
+            {
+              "name": "accept",
+              "value": "*/*"
+            },
+            {
+              "name": "accept-encoding",
+              "value": "gzip, deflate, br, zstd"
+            },
+            {
+              "name": "accept-language",
+              "value": "zh-TW,zh;q=0.9,en-US;q=0.8,en;q=0.7"
+            },
+            {
+              "name": "content-length",
+              "value": "188"
+            },
+            {
+              "name": "content-type",
+              "value": "application/x-www-form-urlencoded; charset=UTF-8"
+            },
+            {
+              "name": "cookie",
+              "value": "AcceptThsrcCookiePolicyTime=Thu%20Dec%2024%202026%2023:17:06%20GMT+0800%20(%E5%8F%B0%E5%8C%97%E6%A8%99%E6%BA%96%E6%99%82%E9%96%93)"
+            },
+            {
+              "name": "origin",
+              "value": "https://www.thsrc.com.tw"
+            },
+            {
+              "name": "priority",
+              "value": "u=1, i"
+            },
+            {
+              "name": "referer",
+              "value": "https://www.thsrc.com.tw/ArticleContent/a3b630bb-1066-4352-a1ef-58c7b4e8ef7c"
+            },
+            {
+              "name": "sec-ch-ua",
+              "value": "\"Google Chrome\";v=\"159\", \"Not/A)Brand\";v=\"8\", \"Chromium\";v=\"159\""
+            },
+            {
+              "name": "sec-ch-ua-mobile",
+              "value": "?0"
+            },
+            {
+              "name": "sec-ch-ua-platform",
+              "value": "\"Windows\""
+            },
+            {
+              "name": "sec-fetch-dest",
+              "value": "empty"
+            },
+            {
+              "name": "sec-fetch-mode",
+              "value": "cors"
+            },
+            {
+              "name": "sec-fetch-site",
+              "value": "same-origin"
+            },
+            {
+              "name": "user-agent",
+              "value": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36"
+            },
+            {
+              "name": "x-requested-with",
+              "value": "XMLHttpRequest"
+            }
+          ],
+          "queryString": [],
+          "cookies": [
+            {
+              "name": "AcceptThsrcCookiePolicyTime",
+              "value": "Thu%20Dec%2024%202026%2023:17:06%20GMT+0800%20(%E5%8F%B0%E5%8C%97%E6%A8%99%E6%BA%96%E6%99%82%E9%96%93)",
+              "path": "/",
+              "domain": "www.thsrc.com.tw",
+              "expires": "2027-12-24T15:17:06.000Z",
+              "httpOnly": false,
+              "secure": false
+            }
+          ],
+          "headersSize": -1,
+          "bodySize": 188,
+          "postData": {
+            "mimeType": "application/x-www-form-urlencoded; charset=UTF-8",
+            "text": "SearchType=R&Lang=TW&StartStation=TaiPei&EndStation=XinZhu&OutWardSearchDate=2026%2F12%2F24&OutWardSearchTime=11%3A30&ReturnSearchDate=2026%2F12%2F25&ReturnSearchTime=00%3A30&DiscountType=",
+            "params": [
+              {
+                "name": "SearchType",
+                "value": "R"
+              },
+              {
+                "name": "Lang",
+                "value": "TW"
+              },
+              {
+                "name": "StartStation",
+                "value": "TaiPei"
+              },
+              {
+                "name": "EndStation",
+                "value": "XinZhu"
+              },
+              {
+                "name": "OutWardSearchDate",
+                "value": "2026%2F12%2F24"
+              },
+              {
+                "name": "OutWardSearchTime",
+                "value": "11%3A30"
+              },
+              {
+                "name": "ReturnSearchDate",
+                "value": "2026%2F12%2F25"
+              },
+              {
+                "name": "ReturnSearchTime",
+                "value": "00%3A30"
+              },
+              {
+                "name": "DiscountType",
+                "value": ""
+              }
+            ]
+          }
+        },
+        "response": {
+          "status": 200,
+          "statusText": "",
+          "httpVersion": "http/2.0",
+          "headers": [
+            {
+              "name": "cache-control",
+              "value": "private"
+            },
+            {
+              "name": "content-encoding",
+              "value": "br"
+            },
+            {
+              "name": "content-security-policy",
+              "value": "default-src 'self'; script-src 'self' https://code.highcharts.com 'unsafe-inline' 'unsafe-eval' https://www.google-analytics.com https://ajax.googleapis.com https://www.youtube.com https://partner.googleadservices.com https://cse.google.com https://unpkg.com https://code.jquery.com https://www.google.com https://connect.facebook.net https://www.gstatic.com https://*.googletagmanager.com; connect-src 'self' https://*.google-analytics.com https://www.facebook.com https://*.analytics.google.com https://*.googletagmanager.com https://*.g.doubleclick.net https://*.google.com *.google.ad *.google.ae *.google.com.af *.google.com.ag *.google.com.ai *.google.al *.google.am *.google.co.ao *.google.com.ar *.google.as *.google.at *.google.com.au *.google.az *.google.ba *.google.com.bd *.google.be *.google.bf *.google.bg *.google.com.bh *.google.bi *.google.bj *.google.com.bn *.google.com.bo *.google.com.br *.google.bs *.google.bt *.google.co.bw *.google.by *.google.com.bz *.google.ca *.google.cd *.google.cf *.google.cg *.google.ch *.google.ci *.google.co.ck *.google.cl *.google.cm *.google.cn *.google.com.co *.google.co.cr *.google.com.cu *.google.cv *.google.com.cy *.google.cz *.google.de *.google.dj *.google.dk *.google.dm *.google.com.do *.google.dz *.google.com.ec *.google.ee *.google.com.eg *.google.es *.google.com.et *.google.fi *.google.com.fj *.google.fm *.google.fr *.google.ga *.google.ge *.google.gg *.google.com.gh *.google.com.gi *.google.gl *.google.gm *.google.gr *.google.com.gt *.google.gy *.google.com.hk *.google.hn *.google.hr *.google.ht *.google.hu *.google.co.id *.google.ie *.google.co.il *.google.im *.google.co.in *.google.iq *.google.is *.google.it *.google.je *.google.com.jm *.google.jo *.google.co.jp *.google.co.ke *.google.com.kh *.google.ki *.google.kg *.google.co.kr *.google.com.kw *.google.kz *.google.la *.google.com.lb *.google.li *.google.lk *.google.co.ls *.google.lt *.google.lu *.google.lv *.google.com.ly *.google.co.ma *.google.md *.google.me *.google.mg *.google.mk *.google.ml *.google.com.mm *.google.mn *.google.ms *.google.com.mt *.google.mu *.google.mv *.google.mw *.google.com.mx *.google.com.my *.google.co.mz *.google.com.na *.google.com.ng *.google.com.ni *.google.ne *.google.nl *.google.no *.google.com.np *.google.nr *.google.nu *.google.co.nz *.google.com.om *.google.com.pa *.google.com.pe *.google.com.pg *.google.com.ph *.google.com.pk *.google.pl *.google.pn *.google.com.pr *.google.ps *.google.pt *.google.com.py *.google.com.qa *.google.ro *.google.ru *.google.rw *.google.com.sa *.google.com.sb *.google.sc *.google.se *.google.com.sg *.google.sh *.google.si *.google.sk *.google.com.sl *.google.sn *.google.so *.google.sm *.google.sr *.google.st *.google.com.sv *.google.td *.google.tg *.google.co.th *.google.com.tj *.google.tl *.google.tm *.google.tn *.google.to *.google.com.tr *.google.tt *.google.com.tw *.google.co.tz *.google.com.ua *.google.co.ug *.google.co.uk *.google.com.uy *.google.co.uz *.google.com.vc *.google.co.ve *.google.vg *.google.co.vi *.google.com.vn *.google.vu *.google.ws *.google.rs *.google.co.za *.google.co.zm *.google.co.zw *.google.cat; img-src 'self' data: blob: 'unsafe-inline' *.thsrc.com.tw https://*.google-analytics.com https://ssl.gstatic.com https://*.gstatic.com https://www.facebook.com https://*.analytics.google.com https://*.googletagmanager.com https://*.g.doubleclick.net https://*.google.com *.google.ad *.google.ae *.google.com.af *.google.com.ag *.google.com.ai *.google.al *.google.am *.google.co.ao *.google.com.ar *.google.as *.google.at *.google.com.au *.google.az *.google.ba *.google.com.bd *.google.be *.google.bf *.google.bg *.google.com.bh *.google.bi *.google.bj *.google.com.bn *.google.com.bo *.google.com.br *.google.bs *.google.bt *.google.co.bw *.google.by *.google.com.bz *.google.ca *.google.cd *.google.cf *.google.cg *.google.ch *.google.ci *.google.co.ck *.google.cl *.google.cm *.google.cn *.google.com.co *.google.co.cr *.google.com.cu *.google.cv *.google.com.cy *.google.cz *.google.de *.google.dj *.google.dk *.google.dm *.google.com.do *.google.dz *.google.com.ec *.google.ee *.google.com.eg *.google.es *.google.com.et *.google.fi *.google.com.fj *.google.fm *.google.fr *.google.ga *.google.ge *.google.gg *.google.com.gh *.google.com.gi *.google.gl *.google.gm *.google.gr *.google.com.gt *.google.gy *.google.com.hk *.google.hn *.google.hr *.google.ht *.google.hu *.google.co.id *.google.ie *.google.co.il *.google.im *.google.co.in *.google.iq *.google.is *.google.it *.google.je *.google.com.jm *.google.jo *.google.co.jp *.google.co.ke *.google.com.kh *.google.ki *.google.kg *.google.co.kr *.google.com.kw *.google.kz *.google.la *.google.com.lb *.google.li *.google.lk *.google.co.ls *.google.lt *.google.lu *.google.lv *.google.com.ly *.google.co.ma *.google.md *.google.me *.google.mg *.google.mk *.google.ml *.google.com.mm *.google.mn *.google.ms *.google.com.mt *.google.mu *.google.mv *.google.mw *.google.com.mx *.google.com.my *.google.co.mz *.google.com.na *.google.com.ng *.google.com.ni *.google.ne *.google.nl *.google.no *.google.com.np *.google.nr *.google.nu *.google.co.nz *.google.com.om *.google.com.pa *.google.com.pe *.google.com.pg *.google.com.ph *.google.com.pk *.google.pl *.google.pn *.google.com.pr *.google.ps *.google.pt *.google.com.py *.google.com.qa *.google.ro *.google.ru *.google.rw *.google.com.sa *.google.com.sb *.google.sc *.google.se *.google.com.sg *.google.sh *.google.si *.google.sk *.google.com.sl *.google.sn *.google.so *.google.sm *.google.sr *.google.st *.google.com.sv *.google.td *.google.tg *.google.co.th *.google.com.tj *.google.tl *.google.tm *.google.tn *.google.to *.google.com.tr *.google.tt *.google.com.tw *.google.co.tz *.google.com.ua *.google.co.ug *.google.co.uk *.google.com.uy *.google.co.uz *.google.com.vc *.google.co.ve *.google.vg *.google.co.vi *.google.com.vn *.google.vu *.google.ws *.google.rs *.google.co.za *.google.co.zm *.google.co.zw *.google.cat; frame-src 'self' https://www.googletagmanager.com https://www.google.com https://www.youtube.com https://www.adsensecustomsearchads.com https://www.facebook.com https://irs.thsrc.com.tw; style-src 'self' 'unsafe-inline' *.thsrc.com.tw https://www.google.com https://cdn.jsdelivr.net fonts.googleapis.com; frame-ancestors 'self'; font-src 'self' https://cdn.jsdelivr.net fonts.gstatic.com; media-src 'self' blob: ; form-action 'self';"
+            },
+            {
+              "name": "content-type",
+              "value": "application/json; charset=utf-8"
+            },
+            {
+              "name": "date",
+              "value": "Thu, 24 Dec 2026 15:20:42 GMT"
+            },
+            {
+              "name": "permissions-policy",
+              "value": "camera=(), geolocation=()"
+            },
+            {
+              "name": "referrer-policy",
+              "value": "unsafe-url"
+            },
+            {
+              "name": "server",
+              "value": "HiNetCDN"
+            },
+            {
+              "name": "strict-transport-security",
+              "value": "max-age=31536000; includeSubDomains"
+            },
+            {
+              "name": "vary",
+              "value": "Accept-Encoding"
+            },
+            {
+              "name": "vary",
+              "value": "Accept-Encoding"
+            },
+            {
+              "name": "x-cache",
+              "value": "-, -"
+            },
+            {
+              "name": "x-content-type-options",
+              "value": "nosniff"
+            },
+            {
+              "name": "x-frame-options",
+              "value": "SAMEORIGIN"
+            },
+            {
+              "name": "x-request-id",
+              "value": "b5500499acc7ba0d5b97aac815d42703"
+            }
+          ],
+          "cookies": [],
+          "content": {
+            "size": 188925,
+            "mimeType": "application/json"
+          },
+          "redirectURL": "",
+          "headersSize": -1,
+          "bodySize": -1,
+          "_transferSize": 10515,
+          "_error": null,
+          "_fetchedViaServiceWorker": false
+        },
+        "serverIPAddress": "203.66.32.76",
+        "startedDateTime": "2026-12-24T15:20:39.984Z",
+        "time": 5684.068999999909,
+        "timings": {
+          "blocked": 1.9120000000326254,
+          "dns": -1,
+          "ssl": -1,
+          "connect": -1,
+          "send": 0.21999999999999997,
+          "wait": 5679.889000000045,
+          "receive": 2.047999999831518,
+          "_blocked_queueing": 1.4280000000326254,
+          "_workerStart": -1,
+          "_workerReady": -1,
+          "_workerFetchStart": -1,
+          "_workerRespondWithSettled": -1
+        },
+        "_connectionId": "7940"
+      }
+    ]
+  }
+}

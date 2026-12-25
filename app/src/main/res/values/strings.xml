@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">RailTime</string>
+    <string name="widget_description">顯示客製化車站區間時刻表，支援多組小工具與一鍵反轉方向</string>
+</resources>
