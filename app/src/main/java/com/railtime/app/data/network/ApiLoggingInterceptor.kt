@@ -4,7 +4,6 @@ import com.railtime.app.core.logging.ApiLogManager
 import com.railtime.app.core.time.ClockProvider
 import com.railtime.app.data.provider.thsr.ThsrStationCatalog
 import com.railtime.app.domain.model.log.ApiLogCategory
-import com.railtime.app.domain.model.log.ApiLogRecord
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -21,10 +20,11 @@ import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 
 /**
- * 無鎖結構化網路日誌攔截器：
- * - 自動解析 form-urlencoded 參數為易讀 JSON 物件。
- * - 自動將回應 JSON 嵌入為真實 [JsonElement]（上限 512 KB 防 OOM）。
- * - 產生精簡可讀標題（例如 `高鐵 · 台北 → 台南`），對齊 Mekuru / LensWise 風格。
+ * 零阻塞網路日誌攔截器：
+ * - 僅於攔截熱路徑擷取原始回應字串，立即將 [Response] 歸還 Retrofit；
+ *   所有 190KB+ 回應 JSON 解析與磁碟寫入 100% 移交背景 [Dispatchers.IO] 執行。
+ * - 維持最小必要 `User-Agent`（避免觸發 HiNetCDN WAF 逾時）。
+ * - 產生精簡可讀標題（例如 `高鐵 · 台北 → 台南`）。
  */
 class RailNetworkInterceptor(
     private val apiLogManager: ApiLogManager,
@@ -79,7 +79,7 @@ class RailNetworkInterceptor(
                     }
                 )
             } else if (rawBody.isNotBlank()) {
-                put("body", parseJsonOrString(rawBody))
+                put("body", parseSmallJsonOrString(rawBody))
             }
         }
 
@@ -90,38 +90,35 @@ class RailNetworkInterceptor(
                 response.peekBody(MAX_RESPONSE_PEEK_BYTES).string()
             }.getOrDefault("")
 
-            apiLogManager.logInteraction(
-                ApiLogRecord(
-                    category = category.name,
-                    title = title,
-                    timestamp = timestamp,
-                    method = request.method,
-                    url = url,
-                    status = response.code,
-                    durationMs = durationMs,
-                    isSuccess = response.isSuccessful,
-                    request = requestElement,
-                    response = parseJsonOrString(bodyPreview)
-                )
+            // 立即移交背景 IO 解析與落盤，零同步 JSON 解析阻塞 Retrofit
+            apiLogManager.logRawInteraction(
+                category = category,
+                title = title,
+                timestamp = timestamp,
+                method = request.method,
+                url = url,
+                status = response.code,
+                durationMs = durationMs,
+                isSuccess = response.isSuccessful,
+                request = requestElement,
+                rawResponseBody = bodyPreview
             )
             response
         } catch (e: Exception) {
             val durationMs = System.currentTimeMillis() - startMs
             val errorMsg = e.message ?: e::class.java.simpleName
-            apiLogManager.logInteraction(
-                ApiLogRecord(
-                    category = category.name,
-                    title = title,
-                    timestamp = timestamp,
-                    method = request.method,
-                    url = url,
-                    status = 0,
-                    durationMs = durationMs,
-                    isSuccess = false,
-                    error = errorMsg,
-                    request = requestElement,
-                    response = buildJsonObject { put("error", errorMsg) }
-                )
+            apiLogManager.logRawInteraction(
+                category = category,
+                title = title,
+                timestamp = timestamp,
+                method = request.method,
+                url = url,
+                status = 0,
+                durationMs = durationMs,
+                isSuccess = false,
+                error = errorMsg,
+                request = requestElement,
+                rawResponseBody = """{"error":${JsonPrimitive(errorMsg)}}"""
             )
             throw e
         }
@@ -177,7 +174,7 @@ class RailNetworkInterceptor(
     private fun decodeUrl(value: String): String =
         runCatching { URLDecoder.decode(value, StandardCharsets.UTF_8.name()) }.getOrDefault(value)
 
-    private fun parseJsonOrString(raw: String): JsonElement {
+    private fun parseSmallJsonOrString(raw: String): JsonElement {
         val trimmed = raw.trim()
         if (trimmed.isEmpty()) return JsonObject(emptyMap())
         return if (trimmed.startsWith("{") || trimmed.startsWith("[")) {

@@ -66,6 +66,10 @@ android {
     }
 }
 
+composeCompiler {
+    stabilityConfigurationFile = layout.projectDirectory.file("compose_compiler_config.conf")
+}
+
 dependencies {
     // Core & Lifecycle
     implementation(libs.androidx.core.ktx)
@@ -81,7 +85,6 @@ dependencies {
     implementation(libs.androidx.ui.tooling.preview)
     implementation(libs.androidx.material3)
     implementation(libs.androidx.material.icons.extended)
-    implementation(libs.androidx.ui.text.google.fonts)
 
     // Room & DataStore (KSP dedicated strictly to Room)
     implementation(libs.androidx.room.runtime)

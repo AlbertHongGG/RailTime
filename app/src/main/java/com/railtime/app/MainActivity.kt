@@ -1,6 +1,7 @@
 package com.railtime.app
 
 import android.content.Intent
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
@@ -82,6 +83,13 @@ class MainActivity : ComponentActivity() {
         setContent {
             val prefs by settingsViewModel.preferences.collectAsState()
             var showSplash by rememberSaveable { mutableStateOf(initialDeepLink == null) }
+
+            // 啟動動畫結束進入主畫面後將窗口轉回不透明模式，避免 SurfaceFlinger 永久在背景合成桌面
+            LaunchedEffect(showSplash) {
+                if (!showSplash && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                    setTranslucent(false)
+                }
+            }
 
             AnimatedContent(
                 targetState = showSplash,

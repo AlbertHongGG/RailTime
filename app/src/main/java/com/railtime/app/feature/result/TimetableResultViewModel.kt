@@ -1,5 +1,6 @@
 package com.railtime.app.feature.result
 
+import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.railtime.app.core.designsystem.navigation.AppRoute
@@ -16,15 +17,18 @@ import com.railtime.app.domain.provider.TimetableProviderRegistry
 import com.railtime.app.domain.repository.FavoriteRouteRepository
 import com.railtime.app.domain.repository.UserPreferencesRepository
 import com.railtime.app.domain.usecase.QueryTimetableUseCase
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
 
+@Immutable
 data class TimetableFilterState(
     val hideDeparted: Boolean = false,
     val onlyDirect: Boolean = false,
@@ -34,6 +38,7 @@ data class TimetableFilterState(
         get() = hideDeparted || onlyDirect || onlyDiscounted
 }
 
+@Immutable
 data class TimetableResultUiState(
     val operator: RailOperator,
     val origin: Station,
@@ -42,8 +47,9 @@ data class TimetableResultUiState(
     val startTime: LocalTime?,
     val querySnapshotNow: LocalDateTime,
     val highlightTrainNumber: String? = null,
-    val allServices: List<TrainService> = emptyList(),
-    val fares: List<FareOption> = emptyList(),
+    val displayItems: List<TrainCardUiModel> = emptyList(),
+    val orderedFares: List<FareOption> = emptyList(),
+    val initialScrollIndex: Int? = null,
     val showNonStopStations: Boolean = true,
     val filter: TimetableFilterState = TimetableFilterState(),
     val isFavorite: Boolean = false,
@@ -54,41 +60,12 @@ data class TimetableResultUiState(
 ) {
     val isToday: Boolean get() = serviceDate == querySnapshotNow.toLocalDate()
     val hasActiveFilterIndicator: Boolean get() = filter.hasCustomFilter
-
-    val orderedFares: List<FareOption>
-        get() = fares.sortedBy { it.cabin.displayOrder }
-
-    val displayedServices: List<TrainService>
-        get() = allServices.filter { train ->
-            val passStartTime = if (startTime != null) {
-                !train.departureDateTime.toLocalTime().isBefore(startTime)
-            } else {
-                true
-            }
-            val passDeparted = if (isToday && startTime == null && filter.hideDeparted) {
-                !train.departureDateTime.isBefore(querySnapshotNow)
-            } else {
-                true
-            }
-            val passDirect = if (filter.onlyDirect) train.isDirectBetweenJourney else true
-            val passDiscount = if (filter.onlyDiscounted) {
-                (train.extras as? TrainExtras.Thsr)?.discounts?.isNotEmpty() == true
-            } else {
-                true
-            }
-            passStartTime && passDeparted && passDirect && passDiscount
-        }
-
-    val focusResult: TimetableFocusResult
-        get() = TimetableFocusPolicy.resolveFocus(
-            services = displayedServices,
-            isToday = isToday,
-            startTime = startTime,
-            hideDeparted = filter.hideDeparted,
-            referenceNow = querySnapshotNow,
-            highlightTrainNumber = highlightTrainNumber
-        )
 }
+
+private data class ComputedDisplaySnapshot(
+    val items: List<TrainCardUiModel>,
+    val initialScrollIndex: Int?
+)
 
 class TimetableResultViewModel(
     private val route: AppRoute.TimetableResult,
@@ -99,6 +76,8 @@ class TimetableResultViewModel(
     private val clockProvider: ClockProvider,
     private val notificationController: NotificationController
 ) : ViewModel() {
+
+    private var cachedRawServices: List<TrainService> = emptyList()
 
     private val _uiState = MutableStateFlow(buildInitialState())
     val uiState: StateFlow<TimetableResultUiState> = _uiState.asStateFlow()
@@ -160,7 +139,22 @@ class TimetableResultViewModel(
     fun applyFilter(newFilter: TimetableFilterState) {
         val current = _uiState.value
         if (newFilter == current.filter) return
-        _uiState.update { it.copy(filter = newFilter) }
+
+        val snapshot = buildDisplaySnapshot(
+            rawServices = cachedRawServices,
+            serviceDate = current.serviceDate,
+            startTime = current.startTime,
+            filter = newFilter,
+            referenceNow = current.querySnapshotNow,
+            highlightTrainNumber = current.highlightTrainNumber
+        )
+        _uiState.update {
+            it.copy(
+                filter = newFilter,
+                displayItems = snapshot.items,
+                initialScrollIndex = snapshot.initialScrollIndex
+            )
+        }
         if (newFilter.hasCustomFilter) {
             notificationController.showInfo("已套用篩選條件")
         } else {
@@ -193,11 +187,12 @@ class TimetableResultViewModel(
     private fun fetchTimetable() {
         val state = _uiState.value
         viewModelScope.launch {
+            val snapshotNow = clockProvider.nowDateTime()
             _uiState.update {
                 it.copy(
                     isLoading = true,
                     errorMessage = null,
-                    querySnapshotNow = clockProvider.nowDateTime()
+                    querySnapshotNow = snapshotNow
                 )
             }
 
@@ -210,13 +205,29 @@ class TimetableResultViewModel(
 
             result.fold(
                 onSuccess = { data ->
-                    val highlighted = route.highlightTrainNumber?.let { targetNo ->
-                        data.services.firstOrNull { it.trainNumber == targetNo }
+                    cachedRawServices = data.services
+                    val currentFilter = _uiState.value.filter
+                    val (snapshot, orderedFares, highlighted) = withContext(Dispatchers.Default) {
+                        val computed = buildDisplaySnapshot(
+                            rawServices = data.services,
+                            serviceDate = state.serviceDate,
+                            startTime = state.startTime,
+                            filter = currentFilter,
+                            referenceNow = snapshotNow,
+                            highlightTrainNumber = route.highlightTrainNumber
+                        )
+                        val fares = data.fares.sortedBy { it.cabin.displayOrder }
+                        val targetTrain = route.highlightTrainNumber?.let { targetNo ->
+                            data.services.firstOrNull { it.trainNumber == targetNo }
+                        }
+                        Triple(computed, fares, targetTrain)
                     }
+
                     _uiState.update { prev ->
                         prev.copy(
-                            allServices = data.services,
-                            fares = data.fares,
+                            displayItems = snapshot.items,
+                            orderedFares = orderedFares,
+                            initialScrollIndex = snapshot.initialScrollIndex,
                             isLoading = false,
                             errorMessage = null,
                             selectedTrainForStops = highlighted,
@@ -239,5 +250,58 @@ class TimetableResultViewModel(
                 }
             )
         }
+    }
+
+    private fun buildDisplaySnapshot(
+        rawServices: List<TrainService>,
+        serviceDate: LocalDate,
+        startTime: LocalTime?,
+        filter: TimetableFilterState,
+        referenceNow: LocalDateTime,
+        highlightTrainNumber: String?
+    ): ComputedDisplaySnapshot {
+        val isToday = serviceDate == referenceNow.toLocalDate()
+        val filtered = rawServices.filter { train ->
+            val passStartTime = if (startTime != null) {
+                !train.departureDateTime.toLocalTime().isBefore(startTime)
+            } else {
+                true
+            }
+            val passDeparted = if (isToday && startTime == null && filter.hideDeparted) {
+                !train.departureDateTime.isBefore(referenceNow)
+            } else {
+                true
+            }
+            val passDirect = if (filter.onlyDirect) train.isDirectBetweenJourney else true
+            val passDiscount = if (filter.onlyDiscounted) {
+                (train.extras as? TrainExtras.Thsr)?.discounts?.isNotEmpty() == true
+            } else {
+                true
+            }
+            passStartTime && passDeparted && passDirect && passDiscount
+        }
+
+        val focus = TimetableFocusPolicy.resolveFocus(
+            services = filtered,
+            isToday = isToday,
+            startTime = startTime,
+            hideDeparted = filter.hideDeparted,
+            referenceNow = referenceNow,
+            highlightTrainNumber = highlightTrainNumber
+        )
+
+        val models = filtered.mapIndexed { index, train ->
+            TrainCardUiModel.from(
+                train = train,
+                isToday = isToday,
+                referenceNow = referenceNow,
+                isNextUpcoming = focus.nextUpcomingIndex == index
+            )
+        }
+
+        return ComputedDisplaySnapshot(
+            items = models,
+            initialScrollIndex = focus.initialScrollIndex
+        )
     }
 }

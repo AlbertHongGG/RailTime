@@ -8,6 +8,8 @@ import com.railtime.app.domain.model.Station
 import com.railtime.app.domain.model.toRailError
 import com.railtime.app.domain.provider.TimetableProvider
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
@@ -49,12 +51,14 @@ class ThsrWebTimetableProvider(
                 return Result.failure(RailException(RailError.ServerError(response.message)))
             }
 
-            val mapped = mapper.map(
-                response = response,
-                origin = origin,
-                destination = destination,
-                requestedDate = date
-            )
+            val mapped = withContext(Dispatchers.Default) {
+                mapper.map(
+                    response = response,
+                    origin = origin,
+                    destination = destination,
+                    requestedDate = date
+                )
+            }
             Result.success(mapped)
         } catch (ce: CancellationException) {
             throw ce

@@ -2,29 +2,23 @@ package com.railtime.app.core.designsystem.theme
 
 import androidx.compose.material3.Typography
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.googlefonts.Font
-import androidx.compose.ui.text.googlefonts.GoogleFont
 import androidx.compose.ui.unit.sp
 import com.railtime.app.R
 
-private val fontProvider = GoogleFont.Provider(
-    providerAuthority = "com.google.android.gms.fonts",
-    providerPackage = "com.google.android.gms",
-    certificates = R.array.com_google_android_gms_fonts_certs
-)
-
-private val outfitGoogleFont = GoogleFont("Outfit")
-
+/**
+ * 本地打包 Outfit 字型家族（同步零延遲載入，徹底消除 GMS GoogleFont IPC 延遲與冷啟動閃字）。
+ */
 val OutfitFontFamily = FontFamily(
-    Font(googleFont = outfitGoogleFont, fontProvider = fontProvider, weight = FontWeight.Light),
-    Font(googleFont = outfitGoogleFont, fontProvider = fontProvider, weight = FontWeight.Normal),
-    Font(googleFont = outfitGoogleFont, fontProvider = fontProvider, weight = FontWeight.Medium),
-    Font(googleFont = outfitGoogleFont, fontProvider = fontProvider, weight = FontWeight.SemiBold),
-    Font(googleFont = outfitGoogleFont, fontProvider = fontProvider, weight = FontWeight.Bold),
-    Font(googleFont = outfitGoogleFont, fontProvider = fontProvider, weight = FontWeight.ExtraBold),
-    Font(googleFont = outfitGoogleFont, fontProvider = fontProvider, weight = FontWeight.Black)
+    Font(resId = R.font.outfit_regular, weight = FontWeight.Light),
+    Font(resId = R.font.outfit_regular, weight = FontWeight.Normal),
+    Font(resId = R.font.outfit_medium, weight = FontWeight.Medium),
+    Font(resId = R.font.outfit_semibold, weight = FontWeight.SemiBold),
+    Font(resId = R.font.outfit_bold, weight = FontWeight.Bold),
+    Font(resId = R.font.outfit_bold, weight = FontWeight.ExtraBold),
+    Font(resId = R.font.outfit_bold, weight = FontWeight.Black)
 )
 
 /**

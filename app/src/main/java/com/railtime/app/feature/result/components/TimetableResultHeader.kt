@@ -13,7 +13,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.Tune
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -26,8 +25,8 @@ import com.railtime.app.core.designsystem.theme.LocalIsDarkTheme
 import com.railtime.app.domain.model.FareOption
 
 /**
- * 查詢結果頁固定頂部看板（不隨下方班次列表捲動）：
- * 呈現起訖站、日期與班次摘要、收藏／篩選按鈕與「標準｜商務｜自由」完整票價條。
+ * 查詢結果頁固定頂部看板（無底部分隔線、不隨下方班次列表捲動）：
+ * 呈現起訖站、日期與班次摘要、收藏／篩選按鈕與三個獨立票價 Tag（標準、商務、自由）。
  */
 @Composable
 fun TimetableResultHeader(
@@ -82,16 +81,11 @@ fun TimetableResultHeader(
         )
 
         if (orderedFares.isNotEmpty()) {
-            FareSummaryBar(
+            FareTagRow(
                 fares = orderedFares,
                 onClick = onOpenFareDetail,
-                modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 12.dp)
+                modifier = Modifier.padding(start = 24.dp, end = 20.dp, bottom = 10.dp)
             )
         }
-
-        HorizontalDivider(
-            thickness = 1.dp,
-            color = AppColors.border(isDark)
-        )
     }
 }

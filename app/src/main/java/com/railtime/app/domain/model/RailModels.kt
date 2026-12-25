@@ -1,5 +1,6 @@
 package com.railtime.app.domain.model
 
+import androidx.compose.runtime.Immutable
 import kotlinx.serialization.Serializable
 import java.time.Duration
 import java.time.LocalDate
@@ -31,6 +32,7 @@ value class StationId(val raw: String) {
     }
 }
 
+@Immutable
 data class Station(
     val id: StationId,
     val operator: RailOperator,
@@ -50,6 +52,7 @@ enum class StopSegmentRole {
     AFTER_ALIGHTING
 }
 
+@Immutable
 data class StopTime(
     val station: Station,
     val departureTime: LocalTime?,
@@ -58,6 +61,7 @@ data class StopTime(
     val colorClass: String = ""
 )
 
+@Immutable
 data class DiscountBadge(
     val id: String,
     val name: String,
@@ -66,7 +70,9 @@ data class DiscountBadge(
     val discountRate: String
 )
 
+@Immutable
 sealed interface TrainExtras {
+    @Immutable
     data class Thsr(
         val nonReservedCar: String,
         val isNonReservedDesignated: Boolean,
@@ -93,12 +99,14 @@ enum class FareCabin(
     }
 }
 
+@Immutable
 data class FareOption(
     val cabin: FareCabin,
     val fullPrice: Int,
     val concessionPrice: Int
 )
 
+@Immutable
 data class TrainService(
     val operator: RailOperator,
     val trainNumber: String,

@@ -135,4 +135,30 @@ class TimetableFocusPolicyTest {
         assertEquals(3, focus.initialScrollIndex)
         assertEquals(2, focus.nextUpcomingIndex)
     }
+
+    @Test
+    fun `TrainCardUiModel preformats time, duration, departed and upcoming flags`() {
+        val refNow = LocalDateTime.of(date, LocalTime.of(19, 17))
+        val departedCard = TrainCardUiModel.from(
+            train = sampleServices[1],
+            isToday = true,
+            referenceNow = refNow,
+            isNextUpcoming = false
+        )
+        assertEquals("09:21", departedCard.departureTimeText)
+        assertEquals("11:01", departedCard.arrivalTimeText)
+        assertEquals("1時40分", departedCard.durationText)
+        assertEquals(true, departedCard.isDeparted)
+        assertEquals(false, departedCard.isNextUpcoming)
+
+        val upcomingCard = TrainCardUiModel.from(
+            train = sampleServices[2],
+            isToday = true,
+            referenceNow = refNow,
+            isNextUpcoming = true
+        )
+        assertEquals("19:21", upcomingCard.departureTimeText)
+        assertEquals(false, upcomingCard.isDeparted)
+        assertEquals(true, upcomingCard.isNextUpcoming)
+    }
 }

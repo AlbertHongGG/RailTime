@@ -1,259 +1,286 @@
 package com.railtime.app.feature.timetable.components
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.railtime.app.core.designsystem.theme.AppColors
 import com.railtime.app.core.designsystem.theme.AppTypography
-import com.railtime.app.core.designsystem.theme.LocalIsDarkTheme
-import com.railtime.app.domain.model.TrainExtras
-import com.railtime.app.domain.model.TrainService
-import java.time.format.DateTimeFormatter
+import com.railtime.app.feature.result.TrainCardUiModel
+
+private val CARD_SHAPE = RoundedCornerShape(18.dp)
+private val BADGE_SHAPE = RoundedCornerShape(8.dp)
+private val DISCOUNT_SHAPE = RoundedCornerShape(7.dp)
 
 /**
- * 極簡車次卡片：僅呈現車次、自由座、優惠與起迄時間／時長。
- * 不顯示途經站點（點擊抽屜檢視）、不顯示假即時倒數、不重複顯示票價。
+ * 預建不可變卡片色盤與文字樣式表：
+ * 由列表層級依 [isDark] 建構一次，滑動期間每張 [TrainCard] 零 [TextStyle.copy] 物件分配。
  */
-@OptIn(ExperimentalLayoutApi::class)
+@Immutable
+class TrainCardStyleSet(isDark: Boolean) {
+    val surfaceColor: Color = AppColors.surface(isDark)
+    val nextUpcomingBorder: BorderStroke = BorderStroke(
+        1.5.dp,
+        AppColors.thsrAccent.copy(alpha = if (isDark) 0.72f else 0.62f)
+    )
+
+    val activeAccent: Color = AppColors.thsrAccent
+    val departedAccent: Color = AppColors.thsrAccent.copy(alpha = 0.42f)
+
+    val activeBadgeBg: Color = AppColors.thsrAccent.copy(alpha = if (isDark) 0.20f else 0.12f)
+    val departedBadgeBg: Color = AppColors.thsrAccent.copy(alpha = if (isDark) 0.10f else 0.06f)
+
+    val activeNonReservedBg: Color = AppColors.surfaceElevated(isDark)
+    val departedNonReservedBg: Color = AppColors.surfaceElevated(isDark).copy(alpha = 0.58f)
+
+    val activeLineColor: Color = AppColors.divider(isDark).copy(alpha = if (isDark) 0.25f else 0.18f)
+    val departedLineColor: Color = AppColors.divider(isDark).copy(alpha = 0.12f)
+
+    val activeTimeStyle: TextStyle = AppTypography.timePrimary.copy(color = AppColors.textPrimary(isDark))
+    val departedTimeStyle: TextStyle = AppTypography.timePrimary.copy(color = AppColors.textPrimary(isDark).copy(alpha = 0.40f))
+
+    val activeCaptionStyle: TextStyle = AppTypography.caption.copy(color = AppColors.textSecondary(isDark))
+    val departedCaptionStyle: TextStyle = AppTypography.caption.copy(color = AppColors.textSecondary(isDark).copy(alpha = 0.45f))
+
+    val activeDurationStyle: TextStyle = AppTypography.caption.copy(
+        fontSize = 11.5.sp,
+        fontFeatureSettings = "tnum",
+        color = AppColors.textSecondary(isDark)
+    )
+    val departedDurationStyle: TextStyle = AppTypography.caption.copy(
+        fontSize = 11.5.sp,
+        fontFeatureSettings = "tnum",
+        color = AppColors.textSecondary(isDark).copy(alpha = 0.45f)
+    )
+
+    val activeTrainBadgeStyle: TextStyle = AppTypography.badge.copy(color = activeAccent)
+    val departedTrainBadgeStyle: TextStyle = AppTypography.badge.copy(color = departedAccent)
+
+    val activeNonReservedStyle: TextStyle = AppTypography.badge.copy(
+        fontWeight = FontWeight.Medium,
+        color = AppColors.textSecondary(isDark)
+    )
+    val departedNonReservedStyle: TextStyle = AppTypography.badge.copy(
+        fontWeight = FontWeight.Medium,
+        color = AppColors.textSecondary(isDark).copy(alpha = 0.48f)
+    )
+
+    val departedStatusStyle: TextStyle = AppTypography.badge.copy(
+        color = AppColors.textMuted(isDark).copy(alpha = 0.65f)
+    )
+
+    val activeNextDayStyle: TextStyle = AppTypography.badge.copy(
+        fontSize = 10.sp,
+        color = AppColors.warning
+    )
+    val departedNextDayStyle: TextStyle = AppTypography.badge.copy(
+        fontSize = 10.sp,
+        color = AppColors.warning.copy(alpha = 0.45f)
+    )
+}
+
+@Composable
+fun rememberTrainCardStyleSet(isDark: Boolean): TrainCardStyleSet =
+    remember(isDark) { TrainCardStyleSet(isDark) }
+
+/**
+ * 極致輕量車次卡片：
+ * - 僅下一班未發車班次加上品牌色外框，已發車與一般卡片皆保持純淨無外框。
+ * - 全程使用 `background(color, shape)` 與單一 `Canvas` 繪製時間連線，消除多層 Skia clip 與 GPU `saveLayer`。
+ * - 消費預建 [TrainCardStyleSet]，滑動期間零 `TextStyle.copy()` 配置。
+ */
 @Composable
 fun TrainCard(
-    train: TrainService,
-    isDeparted: Boolean,
+    model: TrainCardUiModel,
+    styles: TrainCardStyleSet,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    isNextUpcoming: Boolean = false
+    modifier: Modifier = Modifier
 ) {
-    val isDark = LocalIsDarkTheme.current
-    val timeFormatter = remember { DateTimeFormatter.ofPattern("HH:mm") }
-    val durationText = remember(train.duration) {
-        val h = train.duration.toHours()
-        val m = train.duration.toMinutes() % 60
-        when {
-            h > 0 && m > 0 -> "${h}時${m}分"
-            h > 0 -> "${h}小時"
-            else -> "${m}分"
-        }
-    }
+    val isDeparted = model.isDeparted
+    val dotColor = if (isDeparted) styles.departedAccent else styles.activeAccent
+    val lineColor = if (isDeparted) styles.departedLineColor else styles.activeLineColor
 
-    val thsrExtras = train.extras as? TrainExtras.Thsr
+    val containerModifier = modifier
+        .fillMaxWidth()
+        .clip(CARD_SHAPE)
+        .background(styles.surfaceColor)
+        .then(
+            if (model.isNextUpcoming) {
+                Modifier.border(styles.nextUpcomingBorder, CARD_SHAPE)
+            } else {
+                Modifier
+            }
+        )
+        .clickable(onClick = onClick)
+        .padding(horizontal = 16.dp, vertical = 14.dp)
 
-    val borderStroke = if (isNextUpcoming && !isDeparted) {
-        BorderStroke(1.5.dp, AppColors.thsrAccent.copy(alpha = if (isDark) 0.65f else 0.55f))
-    } else {
-        BorderStroke(1.dp, AppColors.border(isDark))
-    }
-
-    Surface(
-        modifier = modifier
-            .fillMaxWidth()
-            .alpha(if (isDeparted) 0.48f else 1f)
-            .clip(RoundedCornerShape(18.dp))
-            .clickable { onClick() },
-        shape = RoundedCornerShape(18.dp),
-        color = AppColors.surface(isDark),
-        border = borderStroke
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 14.dp)
+    Column(modifier = containerModifier) {
+        // Top Row: Train No + Non-reserved Car | Departed or Discounts
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            // Top Row: Train No + Non-reserved Car | Discounts (if any)
             Row(
-                modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                Box(
+                    modifier = Modifier
+                        .background(
+                            color = if (isDeparted) styles.departedBadgeBg else styles.activeBadgeBg,
+                            shape = BADGE_SHAPE
+                        )
+                        .padding(horizontal = 8.dp, vertical = 3.dp)
                 ) {
+                    Text(
+                        text = model.trainBadgeText,
+                        style = if (isDeparted) styles.departedTrainBadgeStyle else styles.activeTrainBadgeStyle
+                    )
+                }
+
+                if (model.nonReservedCarText != null) {
                     Box(
                         modifier = Modifier
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(AppColors.thsrAccent.copy(alpha = if (isDark) 0.20f else 0.12f))
+                            .background(
+                                color = if (isDeparted) styles.departedNonReservedBg else styles.activeNonReservedBg,
+                                shape = BADGE_SHAPE
+                            )
                             .padding(horizontal = 8.dp, vertical = 3.dp)
                     ) {
                         Text(
-                            text = "${train.operator.shortNameZh} ${train.trainNumber}",
-                            style = AppTypography.badge.copy(color = AppColors.thsrAccent)
+                            text = model.nonReservedCarText,
+                            style = if (isDeparted) styles.departedNonReservedStyle else styles.activeNonReservedStyle
                         )
-                    }
-
-                    if (thsrExtras != null && thsrExtras.nonReservedCar.isNotBlank()) {
-                        Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(8.dp))
-                                .background(AppColors.surfaceElevated(isDark))
-                                .padding(horizontal = 8.dp, vertical = 3.dp)
-                        ) {
-                            Text(
-                                text = "自由座 ${thsrExtras.nonReservedCar}",
-                                style = AppTypography.badge.copy(
-                                    fontWeight = FontWeight.Medium,
-                                    color = AppColors.textSecondary(isDark)
-                                )
-                            )
-                        }
-                    }
-                }
-
-                if (isDeparted) {
-                    Text(
-                        text = "已發車",
-                        style = AppTypography.badge.copy(color = AppColors.textMuted(isDark))
-                    )
-                } else {
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                        if (isNextUpcoming) {
-                            Box(
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(7.dp))
-                                    .background(AppColors.thsrAccent.copy(alpha = if (isDark) 0.22f else 0.14f))
-                                    .padding(horizontal = 7.dp, vertical = 2.dp)
-                            ) {
-                                Text(
-                                    text = "下一班",
-                                    style = AppTypography.badge.copy(color = AppColors.thsrAccent)
-                                )
-                            }
-                        }
-                        if (thsrExtras != null && thsrExtras.discounts.isNotEmpty()) {
-                            thsrExtras.discounts.take(if (isNextUpcoming) 1 else 2).forEach { badge ->
-                                val parsedColor = parseHexColor(badge.colorHex) ?: AppColors.info
-                                Box(
-                                    modifier = Modifier
-                                        .clip(RoundedCornerShape(7.dp))
-                                        .background(parsedColor.copy(alpha = 0.14f))
-                                        .padding(horizontal = 7.dp, vertical = 2.dp)
-                                ) {
-                                    Text(
-                                        text = "${badge.name} ${badge.valueLabel}".trim(),
-                                        style = AppTypography.badge.copy(color = parsedColor)
-                                    )
-                                }
-                            }
-                        }
                     }
                 }
             }
 
-            Spacer(modifier = Modifier.height(10.dp))
-
-            // Main Row: Departure --- Duration ---> Arrival
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(horizontalAlignment = Alignment.Start) {
-                    Text(
-                        text = train.departureDateTime.format(timeFormatter),
-                        style = AppTypography.timePrimary.copy(color = AppColors.textPrimary(isDark))
-                    )
-                    Text(
-                        text = train.originStation.nameZh,
-                        style = AppTypography.caption.copy(color = AppColors.textSecondary(isDark))
-                    )
-                }
-
-                Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .padding(horizontal = 14.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Text(
-                        text = durationText,
-                        style = AppTypography.caption.copy(
-                            fontSize = 11.5.sp,
-                            fontFeatureSettings = "tnum",
-                            color = AppColors.textSecondary(isDark)
-                        )
-                    )
-                    Spacer(modifier = Modifier.height(5.dp))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
+            if (isDeparted) {
+                Text(
+                    text = "已發車",
+                    style = styles.departedStatusStyle
+                )
+            } else if (model.discounts.isNotEmpty()) {
+                Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                    model.discounts.forEach { badge ->
                         Box(
                             modifier = Modifier
-                                .size(6.dp)
-                                .clip(CircleShape)
-                                .background(AppColors.thsrAccent)
-                        )
-                        Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(1.5.dp)
-                                .background(AppColors.divider(isDark).copy(alpha = if (isDark) 0.25f else 0.18f))
-                        )
-                        Box(
-                            modifier = Modifier
-                                .size(6.dp)
-                                .clip(CircleShape)
-                                .background(AppColors.thsrAccent)
-                        )
-                    }
-                }
-
-                Column(horizontalAlignment = Alignment.End) {
-                    Row(verticalAlignment = Alignment.Top) {
-                        Text(
-                            text = train.arrivalDateTime.format(timeFormatter),
-                            style = AppTypography.timePrimary.copy(color = AppColors.textPrimary(isDark))
-                        )
-                        if (train.arrivesNextDay) {
-                            Spacer(modifier = Modifier.width(3.dp))
-                            Text(
-                                text = "+1",
-                                style = AppTypography.badge.copy(
-                                    fontSize = 10.sp,
-                                    color = AppColors.warning
+                                .background(
+                                    color = badge.color.copy(alpha = 0.14f),
+                                    shape = DISCOUNT_SHAPE
                                 )
+                                .padding(horizontal = 7.dp, vertical = 2.dp)
+                        ) {
+                            Text(
+                                text = badge.label,
+                                color = badge.color,
+                                style = AppTypography.badge
                             )
                         }
                     }
-                    Text(
-                        text = train.destinationStation.nameZh,
-                        style = AppTypography.caption.copy(color = AppColors.textSecondary(isDark))
-                    )
                 }
             }
         }
-    }
-}
 
-private fun parseHexColor(raw: String): Color? {
-    val cleaned = raw.trim().removePrefix("#")
-    if (cleaned.length != 6 && cleaned.length != 8) return null
-    return runCatching {
-        val colorInt = cleaned.toLong(16)
-        if (cleaned.length == 6) Color(colorInt or 0xFF000000L) else Color(colorInt)
-    }.getOrNull()
+        Spacer(modifier = Modifier.height(10.dp))
+
+        // Main Row: Departure --- Duration ---> Arrival
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(horizontalAlignment = Alignment.Start) {
+                Text(
+                    text = model.departureTimeText,
+                    style = if (isDeparted) styles.departedTimeStyle else styles.activeTimeStyle
+                )
+                Text(
+                    text = model.originName,
+                    style = if (isDeparted) styles.departedCaptionStyle else styles.activeCaptionStyle
+                )
+            }
+
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(horizontal = 14.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Text(
+                    text = model.durationText,
+                    style = if (isDeparted) styles.departedDurationStyle else styles.activeDurationStyle
+                )
+                Spacer(modifier = Modifier.height(5.dp))
+                Canvas(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(6.dp)
+                ) {
+                    val radius = size.height / 2f
+                    val centerY = size.height / 2f
+                    drawLine(
+                        color = lineColor,
+                        start = Offset(radius, centerY),
+                        end = Offset(size.width - radius, centerY),
+                        strokeWidth = 1.5.dp.toPx()
+                    )
+                    drawCircle(
+                        color = dotColor,
+                        radius = radius,
+                        center = Offset(radius, centerY)
+                    )
+                    drawCircle(
+                        color = dotColor,
+                        radius = radius,
+                        center = Offset(size.width - radius, centerY)
+                    )
+                }
+            }
+
+            Column(horizontalAlignment = Alignment.End) {
+                Row(verticalAlignment = Alignment.Top) {
+                    Text(
+                        text = model.arrivalTimeText,
+                        style = if (isDeparted) styles.departedTimeStyle else styles.activeTimeStyle
+                    )
+                    if (model.arrivesNextDay) {
+                        Spacer(modifier = Modifier.width(3.dp))
+                        Text(
+                            text = "+1",
+                            style = if (isDeparted) styles.departedNextDayStyle else styles.activeNextDayStyle
+                        )
+                    }
+                }
+                Text(
+                    text = model.destinationName,
+                    style = if (isDeparted) styles.departedCaptionStyle else styles.activeCaptionStyle
+                )
+            }
+        }
+    }
 }
