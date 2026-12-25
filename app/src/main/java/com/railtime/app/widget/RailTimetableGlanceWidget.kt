@@ -1,11 +1,14 @@
 package com.railtime.app.widget
 
+import android.appwidget.AppWidgetManager
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.res.Configuration
 import android.net.Uri
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -53,10 +56,10 @@ import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 
 /**
- * 多實例桌面小工具（本地無網路自動推進 + 忠實呈現使用者設定班次數量）：
- * - 採用 [SizeMode.Exact] 與 Glance 原生 [LazyColumn]，徹底修復舊版 3 班寫死截斷 Bug，
- *   設定 2～5 班即完整顯示 2～5 班，高度緊湊時支援桌面上下捲動。
- * - 右上角為極簡手動刷新鈕 `↻`（點擊強制向官方 API 抓取最新班表）。
+ * 多實例桌面小工具（響應式 StateFlow + 本地無網路自動推進 + 忠實呈現設定班次數）：
+ * - 在 `provideContent` 內透過 `collectAsState()` 觀察該 `appWidgetId` 的專屬狀態流，
+ *   徹底消除 Glance 活體會話期間凍結舊快照的 Bug。
+ * - 尚未設定時呈現 [WidgetUnconfiguredCard]，絕不搶跑偽造預設路線。
  */
 class RailTimetableGlanceWidget : GlanceAppWidget() {
 
@@ -65,16 +68,28 @@ class RailTimetableGlanceWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val orchestrator = context.requireAppGraph().widgetOrchestrator
         val appWidgetId = GlanceAppWidgetManager(context).getAppWidgetId(id)
-        val state = orchestrator.loadRenderState(appWidgetId)
+        orchestrator.syncRenderState(appWidgetId)
         val isSystemDark = (context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
             Configuration.UI_MODE_NIGHT_YES
 
         provideContent {
-            WidgetCardContent(
-                context = context,
-                state = state,
-                isSystemDark = isSystemDark
-            )
+            val state by orchestrator.observeRenderState(appWidgetId).collectAsState()
+            when (val current = state) {
+                is WidgetRenderState.Unconfigured -> {
+                    WidgetUnconfiguredCard(
+                        context = context,
+                        appWidgetId = current.appWidgetId,
+                        isSystemDark = isSystemDark
+                    )
+                }
+                is WidgetRenderState.Ready -> {
+                    WidgetCardContent(
+                        context = context,
+                        state = current,
+                        isSystemDark = isSystemDark
+                    )
+                }
+            }
         }
     }
 }
@@ -134,9 +149,42 @@ private fun resolvePalette(style: WidgetThemeStyle, isSystemDark: Boolean): Widg
 }
 
 @Composable
+private fun WidgetUnconfiguredCard(
+    context: Context,
+    appWidgetId: Int,
+    isSystemDark: Boolean
+) {
+    val palette = resolvePalette(WidgetThemeStyle.SYSTEM, isSystemDark)
+    val configIntent = Intent(context, WidgetConfigActivity::class.java).apply {
+        action = AppWidgetManager.ACTION_APPWIDGET_CONFIGURE
+        putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId)
+        flags = Intent.FLAG_ACTIVITY_NEW_TASK
+    }
+
+    Box(
+        modifier = GlanceModifier
+            .fillMaxSize()
+            .cornerRadius(22.dp)
+            .background(ColorProvider(palette.background))
+            .clickable(actionStartActivity(configIntent))
+            .padding(16.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = "點擊設定小工具路線",
+            style = TextStyle(
+                color = ColorProvider(palette.textSecondary),
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Medium
+            )
+        )
+    }
+}
+
+@Composable
 private fun WidgetCardContent(
     context: Context,
-    state: WidgetRenderState,
+    state: WidgetRenderState.Ready,
     isSystemDark: Boolean
 ) {
     val size = LocalSize.current
@@ -256,7 +304,6 @@ private fun WidgetCardContent(
                 )
             }
         } else {
-            // Glance LazyColumn faithfully displays all 2..5 trains and allows vertical scrolling
             LazyColumn(
                 modifier = GlanceModifier
                     .fillMaxWidth()

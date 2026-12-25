@@ -3,28 +3,39 @@ package com.railtime.app.widget
 import android.content.Context
 import androidx.glance.appwidget.GlanceAppWidgetManager
 import com.railtime.app.core.time.ClockProvider
-import com.railtime.app.domain.model.RailOperator
 import com.railtime.app.domain.model.Station
 import com.railtime.app.domain.model.WidgetConfig
 import com.railtime.app.domain.model.toRailError
 import com.railtime.app.domain.provider.TimetableProviderRegistry
 import com.railtime.app.domain.repository.TimetableRepository
 import com.railtime.app.domain.repository.WidgetConfigRepository
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.withTimeoutOrNull
-
-data class WidgetRenderState(
-    val config: WidgetConfig,
-    val originStation: Station,
-    val destinationStation: Station,
-    val upcomingTrains: List<WidgetTrainItem>,
-    val errorMessage: String? = null
-)
+import java.time.LocalDate
+import java.util.concurrent.ConcurrentHashMap
 
 /**
- * 多實例桌面小工具協調器（本地無網路自動推進架構）：
- * - 每個小工具持有獨立 ~3–5KB 當日輕量快照 [WidgetScheduleCache]。
- * - 同日時間推進 0 網路直接讀取本地檔剔除已發車並遞補；跨日或點擊手動刷新 `↻` 才向官方 API 抓取。
- * - 使用非喚醒 [WidgetAdvanceScheduler]（`AlarmManager.RTC`），鎖屏休眠期間 0 喚醒、亮屏即補發。
+ * 明確區分「尚未完成設定」與「已就緒」兩種小工具狀態，
+ * 徹底杜絕 Launcher 在按「套用」前搶先偽造預設 `台北 → 台南` 路線。
+ */
+sealed interface WidgetRenderState {
+    data class Unconfigured(val appWidgetId: Int) : WidgetRenderState
+    data class Ready(
+        val config: WidgetConfig,
+        val originStation: Station,
+        val destinationStation: Station,
+        val upcomingTrains: List<WidgetTrainItem>,
+        val errorMessage: String? = null
+    ) : WidgetRenderState
+}
+
+/**
+ * 多實例桌面小工具協調器（響應式 StateFlow + 本地無網路自動推進架構）：
+ * - 為每個 `appWidgetId` 維護獨立的 [StateFlow]，確保 Glance 活體會話期間任何
+ *   「套用設定／手動刷新／RTC 推進」皆能透過 `collectAsState()` 即時重組，永不凍結舊快照。
+ * - 同日時間推進與外觀／班次數修改 0 網路直接讀取本地輕量檔重繪；跨日或點擊 `↻` 才抓 API。
  */
 class WidgetOrchestrator(
     private val appContext: Context,
@@ -35,24 +46,24 @@ class WidgetOrchestrator(
     private val advanceScheduler: WidgetAdvanceScheduler,
     private val clockProvider: ClockProvider
 ) {
-    suspend fun getOrCreateDefaultConfig(appWidgetId: Int): WidgetConfig {
-        return widgetConfigRepository.getByWidgetId(appWidgetId) ?: run {
-            val defaultProvider = registry.getProvider(RailOperator.THSR)
-            WidgetConfig(
-                appWidgetId = appWidgetId,
-                operator = RailOperator.THSR,
-                originStationId = defaultProvider.defaultOrigin().id,
-                destinationStationId = defaultProvider.defaultDestination().id
-            )
-        }
-    }
+    private val stateFlows = ConcurrentHashMap<Int, MutableStateFlow<WidgetRenderState>>()
+
+    fun observeRenderState(appWidgetId: Int): StateFlow<WidgetRenderState> =
+        stateFlowFor(appWidgetId).asStateFlow()
 
     /**
-     * 供 Glance `provideGlance` 呼叫：優先讀取當日有效本地檔（零網路瞬繪），
-     * 若無檔或已跨日則抓取當日班表寫入本地檔後繪製，並預約下次非喚醒 RTC 推進。
+     * 從 Room DB 與本地檔同步指定小工具的響應式狀態（若尚未設定則設為 [WidgetRenderState.Unconfigured]，不打 API）。
      */
-    suspend fun loadRenderState(appWidgetId: Int): WidgetRenderState {
-        val config = getOrCreateDefaultConfig(appWidgetId)
+    suspend fun syncRenderState(appWidgetId: Int): WidgetRenderState {
+        val state = loadRenderState(appWidgetId)
+        stateFlowFor(appWidgetId).value = state
+        return state
+    }
+
+    internal suspend fun loadRenderState(appWidgetId: Int): WidgetRenderState {
+        val config = widgetConfigRepository.getByWidgetId(appWidgetId)
+            ?: return WidgetRenderState.Unconfigured(appWidgetId)
+
         val provider = registry.getProvider(config.operator)
         val origin = registry.findStation(config.originStationId) ?: provider.defaultOrigin()
         val dest = registry.findStation(config.destinationStationId) ?: provider.defaultDestination()
@@ -73,7 +84,7 @@ class WidgetOrchestrator(
                 fetched.getOrThrow()
             } else {
                 val errorMsg = fetched?.exceptionOrNull()?.toRailError()?.userMessage ?: "暫時無法載入時刻表"
-                return WidgetRenderState(
+                return WidgetRenderState.Ready(
                     config = config,
                     originStation = origin,
                     destinationStation = dest,
@@ -95,7 +106,7 @@ class WidgetOrchestrator(
         )
         advanceScheduler.scheduleAdvance(appWidgetId, nextTrigger)
 
-        return WidgetRenderState(
+        return WidgetRenderState.Ready(
             config = config,
             originStation = origin,
             destinationStation = dest,
@@ -104,8 +115,7 @@ class WidgetOrchestrator(
     }
 
     /**
-     * 儲存小工具設定：若路線未變且本地已有當日檔，直接 0 網路套用外觀／班次數並重繪；
-     * 若為新小工具或路線變更，立即抓取當日班表寫入本地檔並重繪。
+     * 儲存小工具設定：更新 DB、視需要抓當日班表，立刻寫入對應 StateFlow 並通知 Glance 重繪。
      */
     suspend fun saveAndApplyConfig(config: WidgetConfig) {
         widgetConfigRepository.upsert(config)
@@ -127,32 +137,39 @@ class WidgetOrchestrator(
                 fetchAndStoreTodaySchedule(config, origin, dest, clockProvider.today())
             }
         }
+        syncRenderState(config.appWidgetId)
         updateSingleGlanceWidget(config.appWidgetId)
     }
 
     /**
-     * 使用者點擊小工具右上角手動刷新 `↻`：強制向官方 API 重抓今日班表。
+     * 使用者點擊小工具右上角手動刷新 `↻`：強制向官方 API 重抓今日班表並推送最新 StateFlow。
      */
     suspend fun refreshSingleWidget(appWidgetId: Int) {
-        val config = getOrCreateDefaultConfig(appWidgetId)
+        val config = widgetConfigRepository.getByWidgetId(appWidgetId) ?: run {
+            stateFlowFor(appWidgetId).value = WidgetRenderState.Unconfigured(appWidgetId)
+            updateSingleGlanceWidget(appWidgetId)
+            return
+        }
         val provider = registry.getProvider(config.operator)
         val origin = registry.findStation(config.originStationId) ?: provider.defaultOrigin()
         val dest = registry.findStation(config.destinationStationId) ?: provider.defaultDestination()
         withTimeoutOrNull(10_000L) {
             fetchAndStoreTodaySchedule(config, origin, dest, clockProvider.today())
         }
+        syncRenderState(appWidgetId)
         updateSingleGlanceWidget(appWidgetId)
     }
 
     /**
-     * 接收 RTC 推進事件：同日零網路直接重繪遞補；跨日則由 [loadRenderState] 自動更新新一日班表。
+     * 接收 RTC 推進事件：先以本地檔重新計算最新未發車清單並推送 StateFlow，再觸發 Glance 重繪。
      */
     suspend fun advanceWidgetLocally(appWidgetId: Int) {
+        syncRenderState(appWidgetId)
         updateSingleGlanceWidget(appWidgetId)
     }
 
     /**
-     * App 返回前景或開機完成時順手檢查並本地推進所有已釘選小工具（清理孤兒設定與檔案）。
+     * App 返回前景或開機完成時順手檢查並本地推進所有已釘選小工具（清理孤兒設定、檔案與 StateFlow）。
      */
     suspend fun advanceAllLocallyIfNeeded() {
         val glanceManager = GlanceAppWidgetManager(appContext)
@@ -160,9 +177,12 @@ class WidgetOrchestrator(
         val activeIds = glanceIds.map { glanceManager.getAppWidgetId(it) }.toSet()
         widgetConfigRepository.deleteNotIn(activeIds)
         scheduleStore.deleteNotIn(activeIds)
+        stateFlows.keys.retainAll(activeIds)
 
         val widget = RailTimetableGlanceWidget()
         for (glanceId in glanceIds) {
+            val id = glanceManager.getAppWidgetId(glanceId)
+            syncRenderState(id)
             runCatching { widget.update(appContext, glanceId) }
         }
     }
@@ -172,15 +192,21 @@ class WidgetOrchestrator(
             advanceScheduler.cancel(id)
             scheduleStore.delete(id)
             widgetConfigRepository.deleteByWidgetId(id)
+            stateFlows.remove(id)
         }
     }
+
+    private fun stateFlowFor(appWidgetId: Int): MutableStateFlow<WidgetRenderState> =
+        stateFlows.computeIfAbsent(appWidgetId) {
+            MutableStateFlow(WidgetRenderState.Unconfigured(appWidgetId))
+        }
 
     private suspend fun fetchAndStoreTodaySchedule(
         config: WidgetConfig,
         origin: Station,
         dest: Station,
-        date: java.time.LocalDate
-    ): kotlin.Result<WidgetScheduleCache> {
+        date: LocalDate
+    ): Result<WidgetScheduleCache> {
         val result = timetableRepository.getDailyTimetable(
             operator = config.operator,
             originId = origin.id,
