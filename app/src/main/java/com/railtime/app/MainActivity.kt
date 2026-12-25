@@ -25,8 +25,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.railtime.app.core.designsystem.component.GlobalToastOverlay
-import com.railtime.app.core.designsystem.component.LocalToastController
+import com.railtime.app.core.designsystem.notification.GlobalNotificationOverlay
+import com.railtime.app.core.designsystem.notification.LocalNotificationController
 import com.railtime.app.core.designsystem.navigation.AppRoute
 import com.railtime.app.core.designsystem.navigation.CupertinoSwipeBackContainer
 import com.railtime.app.core.designsystem.navigation.LocalCupertinoNavigator
@@ -97,8 +97,8 @@ class MainActivity : ComponentActivity() {
                     )
                 } else {
                     RailTimeTheme(themePreference = prefs.themePreference) {
-                        CompositionLocalProvider(LocalToastController provides appGraph.toastController) {
-                            GlobalToastOverlay(toastController = appGraph.toastController) {
+                        CompositionLocalProvider(LocalNotificationController provides appGraph.notificationController) {
+                            GlobalNotificationOverlay(notificationController = appGraph.notificationController) {
                                 Surface(
                                     modifier = Modifier.fillMaxSize(),
                                     color = MaterialTheme.colorScheme.background

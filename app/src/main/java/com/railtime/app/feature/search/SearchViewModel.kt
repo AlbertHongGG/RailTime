@@ -2,7 +2,7 @@ package com.railtime.app.feature.search
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.railtime.app.core.designsystem.component.ToastController
+import com.railtime.app.core.designsystem.notification.NotificationController
 import com.railtime.app.core.designsystem.navigation.AppRoute
 import com.railtime.app.core.time.ClockProvider
 import com.railtime.app.domain.model.FavoriteRoute
@@ -35,7 +35,7 @@ class SearchViewModel(
     private val registry: TimetableProviderRegistry,
     private val favoriteRouteRepository: FavoriteRouteRepository,
     private val clockProvider: ClockProvider,
-    private val toastController: ToastController
+    private val notificationController: NotificationController
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(buildInitialState())
@@ -147,7 +147,9 @@ class SearchViewModel(
                 favorite.originStationId,
                 favorite.destinationStationId
             )
-            toastController.showInfo("已移除常用路線")
+            val originName = resolveStationName(favorite.originStationId)
+            val destName = resolveStationName(favorite.destinationStationId)
+            notificationController.showInfo("已移除常用路線（$originName → $destName）")
         }
     }
 

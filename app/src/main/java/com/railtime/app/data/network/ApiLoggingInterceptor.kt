@@ -5,8 +5,6 @@ import com.railtime.app.core.time.ClockProvider
 import com.railtime.app.data.provider.thsr.ThsrStationCatalog
 import com.railtime.app.domain.model.log.ApiLogCategory
 import com.railtime.app.domain.model.log.ApiLogRecord
-import com.railtime.app.domain.model.log.RailLogger
-import com.railtime.app.domain.model.log.SystemLogSource
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -26,11 +24,10 @@ import java.time.format.DateTimeFormatter
  * 無鎖結構化網路日誌攔截器：
  * - 自動解析 form-urlencoded 參數為易讀 JSON 物件。
  * - 自動將回應 JSON 嵌入為真實 [JsonElement]（上限 512 KB 防 OOM）。
- * - 自動產生可讀標題（例如 `高鐵時刻表 (台北 → 台南)`）。
+ * - 產生精簡可讀標題（例如 `高鐵 · 台北 → 台南`），對齊 Mekuru / LensWise 風格。
  */
 class RailNetworkInterceptor(
     private val apiLogManager: ApiLogManager,
-    private val railLogger: RailLogger,
     private val clockProvider: ClockProvider,
     private val json: Json
 ) : Interceptor {
@@ -62,8 +59,8 @@ class RailNetworkInterceptor(
         val title = buildReadableTitle(category, url, formParams)
 
         val requestElement = buildJsonObject {
-            put("method", request.method)
             put("url", url)
+            put("method", request.method)
             if (request.headers.size > 0) {
                 put(
                     "headers",
@@ -126,7 +123,6 @@ class RailNetworkInterceptor(
                     response = buildJsonObject { put("error", errorMsg) }
                 )
             )
-            railLogger.error(SystemLogSource.NETWORK, "$title 連線失敗：$errorMsg")
             throw e
         }
     }
@@ -147,9 +143,9 @@ class RailNetworkInterceptor(
             val startName = startCode?.let { ThsrStationCatalog.findByCode(it)?.nameZh ?: it }
             val endName = endCode?.let { ThsrStationCatalog.findByCode(it)?.nameZh ?: it }
             if (!startName.isNullOrBlank() && !endName.isNullOrBlank()) {
-                return "高鐵時刻表 ($startName → $endName)"
+                return "高鐵 · $startName → $endName"
             }
-            return "高鐵時刻表查詢"
+            return "高鐵 · 時刻表"
         }
         return url.substringAfter("://").substringAfter('/').substringBefore('?').ifBlank { "API Request" }
     }

@@ -36,16 +36,18 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.railtime.app.core.designsystem.component.PremiumConfigHeader
 import com.railtime.app.core.designsystem.component.PremiumEmptyState
+import com.railtime.app.core.designsystem.notification.LocalNotificationController
 import com.railtime.app.core.designsystem.theme.AppColors
 import com.railtime.app.core.designsystem.theme.AppTypography
 import com.railtime.app.core.designsystem.theme.LocalIsDarkTheme
 import com.railtime.app.core.logging.SystemLogManager
 import com.railtime.app.domain.model.log.SystemLogEntry
 import com.railtime.app.domain.model.log.SystemLogLevel
+import com.railtime.app.domain.model.log.SystemLogSource
 import com.railtime.app.feature.log.components.GenericLogViewerScaffold
 
 /**
- * 系統通知日誌頁面（1:1 對齊 LensWise / EquityTracker 排版與滑動抹除確認互動）。
+ * 系統通知日誌頁面（1:1 對齊 LensWise SystemNotificationLogScreen 排版與滑動抹除確認互動）。
  */
 @Composable
 fun SystemLogScreen(
@@ -53,18 +55,25 @@ fun SystemLogScreen(
     modifier: Modifier = Modifier
 ) {
     val isDark = LocalIsDarkTheme.current
+    val notificationController = LocalNotificationController.current
     val logs by logManager.logsFlow.collectAsState()
 
     GenericLogViewerScaffold(
         items = logs,
-        onDeleteSingle = { logManager.delete(it.id) },
-        onClearAll = { logManager.clearAll() },
+        onDeleteSingle = { entry ->
+            logManager.delete(entry.id)
+            notificationController.showInfo("已刪除該筆日誌", recordToLog = false)
+        },
+        onClearAll = {
+            logManager.clearAll()
+            notificationController.showSuccess("已清空系統通知日誌", recordToLog = false)
+        },
         clearDrawerTitle = "CLEAR SYSTEM LOGS",
         modifier = modifier,
         header = {
             PremiumConfigHeader(
                 title = "系統通知日誌",
-                subtitle = "SYSTEM LOG"
+                subtitle = "SYSTEM NOTIFICATION LOG"
             )
         },
         emptyState = {
@@ -107,12 +116,12 @@ private fun SystemLogCard(
                 elevation = if (isDark) 4.dp else 6.dp,
                 shape = shape,
                 ambientColor = Color.Black.copy(alpha = if (isDark) 0.25f else 0.06f),
-                spotColor = Color.Black.copy(alpha = if (isDark) 0.40f else 0.12f)
+                spotColor = Color.Black.copy(alpha = if (isDark) 0.40f else 0.14f)
             )
             .clip(shape)
             .background(AppColors.surface(isDark))
             .border(width = 1.dp, color = AppColors.border(isDark), shape = shape)
-            .padding(18.dp)
+            .padding(20.dp)
     ) {
         Row(
             verticalAlignment = Alignment.Top,
@@ -122,18 +131,18 @@ private fun SystemLogCard(
                 modifier = Modifier
                     .size(44.dp)
                     .clip(CircleShape)
-                    .background(levelColor.copy(alpha = 0.12f)),
+                    .background(levelColor.copy(alpha = 0.10f)),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = levelIcon,
                     contentDescription = entry.level.name,
                     tint = levelColor,
-                    modifier = Modifier.size(23.dp)
+                    modifier = Modifier.size(24.dp)
                 )
             }
 
-            Spacer(modifier = Modifier.width(14.dp))
+            Spacer(modifier = Modifier.width(16.dp))
 
             Column(modifier = Modifier.weight(1f)) {
                 Row(
@@ -148,36 +157,38 @@ private fun SystemLogCard(
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 color = levelColor,
-                                letterSpacing = 1.4.sp
+                                letterSpacing = 1.5.sp
                             )
                         )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = entry.source.label,
-                            style = AppTypography.caption.copy(
-                                fontSize = 11.sp,
-                                color = AppColors.textMuted(isDark)
+                        if (entry.source != SystemLogSource.TOAST) {
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = entry.source.label,
+                                style = AppTypography.caption.copy(
+                                    fontSize = 11.sp,
+                                    color = AppColors.textMuted(isDark)
+                                )
                             )
-                        )
+                        }
                     }
 
                     Text(
                         text = entry.displayTime,
                         style = AppTypography.caption.copy(
-                            fontSize = 11.sp,
+                            fontSize = 12.sp,
                             fontFeatureSettings = "tnum",
-                            color = AppColors.textMuted(isDark)
+                            color = if (isDark) Color.White.copy(alpha = 0.38f) else Color.Black.copy(alpha = 0.38f)
                         )
                     )
                 }
 
-                Spacer(modifier = Modifier.height(6.dp))
+                Spacer(modifier = Modifier.height(8.dp))
 
                 Text(
                     text = entry.message,
                     style = AppTypography.body.copy(
-                        fontSize = 14.5.sp,
-                        lineHeight = 21.sp,
+                        fontSize = 15.sp,
+                        lineHeight = 22.sp,
                         color = AppColors.textPrimary(isDark)
                     )
                 )

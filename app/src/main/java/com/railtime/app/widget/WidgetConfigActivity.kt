@@ -40,6 +40,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -58,6 +59,8 @@ import com.railtime.app.core.designsystem.component.RailSegmentSelector
 import com.railtime.app.core.designsystem.component.SettingsDivider
 import com.railtime.app.core.designsystem.component.SettingsSection
 import com.railtime.app.core.designsystem.component.SettingsTile
+import com.railtime.app.core.designsystem.notification.GlobalNotificationOverlay
+import com.railtime.app.core.designsystem.notification.LocalNotificationController
 import com.railtime.app.core.designsystem.sheet.RailFixedSheet
 import com.railtime.app.core.designsystem.sheet.RailSheetHandle
 import com.railtime.app.core.designsystem.sheet.RailSheetHeader
@@ -98,7 +101,8 @@ class WidgetConfigActivity : ComponentActivity() {
             return
         }
 
-        val prefsRepo = requireAppGraph().userPreferencesRepository
+        val graph = requireAppGraph()
+        val prefsRepo = graph.userPreferencesRepository
 
         setContent {
             val prefs by prefsRepo.preferences.collectAsState(initial = null)
@@ -113,7 +117,11 @@ class WidgetConfigActivity : ComponentActivity() {
             }
 
             RailTimeTheme(themePreference = prefs?.themePreference ?: ThemePreference.SYSTEM) {
-                WidgetConfigScreen(state = state, viewModel = viewModel)
+                CompositionLocalProvider(LocalNotificationController provides graph.notificationController) {
+                    GlobalNotificationOverlay(notificationController = graph.notificationController) {
+                        WidgetConfigScreen(state = state, viewModel = viewModel)
+                    }
+                }
             }
         }
     }

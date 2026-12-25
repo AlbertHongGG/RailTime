@@ -16,23 +16,28 @@ import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.rounded.CalendarToday
 import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.railtime.app.core.designsystem.component.GlassIconButton
 import com.railtime.app.core.designsystem.theme.AppColors
 import com.railtime.app.core.designsystem.theme.AppTypography
 import com.railtime.app.core.designsystem.theme.LocalIsDarkTheme
 
 /**
- * API 日誌詳情頂部看板（無返回按鈕，右滑返回；右側提供一鍵複製完整 JSON）。
+ * API 日誌詳情頂部隨動看板（1:1 對齊 Mekuru LogInspectorHeader / LensWise ApiLogDetailHeader）：
+ * - 無外框卡片、無上一頁按鈕（全站右滑返回）。
+ * - 第一行：精簡標題 (20sp Bold) + 狀態碼徽章。
+ * - 第二行：耗時 (ms) + 格式化時間戳記 (`yyyy/MM/dd HH:mm:ss`)。
+ * - 右側：無背景、無邊框之輕量複製 `IconButton` (20dp 圖示)。
  */
 @Composable
 fun ApiLogDetailHeader(
@@ -45,22 +50,23 @@ fun ApiLogDetailHeader(
     modifier: Modifier = Modifier
 ) {
     val isDark = LocalIsDarkTheme.current
-    val metaColor = AppColors.textSecondary(isDark)
+    val metaIconColor = if (isDark) Color.White.copy(alpha = 0.54f) else Color.Black.copy(alpha = 0.54f)
+    val metaTextColor = if (isDark) Color.White.copy(alpha = 0.70f) else Color.Black.copy(alpha = 0.87f)
 
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 20.dp, vertical = 18.dp)
+            .padding(top = 4.dp, bottom = 20.dp)
     ) {
         Column(modifier = Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     text = title,
                     style = AppTypography.cardTitle.copy(
-                        fontSize = 19.sp,
+                        fontSize = 20.sp,
                         fontWeight = FontWeight.Bold,
-                        color = AppColors.textPrimary(isDark)
+                        color = if (isDark) Color.White else Color(0xFF1E293B)
                     ),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -76,45 +82,46 @@ fun ApiLogDetailHeader(
                 Icon(
                     imageVector = Icons.Rounded.Timer,
                     contentDescription = null,
-                    tint = metaColor,
-                    modifier = Modifier.size(14.dp)
+                    tint = metaIconColor,
+                    modifier = Modifier.size(15.dp)
                 )
                 Spacer(modifier = Modifier.width(4.dp))
                 Text(
                     text = "$durationMs ms",
-                    style = AppTypography.caption.copy(
-                        fontFeatureSettings = "tnum",
-                        color = metaColor
-                    )
+                    fontFamily = FontFamily.Monospace,
+                    fontSize = 12.sp,
+                    color = metaTextColor
                 )
 
                 if (formattedTimestamp.isNotBlank()) {
-                    Spacer(modifier = Modifier.width(14.dp))
+                    Spacer(modifier = Modifier.width(16.dp))
                     Icon(
                         imageVector = Icons.Rounded.CalendarToday,
                         contentDescription = null,
-                        tint = metaColor,
-                        modifier = Modifier.size(13.dp)
+                        tint = metaIconColor,
+                        modifier = Modifier.size(14.dp)
                     )
                     Spacer(modifier = Modifier.width(4.dp))
                     Text(
                         text = formattedTimestamp,
-                        style = AppTypography.caption.copy(
-                            fontFeatureSettings = "tnum",
-                            color = metaColor
-                        )
+                        fontFamily = FontFamily.Monospace,
+                        fontSize = 12.sp,
+                        color = metaTextColor,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
             }
         }
 
-        Spacer(modifier = Modifier.width(12.dp))
-
-        GlassIconButton(
-            icon = Icons.Outlined.ContentCopy,
-            contentDescription = "複製完整日誌",
-            onClick = onCopyLog
-        )
+        IconButton(onClick = onCopyLog) {
+            Icon(
+                imageVector = Icons.Outlined.ContentCopy,
+                contentDescription = "複製完整日誌",
+                tint = if (isDark) Color.White.copy(alpha = 0.70f) else AppColors.primary,
+                modifier = Modifier.size(20.dp)
+            )
+        }
     }
 }
 
@@ -136,12 +143,15 @@ fun ApiLogStatusBadge(
         modifier = modifier
             .clip(RoundedCornerShape(6.dp))
             .background(bg)
-            .padding(horizontal = 7.dp, vertical = 2.dp),
+            .padding(horizontal = 6.dp, vertical = 2.dp),
         contentAlignment = Alignment.Center
     ) {
         Text(
-            text = if (status > 0) "$status" else "ERR",
-            style = AppTypography.badge.copy(color = fg)
+            text = if (status > 0) "$status" else if (isSuccess) "OK" else "ERR",
+            fontFamily = FontFamily.Monospace,
+            fontSize = 11.sp,
+            fontWeight = FontWeight.Bold,
+            color = fg
         )
     }
 }

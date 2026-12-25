@@ -5,8 +5,8 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.room.Room
-import com.railtime.app.core.designsystem.component.ToastController
-import com.railtime.app.core.designsystem.component.ToastType
+import com.railtime.app.core.designsystem.notification.NotificationController
+import com.railtime.app.core.designsystem.notification.NotificationType
 import com.railtime.app.core.designsystem.navigation.AppRoute
 import com.railtime.app.core.logging.ApiLogManager
 import com.railtime.app.core.logging.SystemLogManager
@@ -84,14 +84,14 @@ class RailTimeAppGraph(
         )
     }
 
-    val toastController: ToastController by lazy {
-        ToastController().also { controller ->
+    val notificationController: NotificationController by lazy {
+        NotificationController().also { controller ->
             controller.addListener { type, message ->
                 val level = when (type) {
-                    ToastType.INFO -> SystemLogLevel.INFO
-                    ToastType.SUCCESS -> SystemLogLevel.SUCCESS
-                    ToastType.WARNING -> SystemLogLevel.WARNING
-                    ToastType.ERROR -> SystemLogLevel.ERROR
+                    NotificationType.INFO -> SystemLogLevel.INFO
+                    NotificationType.SUCCESS -> SystemLogLevel.SUCCESS
+                    NotificationType.WARNING -> SystemLogLevel.WARNING
+                    NotificationType.ERROR -> SystemLogLevel.ERROR
                 }
                 systemLogManager.log(level, SystemLogSource.TOAST, message)
             }
@@ -117,7 +117,6 @@ class RailTimeAppGraph(
     private val networkInterceptor: RailNetworkInterceptor by lazy {
         RailNetworkInterceptor(
             apiLogManager = apiLogManager,
-            railLogger = systemLogManager,
             clockProvider = clockProvider,
             json = json
         )
@@ -202,7 +201,7 @@ class RailTimeAppGraph(
                     registry = timetableProviderRegistry,
                     favoriteRouteRepository = favoriteRouteRepository,
                     clockProvider = clockProvider,
-                    toastController = toastController
+                    notificationController = notificationController
                 )
             }
         }
@@ -213,7 +212,7 @@ class RailTimeAppGraph(
             initializer {
                 SettingsViewModel(
                     preferencesRepository = userPreferencesRepository,
-                    toastController = toastController
+                    notificationController = notificationController
                 )
             }
         }
@@ -229,8 +228,7 @@ class RailTimeAppGraph(
                     favoriteRouteRepository = favoriteRouteRepository,
                     userPreferencesRepository = userPreferencesRepository,
                     clockProvider = clockProvider,
-                    toastController = toastController,
-                    railLogger = systemLogManager
+                    notificationController = notificationController
                 )
             }
         }
@@ -242,7 +240,9 @@ class RailTimeAppGraph(
                     appWidgetId = appWidgetId,
                     registry = timetableProviderRegistry,
                     widgetConfigRepository = widgetConfigRepository,
-                    widgetOrchestrator = widgetOrchestrator
+                    widgetOrchestrator = widgetOrchestrator,
+                    notificationController = notificationController,
+                    railLogger = systemLogManager
                 )
             }
         }

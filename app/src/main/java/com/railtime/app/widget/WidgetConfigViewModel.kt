@@ -2,10 +2,13 @@ package com.railtime.app.widget
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.railtime.app.core.designsystem.notification.NotificationController
 import com.railtime.app.domain.model.RailOperator
 import com.railtime.app.domain.model.Station
 import com.railtime.app.domain.model.WidgetConfig
 import com.railtime.app.domain.model.WidgetThemeStyle
+import com.railtime.app.domain.model.log.RailLogger
+import com.railtime.app.domain.model.log.SystemLogSource
 import com.railtime.app.domain.provider.TimetableProviderRegistry
 import com.railtime.app.domain.repository.WidgetConfigRepository
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -31,7 +34,9 @@ class WidgetConfigViewModel(
     private val appWidgetId: Int,
     private val registry: TimetableProviderRegistry,
     private val widgetConfigRepository: WidgetConfigRepository,
-    private val widgetOrchestrator: WidgetOrchestrator
+    private val widgetOrchestrator: WidgetOrchestrator,
+    private val notificationController: NotificationController,
+    private val railLogger: RailLogger
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(buildDefaultState())
@@ -113,8 +118,18 @@ class WidgetConfigViewModel(
                 themeStyle = current.themeStyle,
                 showNonReservedCar = current.showNonReservedCar
             )
-            widgetOrchestrator.saveAndApplyConfig(config)
-            _uiState.update { it.copy(isSaving = false, isSaved = true) }
+            runCatching {
+                widgetOrchestrator.saveAndApplyConfig(config)
+            }.onSuccess {
+                railLogger.success(
+                    SystemLogSource.WIDGET,
+                    "已更新小工具（${current.origin.nameZh} → ${current.destination.nameZh}）"
+                )
+                _uiState.update { it.copy(isSaving = false, isSaved = true) }
+            }.onFailure {
+                notificationController.showError("小工具設定儲存失敗")
+                _uiState.update { it.copy(isSaving = false) }
+            }
         }
     }
 }

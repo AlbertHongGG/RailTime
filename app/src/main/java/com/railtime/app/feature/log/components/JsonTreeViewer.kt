@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -45,12 +46,13 @@ import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.longOrNull
 
 private const val ARRAY_PAGE_SIZE = 20
+private const val LONG_STRING_THRESHOLD = 50
 
 /**
- * 純 kotlinx.serialization [JsonElement] 驅動的互動式樹狀檢視器（對齊 LensWise JsonTreeViewer）：
- * - 零 org.json 依賴、零二次字串重解析。
- * - 大陣列（如高鐵 87 班車）自動分批展開（每次 +20 筆），滑動流暢不卡頓。
- * - 內建 [SelectionContainer] 支援長按複製數值。
+ * 純 kotlinx.serialization [JsonElement] 驅動的互動式樹狀檢視器（對齊 Mekuru / LensWise 規範）：
+ * - 自動過濾 `null`、空字串、空物件與空陣列，減少無效噪音。
+ * - 長字串（> 50 字元或含換行，如 URL）以獨立圓角 Code Box 呈現，易讀且支援反白複製。
+ * - 大陣列（如高鐵 80+ 班車）自動分批展開（每次 +20 筆），滑動流暢不卡頓。
  */
 @Composable
 fun JsonTreeViewer(
@@ -59,14 +61,23 @@ fun JsonTreeViewer(
     modifier: Modifier = Modifier
 ) {
     val isDark = LocalIsDarkTheme.current
-    Column(modifier = modifier.fillMaxWidth()) {
-        JsonNodeRenderer(
-            keyName = rootName,
-            element = element,
-            isDark = isDark,
-            isRoot = true
-        )
+    SelectionContainer {
+        Column(modifier = modifier.fillMaxWidth()) {
+            JsonNodeRenderer(
+                keyName = rootName,
+                element = element,
+                isDark = isDark,
+                isRoot = true
+            )
+        }
     }
+}
+
+private fun isValidDisplayNode(element: JsonElement): Boolean = when (element) {
+    is JsonNull -> false
+    is JsonPrimitive -> !element.isString || element.content.trim().isNotEmpty()
+    is JsonObject -> element.isNotEmpty()
+    is JsonArray -> element.isNotEmpty()
 }
 
 @Composable
@@ -80,22 +91,29 @@ private fun JsonNodeRenderer(
 
     when (element) {
         is JsonObject -> {
-            val entries = element.entries.toList()
+            val validEntries = remember(element) {
+                element.entries.filter { isValidDisplayNode(it.value) }
+            }
             ContainerCard(
                 keyName = keyName,
-                countBadge = "{${entries.size}}",
+                countBadge = "{${element.size}}",
                 expanded = expanded,
                 onToggle = { expanded = !expanded },
                 isDark = isDark
             ) {
-                entries.forEach { (k, v) ->
+                validEntries.forEach { (k, v) ->
                     JsonNodeRenderer(keyName = k, element = v, isDark = isDark)
                 }
             }
         }
 
         is JsonArray -> {
-            var visibleLimit by remember(element.size) { mutableIntStateOf(ARRAY_PAGE_SIZE) }
+            val validItems = remember(element) {
+                element.mapIndexedNotNull { idx, item ->
+                    if (isValidDisplayNode(item)) idx to item else null
+                }
+            }
+            var visibleLimit by remember(validItems.size) { mutableIntStateOf(ARRAY_PAGE_SIZE) }
             ContainerCard(
                 keyName = keyName,
                 countBadge = "[${element.size}]",
@@ -103,12 +121,11 @@ private fun JsonNodeRenderer(
                 onToggle = { expanded = !expanded },
                 isDark = isDark
             ) {
-                val slice = element.take(visibleLimit)
-                slice.forEachIndexed { idx, child ->
+                validItems.take(visibleLimit).forEach { (idx, child) ->
                     JsonNodeRenderer(keyName = "[$idx]", element = child, isDark = isDark)
                 }
-                if (element.size > visibleLimit) {
-                    val remaining = element.size - visibleLimit
+                if (validItems.size > visibleLimit) {
+                    val remaining = validItems.size - visibleLimit
                     Text(
                         text = "載入更多（剩餘 $remaining 筆）",
                         fontFamily = FontFamily.Monospace,
@@ -145,10 +162,10 @@ private fun ContainerCard(
             .fillMaxWidth()
             .padding(bottom = 8.dp)
             .clip(RoundedCornerShape(10.dp))
-            .background(if (isDark) Color.White.copy(alpha = 0.05f) else Color.Black.copy(alpha = 0.025f))
+            .background(if (isDark) Color.White.copy(alpha = 0.04f) else Color.Black.copy(alpha = 0.02f))
             .border(
                 width = 1.dp,
-                color = AppColors.border(isDark),
+                color = if (isDark) Color.White.copy(alpha = 0.08f) else Color.Black.copy(alpha = 0.06f),
                 shape = RoundedCornerShape(10.dp)
             )
     ) {
@@ -158,20 +175,20 @@ private fun ContainerCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clickable(onClick = onToggle)
-                    .padding(horizontal = 12.dp, vertical = 9.dp)
+                    .padding(horizontal = 12.dp, vertical = 10.dp)
             ) {
                 Icon(
                     imageVector = if (expanded) Icons.Default.KeyboardArrowDown
                     else Icons.AutoMirrored.Filled.KeyboardArrowRight,
                     contentDescription = if (expanded) "折疊" else "展開",
-                    tint = AppColors.textSecondary(isDark),
-                    modifier = Modifier.size(16.dp)
+                    tint = if (isDark) Color.White.copy(alpha = 0.70f) else Color.Black.copy(alpha = 0.75f),
+                    modifier = Modifier.size(18.dp)
                 )
-                Spacer(modifier = Modifier.width(6.dp))
+                Spacer(modifier = Modifier.width(8.dp))
                 Text(
                     text = keyName,
                     fontFamily = FontFamily.Monospace,
-                    fontWeight = FontWeight.SemiBold,
+                    fontWeight = FontWeight.Bold,
                     fontSize = 13.sp,
                     color = if (isDark) Color(0xFF93C5FD) else Color(0xFF1D4ED8)
                 )
@@ -180,7 +197,7 @@ private fun ContainerCard(
                     text = countBadge,
                     fontFamily = FontFamily.Monospace,
                     fontSize = 12.sp,
-                    color = AppColors.textMuted(isDark)
+                    color = if (isDark) Color.White.copy(alpha = 0.54f) else Color.Black.copy(alpha = 0.54f)
                 )
             }
 
@@ -203,29 +220,67 @@ private fun PrimitiveRow(
     primitive: JsonPrimitive,
     isDark: Boolean
 ) {
-    val keyColor = if (isDark) Color(0xFFFDBA74) else Color(0xFFC2410C)
+    val keyColor = if (isDark) Color(0xFFFDBA74) else Color(0xFFD97706)
+    val stringColor = if (isDark) Color(0xFFA7F3D0) else Color(0xFF3730A3)
     val valueColor = when {
         primitive is JsonNull -> AppColors.textMuted(isDark)
-        primitive.isString -> if (isDark) Color(0xFF86EFAC) else Color(0xFF15803D)
+        primitive.isString -> stringColor
         primitive.booleanOrNull != null -> if (isDark) Color(0xFFC4B5FD) else Color(0xFF6D28D9)
         primitive.longOrNull != null || primitive.doubleOrNull != null ->
-            if (isDark) Color(0xFF7DD3FC) else Color(0xFF0369A1)
+            if (isDark) Color(0xFF86EFAC) else Color(0xFF15803D)
         else -> AppColors.textPrimary(isDark)
     }
 
-    val displayValue = if (primitive.isString) "\"${primitive.content}\"" else primitive.content
+    val isLongString = primitive.isString &&
+        (primitive.content.contains('\n') || primitive.content.length > LONG_STRING_THRESHOLD)
 
-    SelectionContainer {
+    if (isLongString) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 8.dp, vertical = 6.dp)
+        ) {
+            Text(
+                text = "$keyName:",
+                fontFamily = FontFamily.Monospace,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = keyColor
+            )
+            Spacer(modifier = Modifier.height(6.dp))
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(if (isDark) Color(0xFF1E1E1E) else Color(0xFFF8FAFC))
+                    .border(
+                        width = 1.dp,
+                        color = if (isDark) Color.White.copy(alpha = 0.16f) else Color.Black.copy(alpha = 0.10f),
+                        shape = RoundedCornerShape(8.dp)
+                    )
+                    .padding(12.dp)
+            ) {
+                Text(
+                    text = primitive.content,
+                    fontFamily = FontFamily.Monospace,
+                    fontSize = 12.5.sp,
+                    lineHeight = 19.sp,
+                    color = stringColor
+                )
+            }
+        }
+    } else {
+        val displayValue = if (primitive.isString) "\"${primitive.content}\"" else primitive.content
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 8.dp, vertical = 3.dp)
+                .padding(horizontal = 8.dp, vertical = 5.dp)
         ) {
             Text(
                 text = "$keyName: ",
                 fontFamily = FontFamily.Monospace,
                 fontSize = 12.5.sp,
-                fontWeight = FontWeight.Medium,
+                fontWeight = FontWeight.SemiBold,
                 color = keyColor
             )
             Text(

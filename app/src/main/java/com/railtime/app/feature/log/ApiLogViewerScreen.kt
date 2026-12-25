@@ -18,6 +18,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.DataObject
+import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Public
@@ -37,23 +38,25 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.railtime.app.core.designsystem.component.PremiumConfigHeader
 import com.railtime.app.core.designsystem.component.PremiumEmptyState
 import com.railtime.app.core.designsystem.component.RailPillTabBar
+import com.railtime.app.core.designsystem.notification.LocalNotificationController
 import com.railtime.app.core.designsystem.theme.AppColors
 import com.railtime.app.core.designsystem.theme.AppTypography
 import com.railtime.app.core.designsystem.theme.LocalIsDarkTheme
 import com.railtime.app.core.logging.ApiLogManager
 import com.railtime.app.domain.model.log.ApiLogCategory
 import com.railtime.app.domain.model.log.ApiLogSummary
-import com.railtime.app.feature.log.components.ApiLogStatusBadge
 import com.railtime.app.feature.log.components.GenericLogViewerScaffold
 
 /**
- * API 網路日誌檢視頁（1:1 對齊 LensWise / EquityTracker 決定論固定膠囊分頁 + 分類清空 + 長按拖刪）。
+ * API 網路日誌檢視頁（1:1 對齊 LensWise AiLogViewerScreen / Mekuru ApiLogListPage）：
+ * - 無頂部大標題區塊，最上方直接呈現固定膠囊分頁列。
+ * - 列表卡片單行精簡標題 + 單行時間與耗時，僅於錯誤時顯示紅色 ERROR 標籤。
  */
 @Composable
 fun ApiLogViewerScreen(
@@ -62,6 +65,7 @@ fun ApiLogViewerScreen(
     modifier: Modifier = Modifier
 ) {
     val isDark = LocalIsDarkTheme.current
+    val notificationController = LocalNotificationController.current
     val allLogs by apiLogManager.logsFlow.collectAsState()
     val categories = remember { ApiLogCategory.entries }
     var selectedTabIndex by remember { mutableIntStateOf(0) }
@@ -80,30 +84,36 @@ fun ApiLogViewerScreen(
 
     GenericLogViewerScaffold(
         items = filteredLogs,
-        onDeleteSingle = { apiLogManager.delete(it.id) },
-        onClearAll = { apiLogManager.clearByCategory(currentCategory) },
+        onDeleteSingle = { entry ->
+            apiLogManager.delete(entry.id)
+            notificationController.showInfo("已刪除 API 日誌")
+        },
+        onClearAll = {
+            apiLogManager.clearByCategory(currentCategory)
+            val msg = if (currentCategory == ApiLogCategory.ALL) {
+                "已清空全部 API 日誌"
+            } else {
+                "已清空${currentCategory.tabName} API 日誌"
+            }
+            notificationController.showSuccess(msg)
+        },
         clearDrawerTitle = clearTitle,
         modifier = modifier,
         header = {
-            Column(modifier = Modifier.fillMaxWidth()) {
-                PremiumConfigHeader(
-                    title = "API 日誌",
-                    subtitle = "NETWORK LOG"
-                )
-                RailPillTabBar(
-                    items = categories,
-                    selectedIndex = selectedTabIndex,
-                    onItemSelected = { selectedTabIndex = it },
-                    itemTitle = { it.tabName },
-                    itemIcon = { category ->
-                        when (category) {
-                            ApiLogCategory.ALL -> Icons.Rounded.Apps
-                            ApiLogCategory.THSR -> Icons.Rounded.Train
-                            ApiLogCategory.OTHER -> Icons.Rounded.Public
-                        }
+            RailPillTabBar(
+                items = categories,
+                selectedIndex = selectedTabIndex,
+                onItemSelected = { selectedTabIndex = it },
+                itemTitle = { it.tabName },
+                itemIcon = { category ->
+                    when (category) {
+                        ApiLogCategory.ALL -> Icons.Rounded.Apps
+                        ApiLogCategory.THSR -> Icons.Rounded.Train
+                        ApiLogCategory.OTHER -> Icons.Rounded.Public
                     }
-                )
-            }
+                },
+                modifier = Modifier.padding(top = 6.dp)
+            )
         },
         emptyState = {
             PremiumEmptyState(
@@ -135,17 +145,28 @@ private fun ApiLogCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val icon = when (entry.category) {
-        ApiLogCategory.THSR -> Icons.Rounded.Train
+    val isError = !entry.isSuccess
+    val icon = when {
+        isError -> Icons.Outlined.ErrorOutline
+        entry.category == ApiLogCategory.THSR -> Icons.Rounded.Train
         else -> Icons.Rounded.Public
     }
-    val accent = if (entry.category == ApiLogCategory.THSR) AppColors.thsrAccent else AppColors.primary
-    val shape = RoundedCornerShape(16.dp)
+    val accent = when {
+        isError -> AppColors.danger
+        entry.category == ApiLogCategory.THSR -> AppColors.thsrAccent
+        else -> AppColors.primary
+    }
+    val shape = RoundedCornerShape(20.dp)
+    val borderColor = if (isError) {
+        AppColors.danger.copy(alpha = 0.35f)
+    } else {
+        AppColors.border(isDark)
+    }
 
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .padding(bottom = 10.dp)
+            .padding(bottom = 12.dp)
             .shadow(
                 elevation = if (isDark) 4.dp else 6.dp,
                 shape = shape,
@@ -154,7 +175,7 @@ private fun ApiLogCard(
             )
             .clip(shape)
             .background(AppColors.surface(isDark))
-            .border(width = 1.dp, color = AppColors.border(isDark), shape = shape)
+            .border(width = 1.dp, color = borderColor, shape = shape)
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = ripple(bounded = true),
@@ -168,7 +189,7 @@ private fun ApiLogCard(
         ) {
             Box(
                 modifier = Modifier
-                    .size(42.dp)
+                    .size(44.dp)
                     .clip(CircleShape)
                     .background(accent.copy(alpha = 0.12f)),
                 contentAlignment = Alignment.Center
@@ -177,7 +198,7 @@ private fun ApiLogCard(
                     imageVector = icon,
                     contentDescription = null,
                     tint = accent,
-                    modifier = Modifier.size(21.dp)
+                    modifier = Modifier.size(22.dp)
                 )
             }
 
@@ -192,42 +213,57 @@ private fun ApiLogCard(
                         text = entry.title,
                         style = AppTypography.cardTitle.copy(
                             fontSize = 15.sp,
+                            fontWeight = FontWeight.Bold,
                             color = AppColors.textPrimary(isDark)
                         ),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f, fill = false)
                     )
-                    ApiLogStatusBadge(status = entry.status, isSuccess = entry.isSuccess)
+                    if (isError) {
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(6.dp))
+                                .background(AppColors.danger.copy(alpha = 0.15f))
+                                .border(
+                                    width = 1.dp,
+                                    color = AppColors.danger.copy(alpha = 0.30f),
+                                    shape = RoundedCornerShape(6.dp)
+                                )
+                                .padding(horizontal = 6.dp, vertical = 2.dp)
+                        ) {
+                            Text(
+                                text = "ERROR",
+                                style = AppTypography.badge.copy(
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    letterSpacing = 0.8.sp,
+                                    color = AppColors.danger
+                                )
+                            )
+                        }
+                    }
                 }
 
                 Spacer(modifier = Modifier.height(4.dp))
 
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text(
-                        text = "${entry.method} · ${entry.durationMs} ms",
-                        style = AppTypography.caption.copy(
-                            fontSize = 11.5.sp,
-                            fontFeatureSettings = "tnum",
-                            color = AppColors.textSecondary(isDark)
-                        )
-                    )
-                    Text(
-                        text = entry.displayTime,
-                        style = AppTypography.caption.copy(
-                            fontSize = 11.5.sp,
-                            fontFeatureSettings = "tnum",
-                            color = AppColors.textMuted(isDark)
-                        )
-                    )
-                }
+                Text(
+                    text = "${entry.displayTime} · ${entry.durationMs} ms",
+                    style = AppTypography.caption.copy(
+                        fontSize = 12.sp,
+                        fontFeatureSettings = "tnum",
+                        color = if (isDark) Color.White.copy(alpha = 0.54f) else Color.Black.copy(alpha = 0.45f)
+                    ),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
 
             Icon(
                 imageVector = Icons.Rounded.ChevronRight,
                 contentDescription = null,
-                tint = AppColors.textMuted(isDark),
-                modifier = Modifier.size(20.dp)
+                tint = if (isDark) Color.White.copy(alpha = 0.30f) else Color.Black.copy(alpha = 0.26f),
+                modifier = Modifier.size(22.dp)
             )
         }
     }

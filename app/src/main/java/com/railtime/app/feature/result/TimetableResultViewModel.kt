@@ -2,7 +2,7 @@ package com.railtime.app.feature.result
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.railtime.app.core.designsystem.component.ToastController
+import com.railtime.app.core.designsystem.notification.NotificationController
 import com.railtime.app.core.designsystem.navigation.AppRoute
 import com.railtime.app.core.time.ClockProvider
 import com.railtime.app.domain.model.FareCabin
@@ -12,8 +12,6 @@ import com.railtime.app.domain.model.Station
 import com.railtime.app.domain.model.StationId
 import com.railtime.app.domain.model.TrainExtras
 import com.railtime.app.domain.model.TrainService
-import com.railtime.app.domain.model.log.RailLogger
-import com.railtime.app.domain.model.log.SystemLogSource
 import com.railtime.app.domain.model.toRailError
 import com.railtime.app.domain.provider.TimetableProviderRegistry
 import com.railtime.app.domain.repository.FavoriteRouteRepository
@@ -90,8 +88,7 @@ class TimetableResultViewModel(
     private val favoriteRouteRepository: FavoriteRouteRepository,
     private val userPreferencesRepository: UserPreferencesRepository,
     private val clockProvider: ClockProvider,
-    private val toastController: ToastController,
-    private val railLogger: RailLogger
+    private val notificationController: NotificationController
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(buildInitialState())
@@ -156,18 +153,26 @@ class TimetableResultViewModel(
     }
 
     fun applyFilter(newFilter: TimetableFilterState) {
+        val current = _uiState.value
+        if (newFilter == current.filter) return
         _uiState.update { it.copy(filter = newFilter) }
+        if (newFilter.hasCustomFilter(current.defaultHideDeparted)) {
+            notificationController.showInfo("已套用篩選條件")
+        } else {
+            notificationController.showInfo("已重設篩選條件")
+        }
     }
 
     fun toggleFavorite() {
         val state = _uiState.value
+        val routeLabel = "${state.origin.nameZh} → ${state.destination.nameZh}"
         viewModelScope.launch {
             if (state.isFavorite) {
                 favoriteRouteRepository.removeFavorite(state.operator, state.origin.id, state.destination.id)
-                toastController.showInfo("已移除常用路線")
+                notificationController.showInfo("已移除常用路線（$routeLabel）")
             } else {
                 favoriteRouteRepository.addFavorite(state.operator, state.origin.id, state.destination.id)
-                toastController.showSuccess("已加入常用路線")
+                notificationController.showSuccess("已加入常用路線（$routeLabel）")
             }
         }
     }
@@ -212,13 +217,13 @@ class TimetableResultViewModel(
                             selectedTrainForStops = highlighted
                         )
                     }
+                    if (data.services.isEmpty()) {
+                        notificationController.showInfo("當日無可搭乘班次")
+                    }
                 },
                 onFailure = { error ->
                     val message = error.toRailError().userMessage
-                    railLogger.error(
-                        SystemLogSource.TIMETABLE,
-                        "${state.origin.nameZh} → ${state.destination.nameZh} 查詢失敗：$message"
-                    )
+                    notificationController.showError(message)
                     _uiState.update {
                         it.copy(
                             isLoading = false,
