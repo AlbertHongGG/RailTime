@@ -3,9 +3,15 @@ package com.railtime.app
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -15,6 +21,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -34,6 +41,8 @@ import com.railtime.app.feature.search.SearchViewModel
 import com.railtime.app.feature.settings.ApiLogViewerScreen
 import com.railtime.app.feature.settings.SettingsScreen
 import com.railtime.app.feature.settings.SettingsViewModel
+import com.railtime.app.feature.splash.SplashScreen
+import com.railtime.app.feature.splash.SplashTimeline
 
 class MainActivity : ComponentActivity() {
 
@@ -49,28 +58,58 @@ class MainActivity : ComponentActivity() {
     private var pendingDeepLinkRoute by mutableStateOf<AppRoute.TimetableResult?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        enableEdgeToEdge()
+        // Switch away from transparent LaunchTheme before super.onCreate (LensWise pattern)
+        setTheme(R.style.Theme_RailTime)
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.light(
+                android.graphics.Color.TRANSPARENT,
+                android.graphics.Color.TRANSPARENT
+            ),
+            navigationBarStyle = SystemBarStyle.light(
+                android.graphics.Color.TRANSPARENT,
+                android.graphics.Color.TRANSPARENT
+            )
+        )
         super.onCreate(savedInstanceState)
 
-        parseDeepLink(intent)?.let { pendingDeepLinkRoute = it }
+        val initialDeepLink = parseDeepLink(intent)
+        if (initialDeepLink != null) {
+            pendingDeepLinkRoute = initialDeepLink
+        }
 
         setContent {
             val prefs by settingsViewModel.preferences.collectAsState()
+            var showSplash by rememberSaveable { mutableStateOf(initialDeepLink == null) }
 
-            RailTimeTheme(themePreference = prefs.themePreference) {
-                CompositionLocalProvider(LocalToastController provides appGraph.toastController) {
-                    GlobalToastOverlay(toastController = appGraph.toastController) {
-                        Surface(
-                            modifier = Modifier.fillMaxSize(),
-                            color = MaterialTheme.colorScheme.background
-                        ) {
-                            RailTimeNavigationHost(
-                                appGraph = appGraph,
-                                searchViewModel = searchViewModel,
-                                settingsViewModel = settingsViewModel,
-                                pendingDeepLink = pendingDeepLinkRoute,
-                                onDeepLinkConsumed = { pendingDeepLinkRoute = null }
-                            )
+            AnimatedContent(
+                targetState = showSplash,
+                transitionSpec = {
+                    fadeIn(animationSpec = tween(SplashTimeline.EXIT_FADE_DURATION_MS)) togetherWith
+                        fadeOut(animationSpec = tween(SplashTimeline.EXIT_FADE_DURATION_MS))
+                },
+                label = "splashTransition"
+            ) { isSplash ->
+                if (isSplash) {
+                    SplashScreen(
+                        onAnimationFinished = { showSplash = false }
+                    )
+                } else {
+                    RailTimeTheme(themePreference = prefs.themePreference) {
+                        CompositionLocalProvider(LocalToastController provides appGraph.toastController) {
+                            GlobalToastOverlay(toastController = appGraph.toastController) {
+                                Surface(
+                                    modifier = Modifier.fillMaxSize(),
+                                    color = MaterialTheme.colorScheme.background
+                                ) {
+                                    RailTimeNavigationHost(
+                                        appGraph = appGraph,
+                                        searchViewModel = searchViewModel,
+                                        settingsViewModel = settingsViewModel,
+                                        pendingDeepLink = pendingDeepLinkRoute,
+                                        onDeepLinkConsumed = { pendingDeepLinkRoute = null }
+                                    )
+                                }
+                            }
                         }
                     }
                 }
