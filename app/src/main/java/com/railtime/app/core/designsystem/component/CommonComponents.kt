@@ -12,6 +12,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -71,6 +72,7 @@ fun PremiumConfigHeader(
     subtitle: String,
     modifier: Modifier = Modifier,
     accentColor: Color = AppColors.thsrAccent,
+    subtitleTrailing: (@Composable () -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null
 ) {
     val isDark = LocalIsDarkTheme.current
@@ -121,18 +123,29 @@ fun PremiumConfigHeader(
                         )
                     )
                 )
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    text = subtitle.uppercase(),
-                    style = AppTypography.heroSubtitle.copy(
-                        color = AppColors.textSecondary(isDark),
-                        platformStyle = PlatformTextStyle(includeFontPadding = false),
-                        lineHeightStyle = LineHeightStyle(
-                            alignment = LineHeightStyle.Alignment.Center,
-                            trim = LineHeightStyle.Trim.Both
-                        )
+                Spacer(modifier = Modifier.height(6.dp))
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text(
+                        text = subtitle.uppercase(),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        style = AppTypography.heroSubtitle.copy(
+                            color = AppColors.textSecondary(isDark),
+                            platformStyle = PlatformTextStyle(includeFontPadding = false),
+                            lineHeightStyle = LineHeightStyle(
+                                alignment = LineHeightStyle.Alignment.Center,
+                                trim = LineHeightStyle.Trim.Both
+                            )
+                        ),
+                        modifier = Modifier.weight(1f, fill = false)
                     )
-                )
+                    if (subtitleTrailing != null) {
+                        subtitleTrailing()
+                    }
+                }
             }
 
             if (trailing != null) {

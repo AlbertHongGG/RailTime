@@ -94,13 +94,10 @@ fun TimetableResultScreen(
         }
     }
 
-    val subtitleText = remember(state.serviceDate, state.startTime, state.isLoading, state.errorMessage, state.displayItems.size) {
+    val subtitleText = remember(state.serviceDate, state.startTime) {
         buildString {
             append("${state.serviceDate.format(HEADER_DATE_FORMATTER)} ($weekdayText)")
             state.startTime?.let { append(" · ${it.format(HEADER_TIME_FORMATTER)} 起") }
-            if (!state.isLoading && state.errorMessage == null) {
-                append(" · ${state.displayItems.size} 班")
-            }
         }
     }
 

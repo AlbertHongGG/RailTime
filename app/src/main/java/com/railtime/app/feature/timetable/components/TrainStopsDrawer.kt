@@ -306,17 +306,19 @@ fun FareDetailSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 14.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+                .padding(horizontal = 24.dp, vertical = 6.dp)
         ) {
-            fares.forEach { fare ->
+            fares.forEachIndexed { index, fare ->
+                if (index > 0) {
+                    HorizontalDivider(
+                        thickness = 1.dp,
+                        color = AppColors.divider(isDark)
+                    )
+                }
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(AppColors.surfaceElevated(isDark))
-                        .border(BorderStroke(1.dp, AppColors.border(isDark)), RoundedCornerShape(16.dp))
-                        .padding(horizontal = 16.dp, vertical = 14.dp),
+                        .padding(vertical = 15.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
@@ -324,7 +326,7 @@ fun FareDetailSheet(
                         text = fare.cabin.displayName,
                         style = AppTypography.cardTitle.copy(color = AppColors.textPrimary(isDark))
                     )
-                    Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
                         Column(horizontalAlignment = Alignment.End) {
                             Text(
                                 text = "全票",

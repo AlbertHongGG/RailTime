@@ -3,7 +3,6 @@ package com.railtime.app.feature.result.components
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -26,7 +25,7 @@ import com.railtime.app.domain.model.FareOption
 
 /**
  * 查詢結果頁固定頂部看板（無底部分隔線、不隨下方班次列表捲動）：
- * 呈現起訖站、日期與班次摘要、收藏／篩選按鈕與單一預設票種 Tag。
+ * 單一預設票價 Tag 直接跟在副標後方，節省垂直空間。
  */
 @Composable
 fun TimetableResultHeader(
@@ -42,50 +41,49 @@ fun TimetableResultHeader(
 ) {
     val isDark = LocalIsDarkTheme.current
 
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .background(AppColors.background(isDark))
-    ) {
-        PremiumConfigHeader(
-            title = routeTitle,
-            subtitle = subtitle,
-            trailing = {
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+    PremiumConfigHeader(
+        title = routeTitle,
+        subtitle = subtitle,
+        subtitleTrailing = if (displayFare != null) {
+            {
+                FareTagPill(
+                    fare = displayFare,
+                    onClick = onOpenFareDetail
+                )
+            }
+        } else {
+            null
+        },
+        trailing = {
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                GlassIconButton(
+                    icon = if (isFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
+                    contentDescription = "收藏路線",
+                    tint = if (isFavorite) AppColors.danger else null,
+                    onClick = onToggleFavorite
+                )
+                Box {
                     GlassIconButton(
-                        icon = if (isFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
-                        contentDescription = "收藏路線",
-                        tint = if (isFavorite) AppColors.danger else null,
-                        onClick = onToggleFavorite
+                        icon = Icons.Rounded.Tune,
+                        contentDescription = "篩選",
+                        tint = if (hasActiveFilter) AppColors.thsrAccent else null,
+                        onClick = onOpenFilter
                     )
-                    Box {
-                        GlassIconButton(
-                            icon = Icons.Rounded.Tune,
-                            contentDescription = "篩選",
-                            tint = if (hasActiveFilter) AppColors.thsrAccent else null,
-                            onClick = onOpenFilter
+                    if (hasActiveFilter) {
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.TopEnd)
+                                .padding(top = 2.dp, end = 2.dp)
+                                .size(8.dp)
+                                .clip(CircleShape)
+                                .background(AppColors.thsrAccent)
                         )
-                        if (hasActiveFilter) {
-                            Box(
-                                modifier = Modifier
-                                    .align(Alignment.TopEnd)
-                                    .padding(top = 2.dp, end = 2.dp)
-                                    .size(8.dp)
-                                    .clip(CircleShape)
-                                    .background(AppColors.thsrAccent)
-                            )
-                        }
                     }
                 }
             }
-        )
-
-        if (displayFare != null) {
-            FareTagPill(
-                fare = displayFare,
-                onClick = onOpenFareDetail,
-                modifier = Modifier.padding(start = 24.dp, bottom = 10.dp)
-            )
-        }
-    }
+        },
+        modifier = modifier
+            .fillMaxWidth()
+            .background(AppColors.background(isDark))
+    )
 }

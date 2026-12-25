@@ -26,10 +26,10 @@ import com.railtime.app.core.designsystem.theme.AppTypography
 import com.railtime.app.core.designsystem.theme.LocalIsDarkTheme
 import com.railtime.app.domain.model.FareOption
 
-private val FARE_TAG_SHAPE = RoundedCornerShape(10.dp)
+private val FARE_TAG_SHAPE = RoundedCornerShape(8.dp)
 
 /**
- * 結果頁固定看板用單一票價 Tag（依設定顯示預設票種），點擊展開三車廂完整明細抽屜。
+ * 結果頁標頭副標同行用精巧單一票價 Tag，點擊展開三車廂完整明細抽屜。
  */
 @Composable
 fun FareTagPill(
@@ -45,20 +45,21 @@ fun FareTagPill(
             .background(AppColors.surface(isDark))
             .border(BorderStroke(1.dp, AppColors.border(isDark)), FARE_TAG_SHAPE)
             .clickable(onClick = onClick)
-            .padding(horizontal = 11.dp, vertical = 6.dp),
+            .padding(horizontal = 8.dp, vertical = 3.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(
             imageVector = Icons.Rounded.ConfirmationNumber,
             contentDescription = null,
             tint = AppColors.thsrAccent,
-            modifier = Modifier.size(13.dp)
+            modifier = Modifier.size(12.dp)
         )
-        Spacer(modifier = Modifier.width(6.dp))
+        Spacer(modifier = Modifier.width(4.dp))
         Text(
             text = "${fare.cabin.shortName} \$${fare.fullPrice}",
             style = AppTypography.caption.copy(
-                fontSize = 12.sp,
+                fontSize = 11.5.sp,
+                lineHeight = 14.sp,
                 fontWeight = FontWeight.Medium,
                 fontFeatureSettings = "tnum",
                 color = AppColors.textPrimary(isDark)

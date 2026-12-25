@@ -27,7 +27,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.railtime.app.core.designsystem.sheet.RailFixedSheet
@@ -39,8 +38,9 @@ import com.railtime.app.core.designsystem.theme.LocalIsDarkTheme
 import com.railtime.app.domain.model.Station
 
 /**
- * 車站選擇下拉面板：以高鐵南北軸線視覺呈現全線 12 站，
- * 標示起站／迄站，點擊對端車站會自動智慧互換。
+ * 車站選擇下拉面板：
+ * 統一採用單一品牌點綴色 [accentColor] 繪製軸線與所有節點，
+ * 僅以圓點大小（13dp vs 6dp）區分當前選中站，點擊對端車站會自動智慧互換。
  */
 @Composable
 fun StationPickerSheet(
@@ -49,7 +49,8 @@ fun StationPickerSheet(
     selectedStation: Station?,
     oppositeStation: Station?,
     onSelect: (Station) -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    accentColor: Color = AppColors.thsrAccent
 ) {
     val isDark = LocalIsDarkTheme.current
     val haptic = LocalHapticFeedback.current
@@ -79,7 +80,7 @@ fun StationPickerSheet(
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(14.dp))
                         .background(
-                            if (isSelected) AppColors.thsrAccent.copy(alpha = 0.12f)
+                            if (isSelected) accentColor.copy(alpha = 0.12f)
                             else Color.Transparent
                         )
                         .clickable {
@@ -90,7 +91,7 @@ fun StationPickerSheet(
                         .padding(horizontal = 12.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    // Vertical rail line indicator
+                    // Unified accent vertical rail axis (size indicates active selection)
                     Column(
                         modifier = Modifier.width(24.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
@@ -101,20 +102,13 @@ fun StationPickerSheet(
                                 .height(20.dp)
                                 .background(
                                     if (isFirst) Color.Transparent
-                                    else AppColors.thsrAccent.copy(alpha = 0.35f)
+                                    else accentColor.copy(alpha = 0.30f)
                                 )
                         )
                         Box(
                             modifier = Modifier
-                                .size(if (isSelected) 12.dp else 8.dp)
-                                .clip(CircleShape)
-                                .background(
-                                    when {
-                                        isSelected -> AppColors.thsrAccent
-                                        isOpposite -> AppColors.info
-                                        else -> AppColors.textMuted(isDark).copy(alpha = 0.55f)
-                                    }
-                                )
+                                .size(if (isSelected) 13.dp else 6.dp)
+                                .background(accentColor, CircleShape)
                         )
                         Box(
                             modifier = Modifier
@@ -122,24 +116,22 @@ fun StationPickerSheet(
                                 .height(20.dp)
                                 .background(
                                     if (isLast) Color.Transparent
-                                    else AppColors.thsrAccent.copy(alpha = 0.35f)
+                                    else accentColor.copy(alpha = 0.30f)
                                 )
                         )
                     }
 
                     Spacer(modifier = Modifier.width(12.dp))
 
-                    // Station No pill
                     Box(
                         modifier = Modifier
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(AppColors.surfaceElevated(isDark))
+                            .background(AppColors.surfaceElevated(isDark), RoundedCornerShape(8.dp))
                             .padding(horizontal = 8.dp, vertical = 3.dp)
                     ) {
                         Text(
                             text = station.stationNo,
                             style = AppTypography.badge.copy(
-                                color = if (isSelected) AppColors.thsrAccent else AppColors.textSecondary(isDark)
+                                color = if (isSelected) accentColor else AppColors.textSecondary(isDark)
                             )
                         )
                     }
@@ -151,7 +143,7 @@ fun StationPickerSheet(
                             text = station.nameZh,
                             style = AppTypography.cardTitle.copy(
                                 fontSize = 16.sp,
-                                color = if (isSelected) AppColors.thsrAccent else AppColors.textPrimary(isDark)
+                                color = if (isSelected) accentColor else AppColors.textPrimary(isDark)
                             )
                         )
                         Text(
@@ -163,20 +155,19 @@ fun StationPickerSheet(
                     if (isOpposite) {
                         Box(
                             modifier = Modifier
-                                .clip(RoundedCornerShape(8.dp))
-                                .background(AppColors.info.copy(alpha = 0.14f))
+                                .background(accentColor.copy(alpha = 0.14f), RoundedCornerShape(8.dp))
                                 .padding(horizontal = 8.dp, vertical = 3.dp)
                         ) {
                             Text(
                                 text = "點擊互換",
-                                style = AppTypography.badge.copy(color = AppColors.info)
+                                style = AppTypography.badge.copy(color = accentColor)
                             )
                         }
                     } else if (isSelected) {
                         Icon(
                             imageVector = Icons.Rounded.Check,
                             contentDescription = "已選擇",
-                            tint = AppColors.thsrAccent,
+                            tint = accentColor,
                             modifier = Modifier.size(20.dp)
                         )
                     }
