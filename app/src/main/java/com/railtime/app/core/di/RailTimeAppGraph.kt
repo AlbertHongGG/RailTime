@@ -31,13 +31,13 @@ import com.railtime.app.domain.repository.UserPreferencesRepository
 import com.railtime.app.domain.repository.WidgetConfigRepository
 import com.railtime.app.domain.usecase.GetUpcomingWidgetTrainsUseCase
 import com.railtime.app.domain.usecase.QueryTimetableUseCase
-import com.railtime.app.domain.usecase.SwapWidgetDirectionUseCase
 import com.railtime.app.feature.result.TimetableResultViewModel
 import com.railtime.app.feature.search.SearchViewModel
 import com.railtime.app.feature.settings.SettingsViewModel
+import com.railtime.app.widget.WidgetAdvanceScheduler
 import com.railtime.app.widget.WidgetConfigViewModel
 import com.railtime.app.widget.WidgetOrchestrator
-import com.railtime.app.widget.WidgetScheduler
+import com.railtime.app.widget.WidgetScheduleStore
 import kotlinx.serialization.json.Json
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
@@ -174,12 +174,12 @@ class RailTimeAppGraph(
         )
     }
 
-    val swapWidgetDirectionUseCase: SwapWidgetDirectionUseCase by lazy {
-        SwapWidgetDirectionUseCase(widgetConfigRepository)
+    val widgetScheduleStore: WidgetScheduleStore by lazy {
+        WidgetScheduleStore(File(appContext.filesDir, "widget_schedules"))
     }
 
-    val widgetScheduler: WidgetScheduler by lazy {
-        WidgetScheduler(appContext)
+    val widgetAdvanceScheduler: WidgetAdvanceScheduler by lazy {
+        WidgetAdvanceScheduler(appContext)
     }
 
     val widgetOrchestrator: WidgetOrchestrator by lazy {
@@ -187,9 +187,10 @@ class RailTimeAppGraph(
             appContext = appContext,
             registry = timetableProviderRegistry,
             widgetConfigRepository = widgetConfigRepository,
-            getUpcomingWidgetTrainsUseCase = getUpcomingWidgetTrainsUseCase,
-            swapWidgetDirectionUseCase = swapWidgetDirectionUseCase,
-            widgetScheduler = widgetScheduler
+            timetableRepository = timetableRepository,
+            scheduleStore = widgetScheduleStore,
+            advanceScheduler = widgetAdvanceScheduler,
+            clockProvider = clockProvider
         )
     }
 

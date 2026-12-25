@@ -12,7 +12,6 @@ import com.railtime.app.domain.model.WidgetTimetableSnapshot
 import com.railtime.app.domain.model.toRailError
 import com.railtime.app.domain.provider.TimetableProviderRegistry
 import com.railtime.app.domain.repository.TimetableRepository
-import com.railtime.app.domain.repository.WidgetConfigRepository
 import java.time.LocalDate
 
 class QueryTimetableUseCase(
@@ -93,19 +92,5 @@ class GetUpcomingWidgetTrainsUseCase(
             destinationStation = destination,
             upcomingTrains = combined.sortedBy { it.departureDateTime }.take(config.displayCount)
         )
-    }
-}
-
-class SwapWidgetDirectionUseCase(
-    private val widgetConfigRepository: WidgetConfigRepository
-) {
-    suspend operator fun invoke(appWidgetId: Int): WidgetConfig? {
-        val current = widgetConfigRepository.getByWidgetId(appWidgetId) ?: return null
-        val swapped = current.copy(
-            originStationId = current.destinationStationId,
-            destinationStationId = current.originStationId
-        )
-        widgetConfigRepository.upsert(swapped)
-        return swapped
     }
 }

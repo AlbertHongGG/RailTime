@@ -92,8 +92,7 @@ dependencies {
     ksp(libs.androidx.room.compiler)
     implementation(libs.androidx.datastore.preferences)
 
-    // WorkManager & Glance
-    implementation(libs.androidx.work.runtime.ktx)
+    // Jetpack Glance (Widgets)
     implementation(libs.androidx.glance.appwidget)
     implementation(libs.androidx.glance.material3)
 

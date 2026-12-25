@@ -25,7 +25,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewmodel.compose.viewModel
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import com.railtime.app.core.designsystem.notification.GlobalNotificationOverlay
 import com.railtime.app.core.designsystem.notification.LocalNotificationController
 import com.railtime.app.core.designsystem.navigation.AppRoute
@@ -124,6 +127,13 @@ class MainActivity : ComponentActivity() {
                     }
                 }
             }
+        }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        lifecycleScope.launch(Dispatchers.IO) {
+            appGraph.widgetOrchestrator.advanceAllLocallyIfNeeded()
         }
     }
 

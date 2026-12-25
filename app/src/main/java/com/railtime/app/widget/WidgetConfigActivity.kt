@@ -10,23 +10,16 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -37,9 +30,7 @@ import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.DirectionsTransit
 import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.Palette
-import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -53,12 +44,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.railtime.app.core.designsystem.component.AppSwitch
 import com.railtime.app.core.designsystem.component.PremiumConfigHeader
-import com.railtime.app.core.designsystem.component.RailSegmentSelector
 import com.railtime.app.core.designsystem.component.SettingsDivider
 import com.railtime.app.core.designsystem.component.SettingsSection
 import com.railtime.app.core.designsystem.component.SettingsTile
@@ -71,12 +61,13 @@ import com.railtime.app.core.designsystem.theme.AppTypography
 import com.railtime.app.core.designsystem.theme.LocalIsDarkTheme
 import com.railtime.app.core.designsystem.theme.RailTimeTheme
 import com.railtime.app.core.di.requireAppGraph
-import com.railtime.app.domain.model.Station
 import com.railtime.app.domain.model.WidgetThemeStyle
+import com.railtime.app.feature.timetable.components.RouteEndpointSelector
 import com.railtime.app.feature.timetable.components.StationPickerSheet
 
 /**
- * Android 原生桌面小工具新增／長按重新設定頁（零冗長說明文字）。
+ * Android 原生桌面小工具新增／長按重新設定頁：
+ * 與搜尋主頁共用 [RouteEndpointSelector]，並與設定頁統一採用 [SettingsTile] + [RailOptionBottomSheet]。
  */
 class WidgetConfigActivity : ComponentActivity() {
 
@@ -128,7 +119,7 @@ class WidgetConfigActivity : ComponentActivity() {
     }
 }
 
-private enum class WidgetConfigSheet { NONE, ORIGIN, DESTINATION, THEME }
+private enum class WidgetConfigSheet { NONE, ORIGIN, DESTINATION, THEME, COUNT }
 
 @Composable
 private fun WidgetConfigScreen(
@@ -137,6 +128,7 @@ private fun WidgetConfigScreen(
 ) {
     val isDark = LocalIsDarkTheme.current
     var activeSheet by remember { mutableStateOf(WidgetConfigSheet.NONE) }
+    val cardShape = RoundedCornerShape(24.dp)
 
     Box(
         modifier = Modifier
@@ -159,47 +151,24 @@ private fun WidgetConfigScreen(
             Surface(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp),
-                shape = RoundedCornerShape(20.dp),
+                    .padding(horizontal = 16.dp)
+                    .shadow(
+                        elevation = if (isDark) 6.dp else 10.dp,
+                        shape = cardShape,
+                        spotColor = if (isDark) Color.Black.copy(alpha = 0.40f) else Color.Black.copy(alpha = 0.08f)
+                    ),
+                shape = cardShape,
                 color = AppColors.surface(isDark),
                 border = BorderStroke(1.dp, AppColors.border(isDark))
             ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(16.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    WidgetStationBox(
-                        label = "出發站",
-                        station = state.origin,
-                        onClick = { activeSheet = WidgetConfigSheet.ORIGIN },
-                        modifier = Modifier.weight(1f)
-                    )
-
-                    Box(
-                        modifier = Modifier
-                            .padding(horizontal = 10.dp)
-                            .size(40.dp)
-                            .clip(CircleShape)
-                            .background(AppColors.thsrAccent.copy(alpha = 0.16f))
-                            .clickable { viewModel.swapStations() },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.SwapHoriz,
-                            contentDescription = "互換",
-                            tint = AppColors.thsrAccent
-                        )
-                    }
-
-                    WidgetStationBox(
-                        label = "抵達站",
-                        station = state.destination,
-                        onClick = { activeSheet = WidgetConfigSheet.DESTINATION },
-                        modifier = Modifier.weight(1f)
-                    )
-                }
+                RouteEndpointSelector(
+                    originStation = state.origin,
+                    destinationStation = state.destination,
+                    onOriginClick = { activeSheet = WidgetConfigSheet.ORIGIN },
+                    onDestinationClick = { activeSheet = WidgetConfigSheet.DESTINATION },
+                    onSwapStations = viewModel::swapStations,
+                    modifier = Modifier.padding(horizontal = 18.dp, vertical = 20.dp)
+                )
             }
 
             SettingsSection(title = "顯示") {
@@ -211,29 +180,13 @@ private fun WidgetConfigScreen(
                     onTap = { activeSheet = WidgetConfigSheet.THEME }
                 )
                 SettingsDivider()
-                Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.ViewList,
-                            contentDescription = null,
-                            tint = AppColors.primary,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Spacer(modifier = Modifier.width(10.dp))
-                        Text(
-                            text = "顯示班次",
-                            style = AppTypography.tileTitle.copy(color = AppColors.textPrimary(isDark))
-                        )
-                    }
-                    Spacer(modifier = Modifier.height(10.dp))
-                    val countOptions = listOf(2, 3, 4, 5)
-                    RailSegmentSelector(
-                        items = countOptions,
-                        selectedIndex = countOptions.indexOf(state.displayCount).coerceAtLeast(0),
-                        onItemSelected = { viewModel.setDisplayCount(countOptions[it]) },
-                        itemTitle = { "$it 班" }
-                    )
-                }
+                SettingsTile(
+                    icon = Icons.AutoMirrored.Rounded.ViewList,
+                    iconColor = AppColors.primary,
+                    title = "顯示班次",
+                    subtitle = "${state.displayCount} 班",
+                    onTap = { activeSheet = WidgetConfigSheet.COUNT }
+                )
                 SettingsDivider()
                 SettingsTile(
                     icon = Icons.Rounded.DirectionsTransit,
@@ -322,34 +275,26 @@ private fun WidgetConfigScreen(
                 )
             }
 
+            WidgetConfigSheet.COUNT -> {
+                val countOptions = remember {
+                    listOf(2, 3, 4, 5).map { count ->
+                        RailOptionItem(
+                            value = count,
+                            title = "$count 班",
+                            icon = Icons.AutoMirrored.Rounded.ViewList
+                        )
+                    }
+                }
+                RailOptionBottomSheet(
+                    title = "選擇顯示班次",
+                    items = countOptions,
+                    selectedValue = state.displayCount,
+                    onItemSelected = viewModel::setDisplayCount,
+                    onDismissRequest = { activeSheet = WidgetConfigSheet.NONE }
+                )
+            }
+
             WidgetConfigSheet.NONE -> Unit
         }
-    }
-}
-
-@Composable
-private fun WidgetStationBox(
-    label: String,
-    station: Station,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val isDark = LocalIsDarkTheme.current
-    Column(
-        modifier = modifier
-            .clip(RoundedCornerShape(14.dp))
-            .background(AppColors.surfaceElevated(isDark))
-            .clickable { onClick() }
-            .padding(horizontal = 14.dp, vertical = 12.dp)
-    ) {
-        Text(
-            text = label,
-            style = AppTypography.caption.copy(color = AppColors.textMuted(isDark))
-        )
-        Spacer(modifier = Modifier.height(2.dp))
-        Text(
-            text = station.nameZh,
-            style = AppTypography.stationLarge.copy(color = AppColors.textPrimary(isDark))
-        )
     }
 }

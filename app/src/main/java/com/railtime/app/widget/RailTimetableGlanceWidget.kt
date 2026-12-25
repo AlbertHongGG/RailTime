@@ -7,7 +7,6 @@ import android.content.res.Configuration
 import android.net.Uri
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.glance.GlanceId
@@ -23,6 +22,8 @@ import androidx.glance.appwidget.action.ActionCallback
 import androidx.glance.appwidget.action.actionRunCallback
 import androidx.glance.appwidget.action.actionStartActivity
 import androidx.glance.appwidget.cornerRadius
+import androidx.glance.appwidget.lazy.LazyColumn
+import androidx.glance.appwidget.lazy.itemsIndexed
 import androidx.glance.appwidget.provideContent
 import androidx.glance.background
 import androidx.glance.layout.Alignment
@@ -42,44 +43,36 @@ import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
 import com.railtime.app.MainActivity
 import com.railtime.app.core.di.requireAppGraph
-import com.railtime.app.domain.model.TrainExtras
-import com.railtime.app.domain.model.TrainService
 import com.railtime.app.domain.model.WidgetConfig
 import com.railtime.app.domain.model.WidgetThemeStyle
-import com.railtime.app.domain.model.WidgetTimetableSnapshot
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 
 /**
- * 極簡多實例桌面小工具：僅呈現運具、起迄站、一鍵反轉方向 (⇄) 與接下來班次清單，
- * 移除無意義的手動刷新鈕與更新時間戳。
+ * 多實例桌面小工具（本地無網路自動推進 + 忠實呈現使用者設定班次數量）：
+ * - 採用 [SizeMode.Exact] 與 Glance 原生 [LazyColumn]，徹底修復舊版 3 班寫死截斷 Bug，
+ *   設定 2～5 班即完整顯示 2～5 班，高度緊湊時支援桌面上下捲動。
+ * - 右上角為極簡手動刷新鈕 `↻`（點擊強制向官方 API 抓取最新班表）。
  */
 class RailTimetableGlanceWidget : GlanceAppWidget() {
 
-    companion object {
-        private val COMPACT_SIZE = DpSize(170.dp, 110.dp)
-        private val MEDIUM_SIZE = DpSize(250.dp, 110.dp)
-        private val LARGE_SIZE = DpSize(250.dp, 200.dp)
-    }
-
-    override val sizeMode: SizeMode = SizeMode.Responsive(
-        setOf(COMPACT_SIZE, MEDIUM_SIZE, LARGE_SIZE)
-    )
+    override val sizeMode: SizeMode = SizeMode.Exact
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val orchestrator = context.requireAppGraph().widgetOrchestrator
         val appWidgetId = GlanceAppWidgetManager(context).getAppWidgetId(id)
-        val snapshot = orchestrator.loadSnapshotForRender(appWidgetId)
+        val state = orchestrator.loadRenderState(appWidgetId)
         val isSystemDark = (context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
             Configuration.UI_MODE_NIGHT_YES
 
         provideContent {
             WidgetCardContent(
                 context = context,
-                snapshot = snapshot,
+                state = state,
                 isSystemDark = isSystemDark
             )
         }
@@ -143,23 +136,15 @@ private fun resolvePalette(style: WidgetThemeStyle, isSystemDark: Boolean): Widg
 @Composable
 private fun WidgetCardContent(
     context: Context,
-    snapshot: WidgetTimetableSnapshot,
+    state: WidgetRenderState,
     isSystemDark: Boolean
 ) {
     val size = LocalSize.current
     val isCompactWidth = size.width < 230.dp
-    val maxRowsByHeight = when {
-        size.height < 140.dp -> 2
-        size.height < 210.dp -> 3
-        else -> 5
-    }
-    val visibleTrains = snapshot.upcomingTrains.take(
-        minOf(snapshot.config.displayCount, maxRowsByHeight)
-    )
-    val palette = resolvePalette(snapshot.config.themeStyle, isSystemDark)
+    val palette = resolvePalette(state.config.themeStyle, isSystemDark)
 
-    val titleText = snapshot.config.customTitle?.takeIf { it.isNotBlank() }
-        ?: "${snapshot.originStation.nameZh} → ${snapshot.destinationStation.nameZh}"
+    val titleText = state.config.customTitle?.takeIf { it.isNotBlank() }
+        ?: "${state.originStation.nameZh} → ${state.destinationStation.nameZh}"
 
     Column(
         modifier = GlanceModifier
@@ -168,7 +153,7 @@ private fun WidgetCardContent(
             .background(ColorProvider(palette.background))
             .padding(horizontal = 14.dp, vertical = 12.dp)
     ) {
-        // Header Row: Operator Pill + Route Title + One-tap Swap Direction (⇄)
+        // Header Row: Operator Pill + Route Title + Manual Refresh (↻)
         Row(
             modifier = GlanceModifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
@@ -180,7 +165,7 @@ private fun WidgetCardContent(
                     .padding(horizontal = 6.dp, vertical = 2.dp)
             ) {
                 Text(
-                    text = snapshot.config.operator.shortNameZh,
+                    text = state.config.operator.shortNameZh,
                     style = TextStyle(
                         color = ColorProvider(palette.accent),
                         fontSize = 11.sp,
@@ -199,9 +184,9 @@ private fun WidgetCardContent(
                         actionStartActivity(
                             buildDeepLinkIntent(
                                 context = context,
-                                operatorCode = snapshot.config.operator.code,
-                                originId = snapshot.originStation.id.raw,
-                                destinationId = snapshot.destinationStation.id.raw,
+                                operatorCode = state.config.operator.code,
+                                originId = state.originStation.id.raw,
+                                destinationId = state.destinationStation.id.raw,
                                 trainNumber = null
                             )
                         )
@@ -219,14 +204,14 @@ private fun WidgetCardContent(
                     .size(28.dp)
                     .cornerRadius(14.dp)
                     .background(ColorProvider(palette.rowBg))
-                    .clickable(actionRunCallback<SwapDirectionWidgetAction>()),
+                    .clickable(actionRunCallback<RefreshWidgetAction>()),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    text = "⇄",
+                    text = "↻",
                     style = TextStyle(
                         color = ColorProvider(palette.accent),
-                        fontSize = 13.sp,
+                        fontSize = 15.sp,
                         fontWeight = FontWeight.Bold
                     )
                 )
@@ -235,24 +220,25 @@ private fun WidgetCardContent(
 
         Spacer(modifier = GlanceModifier.height(8.dp))
 
-        if (snapshot.errorMessage != null && visibleTrains.isEmpty()) {
+        if (state.errorMessage != null && state.upcomingTrains.isEmpty()) {
             Box(
                 modifier = GlanceModifier
                     .fillMaxWidth()
                     .defaultWeight()
                     .cornerRadius(12.dp)
-                    .background(ColorProvider(palette.rowBg)),
+                    .background(ColorProvider(palette.rowBg))
+                    .clickable(actionRunCallback<RefreshWidgetAction>()),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    text = snapshot.errorMessage,
+                    text = "${state.errorMessage}（點擊重試）",
                     style = TextStyle(
                         color = ColorProvider(palette.textSecondary),
                         fontSize = 12.sp
                     )
                 )
             }
-        } else if (visibleTrains.isEmpty()) {
+        } else if (state.upcomingTrains.isEmpty()) {
             Box(
                 modifier = GlanceModifier
                     .fillMaxWidth()
@@ -270,21 +256,26 @@ private fun WidgetCardContent(
                 )
             }
         } else {
-            Column(
+            // Glance LazyColumn faithfully displays all 2..5 trains and allows vertical scrolling
+            LazyColumn(
                 modifier = GlanceModifier
                     .fillMaxWidth()
                     .defaultWeight()
             ) {
-                visibleTrains.forEachIndexed { idx, train ->
-                    WidgetTrainRow(
-                        context = context,
-                        train = train,
-                        config = snapshot.config,
-                        palette = palette,
-                        isCompactWidth = isCompactWidth
-                    )
-                    if (idx < visibleTrains.lastIndex) {
-                        Spacer(modifier = GlanceModifier.height(5.dp))
+                itemsIndexed(state.upcomingTrains) { idx, train ->
+                    Column(modifier = GlanceModifier.fillMaxWidth()) {
+                        WidgetTrainRow(
+                            context = context,
+                            train = train,
+                            config = state.config,
+                            originId = state.originStation.id.raw,
+                            destinationId = state.destinationStation.id.raw,
+                            palette = palette,
+                            isCompactWidth = isCompactWidth
+                        )
+                        if (idx < state.upcomingTrains.lastIndex) {
+                            Spacer(modifier = GlanceModifier.height(5.dp))
+                        }
                     }
                 }
             }
@@ -295,18 +286,19 @@ private fun WidgetCardContent(
 @Composable
 private fun WidgetTrainRow(
     context: Context,
-    train: TrainService,
+    train: WidgetTrainItem,
     config: WidgetConfig,
+    originId: String,
+    destinationId: String,
     palette: WidgetPalette,
     isCompactWidth: Boolean
 ) {
     val timeFormatter = DateTimeFormatter.ofPattern("HH:mm")
-    val dep = train.departureDateTime.format(timeFormatter)
-    val arr = train.arrivalDateTime.format(timeFormatter)
-    val h = train.duration.toHours()
-    val m = train.duration.toMinutes() % 60
+    val dep = runCatching { LocalDateTime.parse(train.departureIso).format(timeFormatter) }.getOrDefault("--:--")
+    val arr = runCatching { LocalDateTime.parse(train.arrivalIso).format(timeFormatter) }.getOrDefault("--:--")
+    val h = train.durationMinutes / 60
+    val m = train.durationMinutes % 60
     val durationText = if (h > 0) "${h}h${"%02d".format(m)}m" else "${m}m"
-    val nonReserved = (train.extras as? TrainExtras.Thsr)?.nonReservedCar.orEmpty()
 
     Row(
         modifier = GlanceModifier
@@ -317,9 +309,9 @@ private fun WidgetTrainRow(
                 actionStartActivity(
                     buildDeepLinkIntent(
                         context = context,
-                        operatorCode = train.operator.code,
-                        originId = train.originStation.id.raw,
-                        destinationId = train.destinationStation.id.raw,
+                        operatorCode = config.operator.code,
+                        originId = originId,
+                        destinationId = destinationId,
                         trainNumber = train.trainNumber
                     )
                 )
@@ -356,9 +348,9 @@ private fun WidgetTrainRow(
 
         Spacer(modifier = GlanceModifier.defaultWeight())
 
-        if (!isCompactWidth && config.showNonReservedCar && nonReserved.isNotBlank()) {
+        if (!isCompactWidth && config.showNonReservedCar && train.nonReservedCar.isNotBlank()) {
             Text(
-                text = "自由 $nonReserved",
+                text = "自由 ${train.nonReservedCar}",
                 style = TextStyle(
                     color = ColorProvider(palette.textSecondary),
                     fontSize = 10.5.sp
@@ -398,10 +390,10 @@ internal fun buildDeepLinkIntent(
     }
 }
 
-class SwapDirectionWidgetAction : ActionCallback {
+class RefreshWidgetAction : ActionCallback {
     override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
         val appWidgetId = GlanceAppWidgetManager(context).getAppWidgetId(glanceId)
-        context.requireAppGraph().widgetOrchestrator.swapDirectionAndRefresh(appWidgetId)
+        context.requireAppGraph().widgetOrchestrator.refreshSingleWidget(appWidgetId)
     }
 }
 
@@ -409,21 +401,11 @@ class RailTimetableWidgetReceiver : GlanceAppWidgetReceiver() {
 
     override val glanceAppWidget: GlanceAppWidget = RailTimetableGlanceWidget()
 
-    override fun onEnabled(context: Context) {
-        super.onEnabled(context)
-        context.requireAppGraph().widgetOrchestrator.onWidgetsEnabled()
-    }
-
     override fun onDeleted(context: Context, appWidgetIds: IntArray) {
         super.onDeleted(context, appWidgetIds)
         runAsyncSafely {
             context.requireAppGraph().widgetOrchestrator.onWidgetsDeleted(appWidgetIds)
         }
-    }
-
-    override fun onDisabled(context: Context) {
-        super.onDisabled(context)
-        context.requireAppGraph().widgetOrchestrator.onAllWidgetsDisabled()
     }
 
     private fun BroadcastReceiver.runAsyncSafely(block: suspend () -> Unit) {
