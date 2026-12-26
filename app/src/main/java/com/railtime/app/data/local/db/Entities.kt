@@ -21,23 +21,6 @@ data class FavoriteRouteEntity(
     val createdAtEpochMillis: Long
 )
 
-@Entity(
-    tableName = "search_history",
-    indices = [
-        Index(
-            value = ["operatorCode", "originStationId", "destinationStationId"],
-            unique = true
-        )
-    ]
-)
-data class SearchHistoryEntity(
-    @PrimaryKey(autoGenerate = true) val id: Long = 0L,
-    val operatorCode: String,
-    val originStationId: String,
-    val destinationStationId: String,
-    val lastSearchedAtEpochMillis: Long
-)
-
 @Entity(tableName = "widget_configs")
 data class WidgetConfigEntity(
     @PrimaryKey val appWidgetId: Int,

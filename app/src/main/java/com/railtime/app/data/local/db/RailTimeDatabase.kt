@@ -8,22 +8,26 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 @Database(
     entities = [
         FavoriteRouteEntity::class,
-        SearchHistoryEntity::class,
         WidgetConfigEntity::class,
         DailyTimetableCacheEntity::class,
         FareCacheEntity::class
     ],
-    version = 4,
+    version = 5,
     exportSchema = false
 )
 abstract class RailTimeDatabase : RoomDatabase() {
     abstract fun favoriteRouteDao(): FavoriteRouteDao
-    abstract fun searchHistoryDao(): SearchHistoryDao
     abstract fun widgetConfigDao(): WidgetConfigDao
     abstract fun timetableCacheDao(): TimetableCacheDao
     abstract fun fareCacheDao(): FareCacheDao
 
     companion object {
+        val MIGRATION_4_5 = object : Migration(4, 5) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("DROP TABLE IF EXISTS `search_history`")
+            }
+        }
+
         val MIGRATION_3_4 = object : Migration(3, 4) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 // 1. 重建 widget_configs 將 showNonReservedCar 更名為多運具語意 showSecondaryBadge（相容 API 26 SQLite）
@@ -56,26 +60,7 @@ abstract class RailTimeDatabase : RoomDatabase() {
                 db.execSQL("DROP TABLE `widget_configs`")
                 db.execSQL("ALTER TABLE `widget_configs_new` RENAME TO `widget_configs`")
 
-                // 2. 新增查詢歷史表
-                db.execSQL(
-                    """
-                    CREATE TABLE IF NOT EXISTS `search_history` (
-                        `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
-                        `operatorCode` TEXT NOT NULL,
-                        `originStationId` TEXT NOT NULL,
-                        `destinationStationId` TEXT NOT NULL,
-                        `lastSearchedAtEpochMillis` INTEGER NOT NULL
-                    )
-                    """.trimIndent()
-                )
-                db.execSQL(
-                    """
-                    CREATE UNIQUE INDEX IF NOT EXISTS `index_search_history_operatorCode_originStationId_destinationStationId`
-                    ON `search_history` (`operatorCode`, `originStationId`, `destinationStationId`)
-                    """.trimIndent()
-                )
-
-                // 3. 新增統一每日時刻表快取表
+                // 2. 新增統一每日時刻表快取表
                 db.execSQL(
                     """
                     CREATE TABLE IF NOT EXISTS `daily_timetable_cache` (
@@ -98,7 +83,7 @@ abstract class RailTimeDatabase : RoomDatabase() {
                     """.trimIndent()
                 )
 
-                // 4. 新增長期票價快取表
+                // 3. 新增長期票價快取表
                 db.execSQL(
                     """
                     CREATE TABLE IF NOT EXISTS `fare_cache` (

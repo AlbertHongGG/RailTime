@@ -28,24 +28,6 @@ interface FavoriteRouteDao {
 }
 
 @Dao
-interface SearchHistoryDao {
-    @Query(
-        "SELECT * FROM search_history WHERE operatorCode = :operatorCode " +
-            "ORDER BY lastSearchedAtEpochMillis DESC LIMIT :limit"
-    )
-    fun observeByOperator(operatorCode: String, limit: Int): Flow<List<SearchHistoryEntity>>
-
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun upsert(entity: SearchHistoryEntity)
-
-    @Query("DELETE FROM search_history WHERE id = :id")
-    suspend fun deleteById(id: Long)
-
-    @Query("DELETE FROM search_history WHERE operatorCode = :operatorCode")
-    suspend fun clearByOperator(operatorCode: String)
-}
-
-@Dao
 interface WidgetConfigDao {
     @Query("SELECT * FROM widget_configs ORDER BY appWidgetId ASC")
     fun observeAll(): Flow<List<WidgetConfigEntity>>

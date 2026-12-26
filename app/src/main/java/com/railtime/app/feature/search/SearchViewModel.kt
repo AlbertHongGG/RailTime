@@ -7,13 +7,11 @@ import com.railtime.app.core.designsystem.notification.NotificationController
 import com.railtime.app.core.time.ClockProvider
 import com.railtime.app.domain.model.FavoriteRoute
 import com.railtime.app.domain.model.RailOperator
-import com.railtime.app.domain.model.SearchHistoryEntry
 import com.railtime.app.domain.model.Station
 import com.railtime.app.domain.model.StationId
 import com.railtime.app.domain.provider.StationPickerStyle
 import com.railtime.app.domain.provider.TransitProviderRegistry
 import com.railtime.app.domain.repository.FavoriteRouteRepository
-import com.railtime.app.domain.repository.SearchHistoryRepository
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -37,15 +35,13 @@ data class SearchUiState(
     val selectedDate: LocalDate,
     val today: LocalDate,
     val selectedTime: LocalTime?,
-    val favorites: List<FavoriteRoute> = emptyList(),
-    val searchHistory: List<SearchHistoryEntry> = emptyList()
+    val favorites: List<FavoriteRoute> = emptyList()
 )
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class SearchViewModel(
     private val registry: TransitProviderRegistry,
     private val favoriteRouteRepository: FavoriteRouteRepository,
-    private val searchHistoryRepository: SearchHistoryRepository,
     private val clockProvider: ClockProvider,
     private val notificationController: NotificationController
 ) : ViewModel() {
@@ -54,21 +50,12 @@ class SearchViewModel(
     val uiState: StateFlow<SearchUiState> = _uiState.asStateFlow()
 
     init {
-        val selectedOpFlow = _uiState.map { it.selectedOperator }.distinctUntilChanged()
-
         viewModelScope.launch {
-            selectedOpFlow
+            _uiState.map { it.selectedOperator }
+                .distinctUntilChanged()
                 .flatMapLatest { op -> favoriteRouteRepository.observeByOperator(op) }
                 .collect { favs ->
                     _uiState.update { it.copy(favorites = favs) }
-                }
-        }
-
-        viewModelScope.launch {
-            selectedOpFlow
-                .flatMapLatest { op -> searchHistoryRepository.observeByOperator(op, limit = 6) }
-                .collect { history ->
-                    _uiState.update { it.copy(searchHistory = history) }
                 }
         }
     }
@@ -154,13 +141,6 @@ class SearchViewModel(
 
     fun buildSearchRoute(): AppRoute.TimetableResult {
         val state = _uiState.value
-        viewModelScope.launch {
-            searchHistoryRepository.recordSearch(
-                operator = state.selectedOperator,
-                originId = state.originStation.id,
-                destinationId = state.destinationStation.id
-            )
-        }
         return AppRoute.TimetableResult(
             operatorCode = state.selectedOperator.code,
             originStationId = state.originStation.id.raw,
@@ -171,30 +151,22 @@ class SearchViewModel(
     }
 
     fun applyFavorite(favorite: FavoriteRoute) {
-        applyRoute(favorite.operator, favorite.originStationId, favorite.destinationStationId)
-    }
-
-    fun applyHistory(entry: SearchHistoryEntry) {
-        applyRoute(entry.operator, entry.originStationId, entry.destinationStationId)
-    }
-
-    private fun applyRoute(operator: RailOperator, originId: StationId, destinationId: StationId) {
-        val origin = registry.findStation(originId) ?: return
-        val destination = registry.findStation(destinationId) ?: return
+        val origin = registry.findStation(favorite.originStationId) ?: return
+        val destination = registry.findStation(favorite.destinationStationId) ?: return
         if (origin.id == destination.id) return
 
-        val provider = registry.getProvider(operator)
+        val provider = registry.getProvider(favorite.operator)
         val descriptor = provider.descriptor
         _uiState.update { state ->
             if (
-                state.selectedOperator == operator &&
+                state.selectedOperator == favorite.operator &&
                 state.originStation.id == origin.id &&
                 state.destinationStation.id == destination.id
             ) {
                 return@update state
             }
             state.copy(
-                selectedOperator = operator,
+                selectedOperator = favorite.operator,
                 stationPickerStyle = descriptor.stationPickerStyle,
                 maxAdvanceDays = descriptor.maxAdvanceDays,
                 stations = provider.getStations(),
@@ -214,14 +186,6 @@ class SearchViewModel(
             val originName = resolveStationName(favorite.originStationId)
             val destName = resolveStationName(favorite.destinationStationId)
             notificationController.showInfo("已移除常用路線（$originName → $destName）")
-        }
-    }
-
-    fun clearSearchHistory() {
-        val op = _uiState.value.selectedOperator
-        viewModelScope.launch {
-            searchHistoryRepository.clearByOperator(op)
-            notificationController.showInfo("已清除${op.shortNameZh}最近查詢紀錄")
         }
     }
 

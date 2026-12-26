@@ -53,6 +53,7 @@ data class TimetableResultUiState(
     val defaultFilterCriteria: TransitFilterCriteria = TransitFilterCriteria(),
     val isFavorite: Boolean = false,
     val isLoading: Boolean = true,
+    val isRefreshing: Boolean = false,
     val errorMessage: String? = null,
     val needsCredentialsSetup: Boolean = false,
     val selectedTrainDetail: TrainDetail? = null,
@@ -215,11 +216,13 @@ class TimetableResultViewModel(
 
     private fun fetchTimetable(forceRefresh: Boolean) {
         val state = _uiState.value
+        val showInlineRefreshing = forceRefresh && state.displayItems.isNotEmpty()
         viewModelScope.launch {
             val snapshotNow = clockProvider.nowDateTime()
             _uiState.update {
                 it.copy(
-                    isLoading = true,
+                    isLoading = !showInlineRefreshing,
+                    isRefreshing = showInlineRefreshing,
                     errorMessage = null,
                     needsCredentialsSetup = false,
                     querySnapshotNow = snapshotNow
@@ -262,6 +265,7 @@ class TimetableResultViewModel(
                             orderedFares = orderedFares,
                             initialScrollIndex = snapshot.initialScrollIndex,
                             isLoading = false,
+                            isRefreshing = false,
                             errorMessage = null,
                             needsCredentialsSetup = false,
                             selectedTrainDetail = highlightedDetail,
@@ -287,6 +291,7 @@ class TimetableResultViewModel(
                     _uiState.update {
                         it.copy(
                             isLoading = false,
+                            isRefreshing = false,
                             errorMessage = message,
                             needsCredentialsSetup = railError is RailError.CredentialsMissing ||
                                 railError is RailError.AuthFailed

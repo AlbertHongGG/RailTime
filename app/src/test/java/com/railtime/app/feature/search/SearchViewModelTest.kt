@@ -8,7 +8,6 @@ import com.railtime.app.domain.model.DailyTimetable
 import com.railtime.app.domain.model.FareOption
 import com.railtime.app.domain.model.FavoriteRoute
 import com.railtime.app.domain.model.RailOperator
-import com.railtime.app.domain.model.SearchHistoryEntry
 import com.railtime.app.domain.model.Station
 import com.railtime.app.domain.model.StationId
 import com.railtime.app.domain.model.TrainDetail
@@ -19,7 +18,6 @@ import com.railtime.app.domain.provider.TransitFilterPolicy
 import com.railtime.app.domain.provider.TransitProvider
 import com.railtime.app.domain.provider.TransitProviderRegistry
 import com.railtime.app.domain.repository.FavoriteRouteRepository
-import com.railtime.app.domain.repository.SearchHistoryRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -87,15 +85,6 @@ class SearchViewModelTest {
         override suspend fun removeFavoriteById(id: Long) = Unit
     }
 
-    private class FakeHistoryRepo : SearchHistoryRepository {
-        private val flow = MutableStateFlow<List<SearchHistoryEntry>>(emptyList())
-        override fun observeByOperator(operator: RailOperator, limit: Int): Flow<List<SearchHistoryEntry>> =
-            flow.map { list -> list.filter { it.operator == operator }.take(limit) }
-        override suspend fun recordSearch(operator: RailOperator, originId: StationId, destinationId: StationId) = Unit
-        override suspend fun removeById(id: Long) = Unit
-        override suspend fun clearByOperator(operator: RailOperator) = Unit
-    }
-
     @Before
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
@@ -111,7 +100,6 @@ class SearchViewModelTest {
         val vm = SearchViewModel(
             registry = fakeRegistry,
             favoriteRouteRepository = FakeFavoriteRepo(),
-            searchHistoryRepository = FakeHistoryRepo(),
             clockProvider = fakeClock,
             notificationController = NotificationController(dispatcher = testDispatcher)
         )
@@ -148,7 +136,6 @@ class SearchViewModelTest {
         val vm = SearchViewModel(
             registry = fakeRegistry,
             favoriteRouteRepository = FakeFavoriteRepo(),
-            searchHistoryRepository = FakeHistoryRepo(),
             clockProvider = fakeClock,
             notificationController = NotificationController(dispatcher = testDispatcher)
         )

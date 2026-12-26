@@ -11,7 +11,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
-import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -27,7 +26,8 @@ import com.railtime.app.domain.model.FareOption
 
 /**
  * 查詢結果頁固定頂部看板（無底部分隔線、不隨下方班次列表捲動）：
- * 提供收藏、強制重整（繞過當日快取）與動態篩選入口，全面使用運具品牌色 [accentColor]。
+ * 右側僅保留收藏與篩選兩顆狀態操作鈕（重新整理獨立至底部中央懸浮按鈕），
+ * 確保起訖站標題單行完整呈現且副標日期不被截斷。
  */
 @Composable
 fun TimetableResultHeader(
@@ -38,7 +38,6 @@ fun TimetableResultHeader(
     hasActiveFilter: Boolean,
     hasFilterSpecs: Boolean,
     displayFare: FareOption?,
-    onRefresh: () -> Unit,
     onToggleFavorite: () -> Unit,
     onOpenFilter: () -> Unit,
     onOpenFareDetail: () -> Unit,
@@ -49,6 +48,7 @@ fun TimetableResultHeader(
     PremiumConfigHeader(
         title = routeTitle,
         subtitle = subtitle,
+        accentColor = accentColor,
         subtitleTrailing = if (displayFare != null) {
             {
                 FareTagPill(
@@ -61,12 +61,7 @@ fun TimetableResultHeader(
             null
         },
         trailing = {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                GlassIconButton(
-                    icon = Icons.Rounded.Refresh,
-                    contentDescription = "重新整理",
-                    onClick = onRefresh
-                )
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 GlassIconButton(
                     icon = if (isFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
                     contentDescription = "收藏路線",

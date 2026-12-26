@@ -28,7 +28,6 @@ import com.railtime.app.data.provider.thsr.ThsrApiService
 import com.railtime.app.data.provider.thsr.ThsrTimetableMapper
 import com.railtime.app.data.provider.thsr.ThsrWebTimetableProvider
 import com.railtime.app.data.repository.FavoriteRouteRepositoryImpl
-import com.railtime.app.data.repository.SearchHistoryRepositoryImpl
 import com.railtime.app.data.repository.TimetableRepositoryImpl
 import com.railtime.app.data.repository.WidgetConfigRepositoryImpl
 import com.railtime.app.domain.model.RailOperator
@@ -36,7 +35,6 @@ import com.railtime.app.domain.model.log.SystemLogLevel
 import com.railtime.app.domain.model.log.SystemLogSource
 import com.railtime.app.domain.provider.TransitProviderRegistry
 import com.railtime.app.domain.repository.FavoriteRouteRepository
-import com.railtime.app.domain.repository.SearchHistoryRepository
 import com.railtime.app.domain.repository.TdxCredentialsRepository
 import com.railtime.app.domain.repository.TimetableRepository
 import com.railtime.app.domain.repository.UserPreferencesRepository
@@ -120,15 +118,14 @@ class RailTimeAppGraph(
             appContext,
             RailTimeDatabase::class.java,
             "railtime.db"
-        ).addMigrations(RailTimeDatabase.MIGRATION_3_4).build()
+        ).addMigrations(
+            RailTimeDatabase.MIGRATION_3_4,
+            RailTimeDatabase.MIGRATION_4_5
+        ).build()
     }
 
     val favoriteRouteRepository: FavoriteRouteRepository by lazy {
         FavoriteRouteRepositoryImpl(database.favoriteRouteDao(), clockProvider)
-    }
-
-    val searchHistoryRepository: SearchHistoryRepository by lazy {
-        SearchHistoryRepositoryImpl(database.searchHistoryDao(), clockProvider)
     }
 
     val widgetConfigRepository: WidgetConfigRepository by lazy {
@@ -261,7 +258,6 @@ class RailTimeAppGraph(
                 SearchViewModel(
                     registry = transitProviderRegistry,
                     favoriteRouteRepository = favoriteRouteRepository,
-                    searchHistoryRepository = searchHistoryRepository,
                     clockProvider = clockProvider,
                     notificationController = notificationController
                 )

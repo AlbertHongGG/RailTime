@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -57,6 +58,7 @@ import com.railtime.app.core.designsystem.theme.LocalIsDarkTheme
 import com.railtime.app.core.designsystem.theme.TransitUiMeta
 import com.railtime.app.domain.provider.FilterOptionSpec
 import com.railtime.app.domain.provider.TransitFilterCriteria
+import com.railtime.app.feature.result.components.FloatingRefreshButton
 import com.railtime.app.feature.result.components.TimetableResultHeader
 import com.railtime.app.feature.timetable.components.FareDetailSheet
 import com.railtime.app.feature.timetable.components.TrainCard
@@ -122,7 +124,6 @@ fun TimetableResultScreen(
                 hasActiveFilter = state.hasActiveFilterIndicator,
                 hasFilterSpecs = state.filterSpecs.isNotEmpty(),
                 displayFare = state.displayFare,
-                onRefresh = viewModel::refresh,
                 onToggleFavorite = viewModel::toggleFavorite,
                 onOpenFilter = { activeSheet = ResultSheet.FILTER },
                 onOpenFareDetail = { activeSheet = ResultSheet.FARE }
@@ -232,7 +233,7 @@ fun TimetableResultScreen(
                                     start = 16.dp,
                                     end = 16.dp,
                                     top = 8.dp,
-                                    bottom = navBottom + 28.dp
+                                    bottom = navBottom + 88.dp
                                 ),
                                 verticalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
@@ -252,6 +253,18 @@ fun TimetableResultScreen(
                     }
                 }
             }
+        }
+
+        if (!state.isLoading && state.errorMessage == null) {
+            FloatingRefreshButton(
+                isRefreshing = state.isRefreshing,
+                accentColor = accentColor,
+                onClick = viewModel::refresh,
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .navigationBarsPadding()
+                    .padding(bottom = 18.dp)
+            )
         }
 
         when (activeSheet) {

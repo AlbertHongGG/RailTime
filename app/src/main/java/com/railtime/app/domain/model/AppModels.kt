@@ -8,14 +8,6 @@ data class FavoriteRoute(
     val createdAtEpochMillis: Long
 )
 
-data class SearchHistoryEntry(
-    val id: Long = 0L,
-    val operator: RailOperator,
-    val originStationId: StationId,
-    val destinationStationId: StationId,
-    val lastSearchedAtEpochMillis: Long
-)
-
 enum class WidgetThemeStyle(val displayName: String) {
     SYSTEM("跟隨系統"),
     DARK("深色質感"),

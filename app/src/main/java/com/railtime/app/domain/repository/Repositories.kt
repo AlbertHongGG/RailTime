@@ -5,7 +5,6 @@ import com.railtime.app.domain.model.DailyTimetable
 import com.railtime.app.domain.model.FareOption
 import com.railtime.app.domain.model.FavoriteRoute
 import com.railtime.app.domain.model.RailOperator
-import com.railtime.app.domain.model.SearchHistoryEntry
 import com.railtime.app.domain.model.StationId
 import com.railtime.app.domain.model.TdxCredentials
 import com.railtime.app.domain.model.TrainDetail
@@ -43,13 +42,6 @@ interface FavoriteRouteRepository {
     suspend fun addFavorite(operator: RailOperator, originId: StationId, destinationId: StationId)
     suspend fun removeFavorite(operator: RailOperator, originId: StationId, destinationId: StationId)
     suspend fun removeFavoriteById(id: Long)
-}
-
-interface SearchHistoryRepository {
-    fun observeByOperator(operator: RailOperator, limit: Int = 6): Flow<List<SearchHistoryEntry>>
-    suspend fun recordSearch(operator: RailOperator, originId: StationId, destinationId: StationId)
-    suspend fun removeById(id: Long)
-    suspend fun clearByOperator(operator: RailOperator)
 }
 
 interface WidgetConfigRepository {

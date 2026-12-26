@@ -37,7 +37,6 @@ import com.railtime.app.core.designsystem.theme.LocalIsDarkTheme
 import com.railtime.app.core.designsystem.theme.TransitUiMeta
 import com.railtime.app.feature.search.components.FavoriteRoutesSection
 import com.railtime.app.feature.search.components.RouteSearchCard
-import com.railtime.app.feature.search.components.SearchHistorySection
 import com.railtime.app.feature.timetable.components.StationPickerSheet
 import java.time.DayOfWeek
 import java.time.format.DateTimeFormatter
@@ -52,7 +51,7 @@ private enum class SearchSheet {
 
 /**
  * 極簡專注的時刻表查詢主頁：
- * - 組裝 [RouteSearchCard]、[SearchHistorySection]、[FavoriteRoutesSection]。
+ * - 組裝 [RouteSearchCard] 與 [FavoriteRoutesSection]。
  * - 底部搭載 [FloatingTransitNavBar]（對齊 EquityTracker 懸浮膠囊風格），於多運具註冊後自動浮現切換。
  */
 @Composable
@@ -134,14 +133,6 @@ fun SearchScreen(
                 onClearTime = viewModel::clearTime,
                 onSearchClick = { onNavigateToResult(viewModel.buildSearchRoute()) },
                 modifier = Modifier.padding(horizontal = 16.dp)
-            )
-
-            SearchHistorySection(
-                history = state.searchHistory,
-                accentColor = accentColor,
-                resolveStationName = viewModel::resolveStationName,
-                onHistoryClick = viewModel::applyHistory,
-                onClearAll = viewModel::clearSearchHistory
             )
 
             FavoriteRoutesSection(
