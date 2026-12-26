@@ -2,7 +2,7 @@ package com.railtime.app.data.network
 
 import com.railtime.app.core.logging.ApiLogManager
 import com.railtime.app.core.time.ClockProvider
-import com.railtime.app.data.provider.thsr.ThsrStationCatalog
+import com.railtime.app.domain.model.RailOperator
 import com.railtime.app.domain.model.log.ApiLogCategory
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
@@ -21,21 +21,26 @@ import java.time.format.DateTimeFormatter
 
 /**
  * 零阻塞網路日誌攔截器：
- * - 僅於攔截熱路徑擷取原始回應字串，立即將 [Response] 歸還 Retrofit；
- *   所有 190KB+ 回應 JSON 解析與磁碟寫入 100% 移交背景 [Dispatchers.IO] 執行。
- * - 維持最小必要 `User-Agent`（避免觸發 HiNetCDN WAF 逾時）。
- * - 產生精簡可讀標題（例如 `高鐵 · 台北 → 台南`）。
+ * - 僅於攔截熱路徑擷取原始回應字串，立即將 [Response] 歸還 Retrofit；解析與磁碟寫入交由背景 IO。
+ * - 內建敏感資訊強制脫敏（遮蔽 `Authorization`、`client_secret`、`access_token` 等欄位），杜絕憑證外洩。
+ * - 不直接相依特定運具站點表，透過 [stationNameResolver] 動態產生可讀標題。
  */
 class RailNetworkInterceptor(
     private val apiLogManager: ApiLogManager,
     private val clockProvider: ClockProvider,
-    private val json: Json
+    private val json: Json,
+    private val stationNameResolver: (RailOperator, String) -> String? = { _, _ -> null }
 ) : Interceptor {
 
     companion object {
         private const val MAX_RESPONSE_PEEK_BYTES = 512L * 1024L
+        private const val REDACTED = "***REDACTED***"
         private const val USER_AGENT =
             "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/134.0.0.0 Safari/537.36"
+
+        private val SENSITIVE_HEADERS = setOf("authorization", "cookie", "set-cookie", "x-api-key")
+        private val SENSITIVE_KEYS = setOf("client_secret", "password", "access_token", "refresh_token")
+        private val TRA_OD_REGEX = Regex("/OD/([^/]+)/to/([^/]+)/", RegexOption.IGNORE_CASE)
     }
 
     private val isoFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss.SSS")
@@ -66,7 +71,8 @@ class RailNetworkInterceptor(
                     "headers",
                     buildJsonObject {
                         request.headers.forEach { (name, value) ->
-                            put(name, value)
+                            val safeValue = if (name.lowercase() in SENSITIVE_HEADERS) REDACTED else value
+                            put(name, safeValue)
                         }
                     }
                 )
@@ -75,11 +81,14 @@ class RailNetworkInterceptor(
                 put(
                     "params",
                     buildJsonObject {
-                        formParams.forEach { (k, v) -> put(k, v) }
+                        formParams.forEach { (k, v) ->
+                            val safeValue = if (k.lowercase() in SENSITIVE_KEYS) REDACTED else v
+                            put(k, safeValue)
+                        }
                     }
                 )
             } else if (rawBody.isNotBlank()) {
-                put("body", parseSmallJsonOrString(rawBody))
+                put("body", parseAndRedactJsonOrString(rawBody))
             }
         }
 
@@ -89,8 +98,12 @@ class RailNetworkInterceptor(
             val bodyPreview = runCatching {
                 response.peekBody(MAX_RESPONSE_PEEK_BYTES).string()
             }.getOrDefault("")
+            val safeResponseBody = if (category == ApiLogCategory.TDX_AUTH || containsSensitiveJsonKey(bodyPreview)) {
+                redactResponseBody(bodyPreview)
+            } else {
+                bodyPreview
+            }
 
-            // 立即移交背景 IO 解析與落盤，零同步 JSON 解析阻塞 Retrofit
             apiLogManager.logRawInteraction(
                 category = category,
                 title = title,
@@ -101,7 +114,7 @@ class RailNetworkInterceptor(
                 durationMs = durationMs,
                 isSuccess = response.isSuccessful,
                 request = requestElement,
-                rawResponseBody = bodyPreview
+                rawResponseBody = safeResponseBody
             )
             response
         } catch (e: Exception) {
@@ -124,8 +137,10 @@ class RailNetworkInterceptor(
         }
     }
 
-    private fun classifyCategory(url: String): ApiLogCategory = when {
+    internal fun classifyCategory(url: String): ApiLogCategory = when {
         url.contains("thsrc.com.tw", ignoreCase = true) -> ApiLogCategory.THSR
+        url.contains("tdx.transportdata.tw/auth/", ignoreCase = true) -> ApiLogCategory.TDX_AUTH
+        url.contains("/Rail/TRA/", ignoreCase = true) -> ApiLogCategory.TRA
         else -> ApiLogCategory.OTHER
     }
 
@@ -133,18 +148,39 @@ class RailNetworkInterceptor(
         category: ApiLogCategory,
         url: String,
         formParams: Map<String, String>
-    ): String {
-        if (category == ApiLogCategory.THSR && url.contains("/TimeTable/Search", ignoreCase = true)) {
-            val startCode = formParams["StartStation"]
-            val endCode = formParams["EndStation"]
-            val startName = startCode?.let { ThsrStationCatalog.findByCode(it)?.nameZh ?: it }
-            val endName = endCode?.let { ThsrStationCatalog.findByCode(it)?.nameZh ?: it }
-            if (!startName.isNullOrBlank() && !endName.isNullOrBlank()) {
-                return "高鐵 · $startName → $endName"
+    ): String = when (category) {
+        ApiLogCategory.THSR -> {
+            if (url.contains("/TimeTable/Search", ignoreCase = true)) {
+                val startCode = formParams["StartStation"]
+                val endCode = formParams["EndStation"]
+                val startName = startCode?.let { stationNameResolver(RailOperator.THSR, it) ?: it }
+                val endName = endCode?.let { stationNameResolver(RailOperator.THSR, it) ?: it }
+                if (!startName.isNullOrBlank() && !endName.isNullOrBlank()) {
+                    "高鐵 · $startName → $endName"
+                } else {
+                    "高鐵 · 時刻表"
+                }
+            } else {
+                "高鐵 · API"
             }
-            return "高鐵 · 時刻表"
         }
-        return url.substringAfter("://").substringAfter('/').substringBefore('?').ifBlank { "API Request" }
+
+        ApiLogCategory.TRA -> {
+            val match = TRA_OD_REGEX.find(url)
+            if (match != null) {
+                val startCode = match.groupValues[1]
+                val endCode = match.groupValues[2]
+                val startName = stationNameResolver(RailOperator.TRA, startCode) ?: startCode
+                val endName = stationNameResolver(RailOperator.TRA, endCode) ?: endCode
+                val suffix = if (url.contains("ODFare", ignoreCase = true)) "票價" else "時刻表"
+                "台鐵 · $startName → $endName ($suffix)"
+            } else {
+                "台鐵 · TDX"
+            }
+        }
+
+        ApiLogCategory.TDX_AUTH -> "TDX · OAuth Token"
+        else -> url.substringAfter("://").substringAfter('/').substringBefore('?').ifBlank { "API Request" }
     }
 
     private fun readRequestBody(request: Request): String = runCatching {
@@ -174,13 +210,35 @@ class RailNetworkInterceptor(
     private fun decodeUrl(value: String): String =
         runCatching { URLDecoder.decode(value, StandardCharsets.UTF_8.name()) }.getOrDefault(value)
 
-    private fun parseSmallJsonOrString(raw: String): JsonElement {
+    private fun containsSensitiveJsonKey(raw: String): Boolean =
+        SENSITIVE_KEYS.any { raw.contains("\"$it\"", ignoreCase = true) }
+
+    private fun redactResponseBody(raw: String): String {
+        val parsed = runCatching { json.parseToJsonElement(raw) }.getOrNull() ?: return REDACTED
+        return redactJsonElement(parsed).toString()
+    }
+
+    private fun parseAndRedactJsonOrString(raw: String): JsonElement {
         val trimmed = raw.trim()
         if (trimmed.isEmpty()) return JsonObject(emptyMap())
         return if (trimmed.startsWith("{") || trimmed.startsWith("[")) {
-            runCatching { json.parseToJsonElement(trimmed) }.getOrElse { JsonPrimitive(trimmed) }
+            runCatching { redactJsonElement(json.parseToJsonElement(trimmed)) }
+                .getOrElse { JsonPrimitive(REDACTED) }
         } else {
             JsonPrimitive(trimmed)
         }
+    }
+
+    private fun redactJsonElement(element: JsonElement): JsonElement = when (element) {
+        is JsonObject -> buildJsonObject {
+            element.forEach { (key, value) ->
+                if (key.lowercase() in SENSITIVE_KEYS) {
+                    put(key, REDACTED)
+                } else {
+                    put(key, redactJsonElement(value))
+                }
+            }
+        }
+        else -> element
     }
 }

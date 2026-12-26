@@ -49,6 +49,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.railtime.app.core.designsystem.component.AppSwitch
 import com.railtime.app.core.designsystem.component.PremiumConfigHeader
+import com.railtime.app.core.designsystem.component.RailSegmentSelector
 import com.railtime.app.core.designsystem.component.SettingsDivider
 import com.railtime.app.core.designsystem.component.SettingsSection
 import com.railtime.app.core.designsystem.component.SettingsTile
@@ -60,15 +61,12 @@ import com.railtime.app.core.designsystem.theme.AppColors
 import com.railtime.app.core.designsystem.theme.AppTypography
 import com.railtime.app.core.designsystem.theme.LocalIsDarkTheme
 import com.railtime.app.core.designsystem.theme.RailTimeTheme
+import com.railtime.app.core.designsystem.theme.TransitUiMeta
 import com.railtime.app.core.di.requireAppGraph
 import com.railtime.app.domain.model.WidgetThemeStyle
 import com.railtime.app.feature.timetable.components.RouteEndpointSelector
 import com.railtime.app.feature.timetable.components.StationPickerSheet
 
-/**
- * Android 原生桌面小工具新增／長按重新設定頁：
- * 與搜尋主頁共用 [RouteEndpointSelector]，並與設定頁統一採用 [SettingsTile] + [RailOptionBottomSheet]。
- */
 class WidgetConfigActivity : ComponentActivity() {
 
     private var appWidgetId: Int = AppWidgetManager.INVALID_APPWIDGET_ID
@@ -128,6 +126,7 @@ private fun WidgetConfigScreen(
 ) {
     val isDark = LocalIsDarkTheme.current
     var activeSheet by remember { mutableStateOf(WidgetConfigSheet.NONE) }
+    val accentColor = TransitUiMeta.accentColorOf(state.operator)
     val cardShape = RoundedCornerShape(24.dp)
 
     Box(
@@ -145,8 +144,18 @@ private fun WidgetConfigScreen(
         ) {
             PremiumConfigHeader(
                 title = "小工具設定",
-                subtitle = "WIDGET"
+                subtitle = state.operator.displayNameZh
             )
+
+            if (state.availableOperators.size > 1) {
+                RailSegmentSelector(
+                    items = state.availableOperators,
+                    selectedIndex = state.availableOperators.indexOf(state.operator),
+                    onItemSelected = { viewModel.selectOperator(state.availableOperators[it]) },
+                    itemTitle = { it.displayNameZh },
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
+                )
+            }
 
             Surface(
                 modifier = Modifier
@@ -167,6 +176,7 @@ private fun WidgetConfigScreen(
                     onOriginClick = { activeSheet = WidgetConfigSheet.ORIGIN },
                     onDestinationClick = { activeSheet = WidgetConfigSheet.DESTINATION },
                     onSwapStations = viewModel::swapStations,
+                    accentColor = accentColor,
                     modifier = Modifier.padding(horizontal = 18.dp, vertical = 20.dp)
                 )
             }
@@ -174,7 +184,7 @@ private fun WidgetConfigScreen(
             SettingsSection(title = "顯示") {
                 SettingsTile(
                     icon = Icons.Rounded.Palette,
-                    iconColor = AppColors.thsrAccent,
+                    iconColor = accentColor,
                     title = "外觀風格",
                     subtitle = state.themeStyle.displayName,
                     onTap = { activeSheet = WidgetConfigSheet.THEME }
@@ -191,11 +201,11 @@ private fun WidgetConfigScreen(
                 SettingsTile(
                     icon = Icons.Rounded.DirectionsTransit,
                     iconColor = AppColors.primary,
-                    title = "顯示自由座",
+                    title = TransitUiMeta.widgetSecondaryOptionLabel(state.operator),
                     trailing = {
                         AppSwitch(
-                            checked = state.showNonReservedCar,
-                            onCheckedChange = viewModel::setShowNonReservedCar
+                            checked = state.showSecondaryBadge,
+                            onCheckedChange = viewModel::setShowSecondaryBadge
                         )
                     }
                 )
@@ -213,7 +223,7 @@ private fun WidgetConfigScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(18.dp))
-                    .background(AppColors.thsrAccent)
+                    .background(accentColor)
                     .clickable(enabled = !state.isSaving) { viewModel.save() }
                     .padding(vertical = 15.dp),
                 contentAlignment = Alignment.Center
@@ -237,9 +247,11 @@ private fun WidgetConfigScreen(
             WidgetConfigSheet.ORIGIN -> {
                 StationPickerSheet(
                     title = "選擇出發站",
+                    style = state.stationPickerStyle,
                     stations = state.stations,
                     selectedStation = state.origin,
                     oppositeStation = state.destination,
+                    accentColor = accentColor,
                     onSelect = viewModel::selectOrigin,
                     onDismiss = { activeSheet = WidgetConfigSheet.NONE }
                 )
@@ -248,9 +260,11 @@ private fun WidgetConfigScreen(
             WidgetConfigSheet.DESTINATION -> {
                 StationPickerSheet(
                     title = "選擇抵達站",
+                    style = state.stationPickerStyle,
                     stations = state.stations,
                     selectedStation = state.destination,
                     oppositeStation = state.origin,
+                    accentColor = accentColor,
                     onSelect = viewModel::selectDestination,
                     onDismiss = { activeSheet = WidgetConfigSheet.NONE }
                 )

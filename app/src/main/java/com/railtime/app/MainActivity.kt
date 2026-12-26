@@ -47,6 +47,8 @@ import com.railtime.app.feature.search.SearchScreen
 import com.railtime.app.feature.search.SearchViewModel
 import com.railtime.app.feature.settings.SettingsScreen
 import com.railtime.app.feature.settings.SettingsViewModel
+import com.railtime.app.feature.settings.TdxConfigScreen
+import com.railtime.app.feature.settings.TdxConfigViewModel
 import com.railtime.app.feature.splash.SplashScreen
 import com.railtime.app.feature.splash.SplashTimeline
 
@@ -191,15 +193,26 @@ private fun RailTimeNavigationHost(
                 val resultViewModel: TimetableResultViewModel = viewModel(
                     factory = appGraph.timetableResultViewModelFactory(route)
                 )
-                TimetableResultScreen(viewModel = resultViewModel)
+                TimetableResultScreen(
+                    viewModel = resultViewModel,
+                    onNavigateToTdxConfig = { navigator.push(AppRoute.TdxConfig) }
+                )
             }
 
             AppRoute.Settings -> {
                 SettingsScreen(
                     viewModel = settingsViewModel,
+                    onNavigateToTdxConfig = { navigator.push(AppRoute.TdxConfig) },
                     onNavigateToSystemLogs = { navigator.push(AppRoute.SystemLogs) },
                     onNavigateToApiLogs = { navigator.push(AppRoute.ApiLogs) }
                 )
+            }
+
+            AppRoute.TdxConfig -> {
+                val tdxConfigViewModel: TdxConfigViewModel = viewModel(
+                    factory = appGraph.tdxConfigViewModelFactory
+                )
+                TdxConfigScreen(viewModel = tdxConfigViewModel)
             }
 
             AppRoute.SystemLogs -> {

@@ -2,16 +2,23 @@ package com.railtime.app.widget
 
 import android.content.ContextWrapper
 import com.railtime.app.core.time.ClockProvider
+import com.railtime.app.data.local.cache.LocalTimetableCacheStore
+import com.railtime.app.data.provider.thsr.ThsrFilterPolicy
 import com.railtime.app.data.provider.thsr.ThsrStationCatalog
-import com.railtime.app.domain.model.DailyTimetableData
+import com.railtime.app.domain.model.DailyTimetable
+import com.railtime.app.domain.model.FareOption
 import com.railtime.app.domain.model.RailOperator
 import com.railtime.app.domain.model.Station
 import com.railtime.app.domain.model.StationId
+import com.railtime.app.domain.model.TrainDetail
 import com.railtime.app.domain.model.TrainExtras
 import com.railtime.app.domain.model.TrainService
 import com.railtime.app.domain.model.WidgetConfig
-import com.railtime.app.domain.provider.TimetableProvider
-import com.railtime.app.domain.provider.TimetableProviderRegistry
+import com.railtime.app.domain.provider.StationPickerStyle
+import com.railtime.app.domain.provider.TransitDescriptor
+import com.railtime.app.domain.provider.TransitFilterPolicy
+import com.railtime.app.domain.provider.TransitProvider
+import com.railtime.app.domain.provider.TransitProviderRegistry
 import com.railtime.app.domain.repository.TimetableRepository
 import com.railtime.app.domain.repository.WidgetConfigRepository
 import kotlinx.coroutines.CompletableDeferred
@@ -24,9 +31,7 @@ import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
-import org.junit.Rule
 import org.junit.Test
-import org.junit.rules.TemporaryFolder
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
@@ -37,9 +42,6 @@ import java.util.concurrent.atomic.AtomicInteger
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class WidgetOrchestratorTest {
-
-    @get:Rule
-    val tempFolder = TemporaryFolder()
 
     private val taipei = ThsrStationCatalog.findByCode("TaiPei")!!
     private val tainan = ThsrStationCatalog.findByCode("TaiNan")!!
@@ -80,19 +82,63 @@ class WidgetOrchestratorTest {
         )
     }
 
-    private fun createRegistry(): TimetableProviderRegistry {
-        val provider = object : TimetableProvider {
-            override val operator: RailOperator = RailOperator.THSR
+    private fun createRegistry(): TransitProviderRegistry {
+        val provider = object : TransitProvider {
+            override val descriptor: TransitDescriptor = TransitDescriptor(
+                operator = RailOperator.THSR,
+                maxAdvanceDays = 29,
+                stationPickerStyle = StationPickerStyle.LINEAR_AXIS,
+                supportsNonStopStations = true,
+                supportsFares = true
+            )
+            override val filterPolicy: TransitFilterPolicy = ThsrFilterPolicy()
             override fun getStations(): List<Station> = ThsrStationCatalog.stations
             override fun defaultOrigin(): Station = taipei
             override fun defaultDestination(): Station = tainan
-            override suspend fun fetchDailyTimetable(
+            override suspend fun getDailyTimetable(
                 origin: Station,
                 destination: Station,
-                date: LocalDate
-            ): Result<DailyTimetableData> = Result.failure(UnsupportedOperationException())
+                date: LocalDate,
+                forceRefresh: Boolean
+            ): Result<DailyTimetable> = Result.failure(UnsupportedOperationException())
+
+            override suspend fun getTrainDetail(service: TrainService): Result<TrainDetail> =
+                Result.failure(UnsupportedOperationException())
+
+            override suspend fun getFares(
+                origin: Station,
+                destination: Station,
+                date: LocalDate,
+                forceRefresh: Boolean
+            ): Result<List<FareOption>> = Result.failure(UnsupportedOperationException())
         }
-        return TimetableProviderRegistry(mapOf(RailOperator.THSR to provider))
+        return TransitProviderRegistry(mapOf(RailOperator.THSR to provider))
+    }
+
+    private class InMemoryCacheStore : LocalTimetableCacheStore {
+        private val entries = mutableMapOf<String, Pair<LocalDate, DailyTimetable>>()
+
+        override suspend fun get(
+            operator: RailOperator,
+            origin: Station,
+            destination: Station,
+            serviceDate: LocalDate,
+            today: LocalDate,
+            stationLookup: (StationId) -> Station?
+        ): DailyTimetable? {
+            val key = "${operator.code}|${origin.id.raw}|${destination.id.raw}|$serviceDate"
+            val (fetchedDate, data) = entries[key] ?: return null
+            return if (fetchedDate == today) data else null
+        }
+
+        override suspend fun put(timetable: DailyTimetable, today: LocalDate) {
+            val key = "${timetable.operator.code}|${timetable.originStation.id.raw}|${timetable.destinationStation.id.raw}|${timetable.serviceDate}"
+            entries[key] = today to timetable
+        }
+
+        override suspend fun evictPastDates(today: LocalDate) {
+            entries.entries.removeIf { it.value.second.serviceDate.isBefore(today) }
+        }
     }
 
     private class FakeWidgetConfigRepository : WidgetConfigRepository {
@@ -120,7 +166,7 @@ class WidgetOrchestratorTest {
         testScope: TestScope,
         configRepo: WidgetConfigRepository,
         timetableRepo: TimetableRepository,
-        store: WidgetScheduleStore
+        cacheStore: LocalTimetableCacheStore
     ): WidgetOrchestrator {
         val fakeContext = ContextWrapper(null)
         return WidgetOrchestrator(
@@ -128,7 +174,7 @@ class WidgetOrchestratorTest {
             registry = createRegistry(),
             widgetConfigRepository = configRepo,
             timetableRepository = timetableRepo,
-            scheduleStore = store,
+            timetableCacheStore = cacheStore,
             advanceScheduler = WidgetAdvanceScheduler(fakeContext),
             clockProvider = fixedClock,
             backgroundScope = testScope
@@ -137,38 +183,47 @@ class WidgetOrchestratorTest {
 
     @Test
     fun `saveAndApplyConfig returns immediately in Loading then transitions to Ready`() = runTest {
-        val gate = CompletableDeferred<Result<DailyTimetableData>>()
+        val gate = CompletableDeferred<Result<DailyTimetable>>()
         val fetchCount = AtomicInteger(0)
         val timetableRepo = object : TimetableRepository {
             override suspend fun getDailyTimetable(
                 operator: RailOperator,
                 originId: StationId,
                 destinationId: StationId,
-                date: LocalDate
-            ): Result<DailyTimetableData> {
+                date: LocalDate,
+                forceRefresh: Boolean
+            ): Result<DailyTimetable> {
                 fetchCount.incrementAndGet()
                 return gate.await()
             }
+
+            override suspend fun getTrainDetail(service: TrainService): Result<TrainDetail> =
+                Result.success(TrainDetail(service, service.stops))
+
+            override suspend fun getFares(
+                operator: RailOperator,
+                originId: StationId,
+                destinationId: StationId,
+                date: LocalDate,
+                forceRefresh: Boolean
+            ): Result<List<FareOption>> = Result.success(emptyList())
         }
-        val store = WidgetScheduleStore(tempFolder.newFolder("w1"))
         val bgScope = TestScope(StandardTestDispatcher(testScheduler))
         val orchestrator = createOrchestrator(
             testScope = bgScope,
             configRepo = FakeWidgetConfigRepository(),
             timetableRepo = timetableRepo,
-            store = store
+            cacheStore = InMemoryCacheStore()
         )
 
         orchestrator.saveAndApplyConfig(sampleConfig(10))
 
-        // Immediately Loading before background network completes
         val loadingState = orchestrator.observeRenderState(10).value
         assertTrue(loadingState is WidgetRenderState.Loading)
 
-        // Complete the deferred network call and drain background scope
         gate.complete(
             Result.success(
-                DailyTimetableData(
+                DailyTimetable(
                     operator = RailOperator.THSR,
                     originStation = taipei,
                     destinationStation = tainan,
@@ -187,44 +242,49 @@ class WidgetOrchestratorTest {
     }
 
     @Test
-    fun `saveAndApplyConfig uses valid same-day cache with zero network calls`() = runTest {
+    fun `saveAndApplyConfig shares unified same-day cache with zero network calls`() = runTest {
         val fetchCount = AtomicInteger(0)
         val timetableRepo = object : TimetableRepository {
             override suspend fun getDailyTimetable(
                 operator: RailOperator,
                 originId: StationId,
                 destinationId: StationId,
-                date: LocalDate
-            ): Result<DailyTimetableData> {
+                date: LocalDate,
+                forceRefresh: Boolean
+            ): Result<DailyTimetable> {
                 fetchCount.incrementAndGet()
                 return Result.failure(AssertionError("Should not call network on cache hit"))
             }
+
+            override suspend fun getTrainDetail(service: TrainService): Result<TrainDetail> =
+                Result.success(TrainDetail(service, service.stops))
+
+            override suspend fun getFares(
+                operator: RailOperator,
+                originId: StationId,
+                destinationId: StationId,
+                date: LocalDate,
+                forceRefresh: Boolean
+            ): Result<List<FareOption>> = Result.success(emptyList())
         }
-        val store = WidgetScheduleStore(tempFolder.newFolder("w2"))
-        store.write(
-            WidgetScheduleCache(
-                appWidgetId = 20,
-                operatorCode = RailOperator.THSR.code,
-                originStationId = taipei.id.raw,
-                destinationStationId = tainan.id.raw,
-                serviceDateIso = fixedDate.toString(),
-                trains = listOf(
-                    WidgetTrainItem(
-                        trainNumber = "0631",
-                        departureIso = LocalDateTime.of(fixedDate, LocalTime.of(11, 21)).toString(),
-                        arrivalIso = LocalDateTime.of(fixedDate, LocalTime.of(13, 6)).toString(),
-                        durationMinutes = 105L,
-                        nonReservedCar = "9-12"
-                    )
-                )
-            )
+        val cacheStore = InMemoryCacheStore()
+        cacheStore.put(
+            DailyTimetable(
+                operator = RailOperator.THSR,
+                originStation = taipei,
+                destinationStation = tainan,
+                serviceDate = fixedDate,
+                services = listOf(sampleService("0631", 11, 21)),
+                fares = emptyList()
+            ),
+            today = fixedDate
         )
         val bgScope = TestScope(StandardTestDispatcher(testScheduler))
         val orchestrator = createOrchestrator(
             testScope = bgScope,
             configRepo = FakeWidgetConfigRepository(),
             timetableRepo = timetableRepo,
-            store = store
+            cacheStore = cacheStore
         )
 
         orchestrator.saveAndApplyConfig(sampleConfig(20, displayCount = 3))
@@ -237,40 +297,50 @@ class WidgetOrchestratorTest {
 
     @Test
     fun `syncRenderState deduplicates in-flight fetch without firing second API request`() = runTest {
-        val gate = CompletableDeferred<Result<DailyTimetableData>>()
+        val gate = CompletableDeferred<Result<DailyTimetable>>()
         val fetchCount = AtomicInteger(0)
         val timetableRepo = object : TimetableRepository {
             override suspend fun getDailyTimetable(
                 operator: RailOperator,
                 originId: StationId,
                 destinationId: StationId,
-                date: LocalDate
-            ): Result<DailyTimetableData> {
+                date: LocalDate,
+                forceRefresh: Boolean
+            ): Result<DailyTimetable> {
                 fetchCount.incrementAndGet()
                 return gate.await()
             }
+
+            override suspend fun getTrainDetail(service: TrainService): Result<TrainDetail> =
+                Result.success(TrainDetail(service, service.stops))
+
+            override suspend fun getFares(
+                operator: RailOperator,
+                originId: StationId,
+                destinationId: StationId,
+                date: LocalDate,
+                forceRefresh: Boolean
+            ): Result<List<FareOption>> = Result.success(emptyList())
         }
-        val store = WidgetScheduleStore(tempFolder.newFolder("w3"))
         val bgScope = TestScope(StandardTestDispatcher(testScheduler))
         val orchestrator = createOrchestrator(
             testScope = bgScope,
             configRepo = FakeWidgetConfigRepository(),
             timetableRepo = timetableRepo,
-            store = store
+            cacheStore = InMemoryCacheStore()
         )
 
         orchestrator.saveAndApplyConfig(sampleConfig(30))
         bgScope.testScheduler.runCurrent()
         assertEquals(1, fetchCount.get())
 
-        // Simulate Launcher calling provideGlance -> syncRenderState while fetch is still in flight
         val synced = orchestrator.syncRenderState(30)
         assertTrue(synced is WidgetRenderState.Loading)
         assertEquals(1, fetchCount.get())
 
         gate.complete(
             Result.success(
-                DailyTimetableData(
+                DailyTimetable(
                     operator = RailOperator.THSR,
                     originStation = taipei,
                     destinationStation = tainan,
@@ -294,19 +364,30 @@ class WidgetOrchestratorTest {
                 operator: RailOperator,
                 originId: StationId,
                 destinationId: StationId,
-                date: LocalDate
-            ): Result<DailyTimetableData> {
+                date: LocalDate,
+                forceRefresh: Boolean
+            ): Result<DailyTimetable> {
                 fetchCount.incrementAndGet()
                 return Result.failure(AssertionError("Should not call network for unconfigured widget"))
             }
+
+            override suspend fun getTrainDetail(service: TrainService): Result<TrainDetail> =
+                Result.success(TrainDetail(service, service.stops))
+
+            override suspend fun getFares(
+                operator: RailOperator,
+                originId: StationId,
+                destinationId: StationId,
+                date: LocalDate,
+                forceRefresh: Boolean
+            ): Result<List<FareOption>> = Result.success(emptyList())
         }
-        val store = WidgetScheduleStore(tempFolder.newFolder("w4"))
         val bgScope = TestScope(StandardTestDispatcher(testScheduler))
         val orchestrator = createOrchestrator(
             testScope = bgScope,
             configRepo = FakeWidgetConfigRepository(),
             timetableRepo = timetableRepo,
-            store = store
+            cacheStore = InMemoryCacheStore()
         )
 
         val state = orchestrator.syncRenderState(999)

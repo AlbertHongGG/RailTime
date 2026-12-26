@@ -24,21 +24,12 @@ class WidgetConfigRepositoryImpl(
         dao.getById(appWidgetId)?.toDomain()
 
     override suspend fun upsert(config: WidgetConfig) {
-        dao.upsert(
-            WidgetConfigEntity(
-                appWidgetId = config.appWidgetId,
-                operatorCode = config.operator.code,
-                originStationId = config.originStationId.raw,
-                destinationStationId = config.destinationStationId.raw,
-                displayCount = config.displayCount.coerceIn(2, 6),
-                themeStyleName = config.themeStyle.name,
-                showNonReservedCar = config.showNonReservedCar,
-                customTitle = config.customTitle?.takeIf { it.isNotBlank() }
-            )
-        )
+        dao.upsert(config.toEntity())
     }
 
-    override suspend fun deleteByWidgetId(appWidgetId: Int) = dao.deleteById(appWidgetId)
+    override suspend fun deleteByWidgetId(appWidgetId: Int) {
+        dao.deleteById(appWidgetId)
+    }
 
     override suspend fun deleteNotIn(activeIds: Set<Int>) {
         if (activeIds.isEmpty()) {
@@ -48,14 +39,25 @@ class WidgetConfigRepositoryImpl(
         }
     }
 
-    private fun WidgetConfigEntity.toDomain() = WidgetConfig(
+    private fun WidgetConfigEntity.toDomain(): WidgetConfig = WidgetConfig(
         appWidgetId = appWidgetId,
         operator = RailOperator.fromCode(operatorCode),
         originStationId = StationId(originStationId),
         destinationStationId = StationId(destinationStationId),
         displayCount = displayCount,
         themeStyle = WidgetThemeStyle.fromName(themeStyleName),
-        showNonReservedCar = showNonReservedCar,
+        showSecondaryBadge = showSecondaryBadge,
+        customTitle = customTitle
+    )
+
+    private fun WidgetConfig.toEntity(): WidgetConfigEntity = WidgetConfigEntity(
+        appWidgetId = appWidgetId,
+        operatorCode = operator.code,
+        originStationId = originStationId.raw,
+        destinationStationId = destinationStationId.raw,
+        displayCount = displayCount,
+        themeStyleName = themeStyle.name,
+        showSecondaryBadge = showSecondaryBadge,
         customTitle = customTitle
     )
 }

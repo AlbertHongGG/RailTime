@@ -1,7 +1,6 @@
 package com.railtime.app.data.provider.thsr
 
-import com.railtime.app.domain.model.DailyTimetableData
-import com.railtime.app.domain.model.FareCabin
+import com.railtime.app.domain.model.DailyTimetable
 import com.railtime.app.domain.model.FareOption
 import com.railtime.app.domain.model.RailOperator
 import com.railtime.app.domain.model.Station
@@ -15,6 +14,22 @@ import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 
+enum class ThsrFareTier(
+    val tierId: String,
+    val displayName: String,
+    val shortName: String,
+    val displayOrder: Int
+) {
+    STANDARD("STANDARD", "標準車廂", "標準", 0),
+    BUSINESS("BUSINESS", "商務車廂", "商務", 1),
+    UNRESERVED("UNRESERVED", "自由座", "自由", 2);
+
+    companion object {
+        fun fromTierId(tierId: String): ThsrFareTier =
+            entries.firstOrNull { it.tierId.equals(tierId, ignoreCase = true) } ?: STANDARD
+    }
+}
+
 class ThsrTimetableMapper {
 
     private val runDateFormatter = DateTimeFormatter.ofPattern("yyyy/MM/dd")
@@ -23,8 +38,9 @@ class ThsrTimetableMapper {
         response: ThsrSearchResponseDto,
         origin: Station,
         destination: Station,
-        requestedDate: LocalDate
-    ): DailyTimetableData {
+        requestedDate: LocalDate,
+        fetchedAtEpochMillis: Long = System.currentTimeMillis()
+    ): DailyTimetable {
         val data = response.data
         val rawItems = data?.departureTable?.trainItems.orEmpty()
         val isSouthbound = origin.sortOrder < destination.sortOrder
@@ -44,13 +60,14 @@ class ThsrTimetableMapper {
 
         val fares = mapPriceTable(data?.priceTable)
 
-        return DailyTimetableData(
+        return DailyTimetable(
             operator = RailOperator.THSR,
             originStation = origin,
             destinationStation = destination,
             serviceDate = requestedDate,
             services = services,
-            fares = fares
+            fares = fares,
+            fetchedAtEpochMillis = fetchedAtEpochMillis
         )
     }
 
@@ -145,10 +162,10 @@ class ThsrTimetableMapper {
             val parsedTime = parseLocalTime(dto.departureTime)
             StopTime(
                 station = station,
+                arrivalTime = null,
                 departureTime = parsedTime,
                 isStopping = dto.show && parsedTime != null,
-                segmentRole = role,
-                colorClass = dto.colorClass.orEmpty()
+                segmentRole = role
             )
         }
     }
@@ -156,17 +173,24 @@ class ThsrTimetableMapper {
     private fun mapPriceTable(priceTable: ThsrPriceTableDto?): List<FareOption> {
         if (priceTable == null) return emptyList()
         val result = mutableListOf<FareOption>()
-        parseFareOption(FareCabin.STANDARD, priceTable.coach)?.let { result.add(it) }
-        parseFareOption(FareCabin.BUSINESS, priceTable.business)?.let { result.add(it) }
-        parseFareOption(FareCabin.UNRESERVED, priceTable.unreserved)?.let { result.add(it) }
+        parseFareOption(ThsrFareTier.STANDARD, priceTable.coach)?.let { result.add(it) }
+        parseFareOption(ThsrFareTier.BUSINESS, priceTable.business)?.let { result.add(it) }
+        parseFareOption(ThsrFareTier.UNRESERVED, priceTable.unreserved)?.let { result.add(it) }
         return result
     }
 
-    private fun parseFareOption(cabin: FareCabin, values: List<String>): FareOption? {
+    private fun parseFareOption(tier: ThsrFareTier, values: List<String>): FareOption? {
         if (values.isEmpty()) return null
         val full = parsePrice(values.getOrNull(0)) ?: return null
         val concession = parsePrice(values.getOrNull(1)) ?: (full / 2)
-        return FareOption(cabin = cabin, fullPrice = full, concessionPrice = concession)
+        return FareOption(
+            tierId = tier.tierId,
+            displayName = tier.displayName,
+            shortName = tier.shortName,
+            displayOrder = tier.displayOrder,
+            fullPrice = full,
+            concessionPrice = concession
+        )
     }
 
     private fun parsePrice(raw: String?): Int? {

@@ -13,7 +13,8 @@ enum class RailOperator(
     val shortNameZh: String,
     val code: String
 ) {
-    THSR(displayNameZh = "台灣高鐵", shortNameZh = "高鐵", code = "THSR");
+    THSR(displayNameZh = "台灣高鐵", shortNameZh = "高鐵", code = "THSR"),
+    TRA(displayNameZh = "台灣鐵路", shortNameZh = "台鐵", code = "TRA");
 
     companion object {
         fun fromCode(code: String): RailOperator =
@@ -41,6 +42,8 @@ data class Station(
     val nameZh: String,
     val nameEn: String,
     val sortOrder: Int,
+    val region: String = "",
+    val stationClass: String = "",
     val transferHubId: String? = null
 )
 
@@ -55,43 +58,53 @@ enum class StopSegmentRole {
 @Immutable
 data class StopTime(
     val station: Station,
+    val arrivalTime: LocalTime? = null,
     val departureTime: LocalTime?,
     val isStopping: Boolean,
-    val segmentRole: StopSegmentRole,
-    val colorClass: String = ""
-)
+    val segmentRole: StopSegmentRole
+) {
+    val displayTime: LocalTime?
+        get() = departureTime ?: arrivalTime
+}
 
+/**
+ * 多型運具附加資訊：
+ * 各運具透過子類別封裝自身特有資訊並提供統一呈現介面，避免 UI 層充斥 `if (operator == ...)` 判斷。
+ */
 @Immutable
 sealed interface TrainExtras {
+    fun primaryBadge(operator: RailOperator, trainNumber: String): String =
+        "${operator.shortNameZh} $trainNumber"
+
+    val secondaryBadge: String? get() = null
+    val widgetSecondaryBadge: String? get() = null
+    val note: String get() = ""
+    val isSuspended: Boolean get() = false
+
     @Immutable
     data class Thsr(
         val nonReservedCar: String,
         val isNonReservedDesignated: Boolean,
-        val note: String
-    ) : TrainExtras
-}
+        override val note: String
+    ) : TrainExtras {
+        override val secondaryBadge: String?
+            get() = nonReservedCar.takeIf { it.isNotBlank() }?.let { "自由座 $it" }
 
-/**
- * 強型別車廂票種枚舉，取代脆弱的字串比對。
- */
-enum class FareCabin(
-    val displayName: String,
-    val shortName: String,
-    val displayOrder: Int
-) {
-    STANDARD("標準車廂", "標準", 0),
-    BUSINESS("商務車廂", "商務", 1),
-    UNRESERVED("自由座", "自由", 2);
-
-    companion object {
-        fun fromName(name: String): FareCabin =
-            entries.firstOrNull { it.name == name } ?: STANDARD
+        override val widgetSecondaryBadge: String?
+            get() = nonReservedCar.takeIf { it.isNotBlank() }?.let { "自由 $it" }
     }
 }
 
+/**
+ * 運具無關的票價選項模型：
+ * 高鐵對應（標準 / 商務 / 自由座），未來台鐵對應（自強 / 莒光 / 區間）。
+ */
 @Immutable
 data class FareOption(
-    val cabin: FareCabin,
+    val tierId: String,
+    val displayName: String,
+    val shortName: String,
+    val displayOrder: Int,
     val fullPrice: Int,
     val concessionPrice: Int
 )
@@ -120,11 +133,19 @@ data class TrainService(
         get() = arrivalDateTime.toLocalDate().isAfter(departureDateTime.toLocalDate())
 }
 
-data class DailyTimetableData(
+@Immutable
+data class TrainDetail(
+    val service: TrainService,
+    val stops: List<StopTime>,
+    val note: String = service.extras.note
+)
+
+data class DailyTimetable(
     val operator: RailOperator,
     val originStation: Station,
     val destinationStation: Station,
     val serviceDate: LocalDate,
     val services: List<TrainService>,
-    val fares: List<FareOption>
+    val fares: List<FareOption> = emptyList(),
+    val fetchedAtEpochMillis: Long = 0L
 )

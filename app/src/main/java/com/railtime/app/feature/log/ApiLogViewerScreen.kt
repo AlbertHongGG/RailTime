@@ -21,6 +21,8 @@ import androidx.compose.material.icons.outlined.DataObject
 import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material.icons.rounded.DirectionsTransit
+import androidx.compose.material.icons.rounded.Key
 import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material.icons.rounded.Train
 import androidx.compose.material3.Icon
@@ -108,7 +110,9 @@ fun ApiLogViewerScreen(
                 itemIcon = { category ->
                     when (category) {
                         ApiLogCategory.ALL -> Icons.Rounded.Apps
-                        ApiLogCategory.THSR -> Icons.Rounded.Train
+                        ApiLogCategory.THSR -> Icons.Rounded.DirectionsTransit
+                        ApiLogCategory.TRA -> Icons.Rounded.Train
+                        ApiLogCategory.TDX_AUTH -> Icons.Rounded.Key
                         ApiLogCategory.OTHER -> Icons.Rounded.Public
                     }
                 },
@@ -118,13 +122,19 @@ fun ApiLogViewerScreen(
         emptyState = {
             PremiumEmptyState(
                 icon = when (currentCategory) {
-                    ApiLogCategory.THSR -> Icons.Rounded.Train
+                    ApiLogCategory.THSR -> Icons.Rounded.DirectionsTransit
+                    ApiLogCategory.TRA -> Icons.Rounded.Train
+                    ApiLogCategory.TDX_AUTH -> Icons.Rounded.Key
                     ApiLogCategory.OTHER -> Icons.Rounded.Public
                     ApiLogCategory.ALL -> Icons.Outlined.DataObject
                 },
                 title = currentCategory.emptyTitle,
                 description = currentCategory.emptyDescription,
-                accentColor = if (currentCategory == ApiLogCategory.THSR) AppColors.thsrAccent else AppColors.primary
+                accentColor = when (currentCategory) {
+                    ApiLogCategory.THSR -> AppColors.thsrAccent
+                    ApiLogCategory.TRA, ApiLogCategory.TDX_AUTH -> AppColors.traAccent
+                    else -> AppColors.primary
+                }
             )
         },
         itemContent = { entry, isDragging, itemModifier ->
@@ -148,12 +158,15 @@ private fun ApiLogCard(
     val isError = !entry.isSuccess
     val icon = when {
         isError -> Icons.Outlined.ErrorOutline
-        entry.category == ApiLogCategory.THSR -> Icons.Rounded.Train
+        entry.category == ApiLogCategory.THSR -> Icons.Rounded.DirectionsTransit
+        entry.category == ApiLogCategory.TRA -> Icons.Rounded.Train
+        entry.category == ApiLogCategory.TDX_AUTH -> Icons.Rounded.Key
         else -> Icons.Rounded.Public
     }
     val accent = when {
         isError -> AppColors.danger
         entry.category == ApiLogCategory.THSR -> AppColors.thsrAccent
+        entry.category == ApiLogCategory.TRA || entry.category == ApiLogCategory.TDX_AUTH -> AppColors.traAccent
         else -> AppColors.primary
     }
     val shape = RoundedCornerShape(20.dp)

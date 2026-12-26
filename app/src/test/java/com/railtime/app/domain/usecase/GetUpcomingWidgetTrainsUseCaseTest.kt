@@ -1,16 +1,22 @@
 package com.railtime.app.domain.usecase
 
 import com.railtime.app.core.time.ClockProvider
+import com.railtime.app.data.provider.thsr.ThsrFilterPolicy
 import com.railtime.app.data.provider.thsr.ThsrStationCatalog
-import com.railtime.app.domain.model.DailyTimetableData
+import com.railtime.app.domain.model.DailyTimetable
+import com.railtime.app.domain.model.FareOption
 import com.railtime.app.domain.model.RailOperator
 import com.railtime.app.domain.model.Station
 import com.railtime.app.domain.model.StationId
+import com.railtime.app.domain.model.TrainDetail
 import com.railtime.app.domain.model.TrainExtras
 import com.railtime.app.domain.model.TrainService
 import com.railtime.app.domain.model.WidgetConfig
-import com.railtime.app.domain.provider.TimetableProvider
-import com.railtime.app.domain.provider.TimetableProviderRegistry
+import com.railtime.app.domain.provider.StationPickerStyle
+import com.railtime.app.domain.provider.TransitDescriptor
+import com.railtime.app.domain.provider.TransitFilterPolicy
+import com.railtime.app.domain.provider.TransitProvider
+import com.railtime.app.domain.provider.TransitProviderRegistry
 import com.railtime.app.domain.repository.TimetableRepository
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -35,16 +41,34 @@ class GetUpcomingWidgetTrainsUseCaseTest {
             override fun nowInstant(): Instant = nowLocal.atZone(zone).toInstant()
         }
 
-        val fakeProvider = object : TimetableProvider {
-            override val operator: RailOperator = RailOperator.THSR
+        val fakeProvider = object : TransitProvider {
+            override val descriptor: TransitDescriptor = TransitDescriptor(
+                operator = RailOperator.THSR,
+                maxAdvanceDays = 29,
+                stationPickerStyle = StationPickerStyle.LINEAR_AXIS,
+                supportsNonStopStations = true,
+                supportsFares = true
+            )
+            override val filterPolicy: TransitFilterPolicy = ThsrFilterPolicy()
             override fun getStations(): List<Station> = ThsrStationCatalog.stations
             override fun defaultOrigin(): Station = taipei
             override fun defaultDestination(): Station = tainan
-            override suspend fun fetchDailyTimetable(
+            override suspend fun getDailyTimetable(
                 origin: Station,
                 destination: Station,
-                date: LocalDate
-            ): Result<DailyTimetableData> = Result.failure(UnsupportedOperationException())
+                date: LocalDate,
+                forceRefresh: Boolean
+            ): Result<DailyTimetable> = Result.failure(UnsupportedOperationException())
+
+            override suspend fun getTrainDetail(service: TrainService): Result<TrainDetail> =
+                Result.failure(UnsupportedOperationException())
+
+            override suspend fun getFares(
+                origin: Station,
+                destination: Station,
+                date: LocalDate,
+                forceRefresh: Boolean
+            ): Result<List<FareOption>> = Result.failure(UnsupportedOperationException())
         }
 
         val fakeRepo = object : TimetableRepository {
@@ -52,8 +76,9 @@ class GetUpcomingWidgetTrainsUseCaseTest {
                 operator: RailOperator,
                 originId: StationId,
                 destinationId: StationId,
-                date: LocalDate
-            ): Result<DailyTimetableData> {
+                date: LocalDate,
+                forceRefresh: Boolean
+            ): Result<DailyTimetable> {
                 val trains = if (date == LocalDate.of(2026, 12, 25)) {
                     listOf(
                         train("0855", LocalDateTime.of(2026, 12, 25, 21, 0)),
@@ -67,7 +92,7 @@ class GetUpcomingWidgetTrainsUseCaseTest {
                     )
                 }
                 return Result.success(
-                    DailyTimetableData(
+                    DailyTimetable(
                         operator = RailOperator.THSR,
                         originStation = taipei,
                         destinationStation = tainan,
@@ -77,10 +102,21 @@ class GetUpcomingWidgetTrainsUseCaseTest {
                     )
                 )
             }
+
+            override suspend fun getTrainDetail(service: TrainService): Result<TrainDetail> =
+                Result.success(TrainDetail(service, service.stops))
+
+            override suspend fun getFares(
+                operator: RailOperator,
+                originId: StationId,
+                destinationId: StationId,
+                date: LocalDate,
+                forceRefresh: Boolean
+            ): Result<List<FareOption>> = Result.success(emptyList())
         }
 
         val useCase = GetUpcomingWidgetTrainsUseCase(
-            registry = TimetableProviderRegistry(mapOf(RailOperator.THSR to fakeProvider)),
+            registry = TransitProviderRegistry(mapOf(RailOperator.THSR to fakeProvider)),
             timetableRepository = fakeRepo,
             clockProvider = fakeClock
         )

@@ -1,10 +1,13 @@
 package com.railtime.app.feature.result
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -26,6 +29,7 @@ import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material.icons.rounded.Train
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -38,6 +42,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.railtime.app.core.designsystem.component.AppSwitch
@@ -49,6 +54,9 @@ import com.railtime.app.core.designsystem.sheet.SheetHeaderAction
 import com.railtime.app.core.designsystem.theme.AppColors
 import com.railtime.app.core.designsystem.theme.AppTypography
 import com.railtime.app.core.designsystem.theme.LocalIsDarkTheme
+import com.railtime.app.core.designsystem.theme.TransitUiMeta
+import com.railtime.app.domain.provider.FilterOptionSpec
+import com.railtime.app.domain.provider.TransitFilterCriteria
 import com.railtime.app.feature.result.components.TimetableResultHeader
 import com.railtime.app.feature.timetable.components.FareDetailSheet
 import com.railtime.app.feature.timetable.components.TrainCard
@@ -66,21 +74,17 @@ private enum class ResultSheet {
     FARE
 }
 
-/**
- * 獨立班次查詢結果頁：
- * - 上方固定看板（起訖站、日期班次摘要、收藏／篩選鈕、三個獨立票價 Tag）無底部分隔線且不隨列表捲動。
- * - 下方班次清單以 `key(state.autoScrollTriggerId)` 搭配 `initialFirstVisibleItemIndex` 直接於首幀誕生在正確位置，
- *   徹底消除 `LaunchedEffect` 事後跳轉閃爍與雙倍初次組合耗時。
- */
 @Composable
 fun TimetableResultScreen(
     viewModel: TimetableResultViewModel,
+    onNavigateToTdxConfig: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val isDark = LocalIsDarkTheme.current
     val state by viewModel.uiState.collectAsState()
     var activeSheet by remember { mutableStateOf(ResultSheet.NONE) }
-    val cardStyles = rememberTrainCardStyleSet(isDark)
+    val accentColor = TransitUiMeta.accentColorOf(state.operator)
+    val cardStyles = rememberTrainCardStyleSet(isDark, accentColor)
 
     val weekdayText = remember(state.serviceDate) {
         when (state.serviceDate.dayOfWeek) {
@@ -110,19 +114,20 @@ fun TimetableResultScreen(
             .statusBarsPadding()
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
-            // 1. 固定頂部看板（永不捲動消失、無底部分隔線）
             TimetableResultHeader(
                 routeTitle = "${state.origin.nameZh} → ${state.destination.nameZh}",
                 subtitle = subtitleText,
+                accentColor = accentColor,
                 isFavorite = state.isFavorite,
                 hasActiveFilter = state.hasActiveFilterIndicator,
+                hasFilterSpecs = state.filterSpecs.isNotEmpty(),
                 displayFare = state.displayFare,
+                onRefresh = viewModel::refresh,
                 onToggleFavorite = viewModel::toggleFavorite,
                 onOpenFilter = { activeSheet = ResultSheet.FILTER },
                 onOpenFareDetail = { activeSheet = ResultSheet.FARE }
             )
 
-            // 2. 下方獨立捲動內容區
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -135,7 +140,7 @@ fun TimetableResultScreen(
                             contentAlignment = Alignment.Center
                         ) {
                             CircularProgressIndicator(
-                                color = AppColors.thsrAccent,
+                                color = accentColor,
                                 strokeWidth = 2.5.dp,
                                 modifier = Modifier.size(30.dp)
                             )
@@ -155,17 +160,38 @@ fun TimetableResultScreen(
                                 style = AppTypography.body.copy(color = AppColors.textSecondary(isDark))
                             )
                             Spacer(modifier = Modifier.height(16.dp))
-                            Box(
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(14.dp))
-                                    .background(AppColors.thsrAccent)
-                                    .clickable { viewModel.retry() }
-                                    .padding(horizontal = 22.dp, vertical = 10.dp)
-                            ) {
-                                Text(
-                                    text = "重試",
-                                    style = AppTypography.tileTitle.copy(color = Color.White)
-                                )
+                            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                if (state.needsCredentialsSetup) {
+                                    Box(
+                                        modifier = Modifier
+                                            .clip(RoundedCornerShape(14.dp))
+                                            .background(accentColor)
+                                            .clickable { onNavigateToTdxConfig() }
+                                            .padding(horizontal = 20.dp, vertical = 10.dp)
+                                    ) {
+                                        Text(
+                                            text = "前往設定 TDX 憑證",
+                                            style = AppTypography.tileTitle.copy(color = Color.White)
+                                        )
+                                    }
+                                }
+                                Box(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(14.dp))
+                                        .background(
+                                            if (state.needsCredentialsSetup) AppColors.surfaceElevated(isDark)
+                                            else accentColor
+                                        )
+                                        .clickable { viewModel.retry() }
+                                        .padding(horizontal = 22.dp, vertical = 10.dp)
+                                ) {
+                                    Text(
+                                        text = "重試",
+                                        style = AppTypography.tileTitle.copy(
+                                            color = if (state.needsCredentialsSetup) AppColors.textPrimary(isDark) else Color.White
+                                        )
+                                    )
+                                }
                             }
                         }
                     }
@@ -193,7 +219,6 @@ fun TimetableResultScreen(
                     }
 
                     else -> {
-                        // 首幀直接錨定於目標索引（零 LaunchedEffect 事後跳轉閃爍）
                         key(state.autoScrollTriggerId) {
                             val initialIndex = (state.initialScrollIndex ?: 0)
                                 .coerceIn(0, (state.displayItems.size - 1).coerceAtLeast(0))
@@ -232,8 +257,10 @@ fun TimetableResultScreen(
         when (activeSheet) {
             ResultSheet.FILTER -> {
                 TimetableFilterSheet(
-                    initialFilter = state.filter,
-                    showHideDepartedOption = state.isToday && state.startTime == null,
+                    specs = state.filterSpecs,
+                    initialCriteria = state.filterCriteria,
+                    defaultCriteria = state.defaultFilterCriteria,
+                    accentColor = accentColor,
                     onConfirm = {
                         viewModel.applyFilter(it)
                         activeSheet = ResultSheet.NONE
@@ -247,6 +274,7 @@ fun TimetableResultScreen(
                     originName = state.origin.nameZh,
                     destinationName = state.destination.nameZh,
                     fares = state.orderedFares,
+                    accentColor = accentColor,
                     onDismiss = { activeSheet = ResultSheet.NONE }
                 )
             }
@@ -254,24 +282,29 @@ fun TimetableResultScreen(
             ResultSheet.NONE -> Unit
         }
 
-        state.selectedTrainForStops?.let { selectedTrain ->
+        state.selectedTrainDetail?.let { detail ->
             TrainStopsDrawer(
-                train = selectedTrain,
-                showNonStopping = state.showNonStopStations,
+                detail = detail,
+                showNonStopping = state.supportsNonStopStations && state.showNonStopStations,
+                accentColor = accentColor,
                 onDismiss = viewModel::dismissTrainStops
             )
         }
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun TimetableFilterSheet(
-    initialFilter: TimetableFilterState,
-    showHideDepartedOption: Boolean,
-    onConfirm: (TimetableFilterState) -> Unit,
+    specs: List<FilterOptionSpec>,
+    initialCriteria: TransitFilterCriteria,
+    defaultCriteria: TransitFilterCriteria,
+    accentColor: Color,
+    onConfirm: (TransitFilterCriteria) -> Unit,
     onDismiss: () -> Unit
 ) {
-    var draft by remember(initialFilter) { mutableStateOf(initialFilter) }
+    val isDark = LocalIsDarkTheme.current
+    var draft by remember(initialCriteria) { mutableStateOf(initialCriteria) }
 
     RailFixedSheet(
         onDismissRequest = onDismiss,
@@ -283,10 +316,10 @@ private fun TimetableFilterSheet(
                     leadingAction = SheetHeaderAction(
                         icon = Icons.Rounded.RestartAlt,
                         contentDescription = "重設篩選",
-                        onClick = { draft = TimetableFilterState() }
+                        onClick = { draft = defaultCriteria }
                     ),
                     onConfirm = { onConfirm(draft) },
-                    confirmColor = AppColors.thsrAccent
+                    confirmColor = accentColor
                 )
             }
         }
@@ -296,19 +329,80 @@ private fun TimetableFilterSheet(
                 .fillMaxWidth()
                 .padding(horizontal = 20.dp, vertical = 12.dp)
         ) {
-            if (showHideDepartedOption) {
-                FilterToggleRow(
-                    title = "隱藏已發車",
-                    checked = draft.hideDeparted,
-                    onCheckedChange = { draft = draft.copy(hideDeparted = it) }
-                )
-                SettingsDivider()
+            specs.forEachIndexed { index, spec ->
+                if (index > 0) {
+                    SettingsDivider()
+                }
+                when (spec) {
+                    is FilterOptionSpec.Toggle -> {
+                        val checked = draft.toggleValue(spec.id, spec.defaultValue)
+                        FilterToggleRow(
+                            title = spec.label,
+                            checked = checked,
+                            onCheckedChange = { newVal ->
+                                draft = draft.copy(toggles = draft.toggles + (spec.id to newVal))
+                            }
+                        )
+                    }
+
+                    is FilterOptionSpec.MultiChoice -> {
+                        val selected = draft.selectedChoices(spec.id)
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 8.dp, vertical = 14.dp)
+                        ) {
+                            Text(
+                                text = spec.label,
+                                style = AppTypography.tileTitle.copy(
+                                    fontSize = 15.5.sp,
+                                    color = AppColors.textPrimary(isDark)
+                                )
+                            )
+                            Spacer(modifier = Modifier.height(10.dp))
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                spec.choices.forEach { choice ->
+                                    val isSelected = choice.id in selected
+                                    Surface(
+                                        shape = RoundedCornerShape(12.dp),
+                                        color = if (isSelected) {
+                                            accentColor.copy(alpha = if (isDark) 0.22f else 0.14f)
+                                        } else {
+                                            AppColors.surfaceElevated(isDark)
+                                        },
+                                        border = if (isSelected) BorderStroke(1.dp, accentColor) else null,
+                                        modifier = Modifier
+                                            .clip(RoundedCornerShape(12.dp))
+                                            .clickable {
+                                                val updated = if (isSelected) {
+                                                    selected - choice.id
+                                                } else {
+                                                    selected + choice.id
+                                                }
+                                                draft = draft.copy(
+                                                    multiChoices = draft.multiChoices + (spec.id to updated)
+                                                )
+                                            }
+                                    ) {
+                                        Text(
+                                            text = choice.label,
+                                            style = AppTypography.badge.copy(
+                                                fontSize = 13.sp,
+                                                fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
+                                                color = if (isSelected) accentColor else AppColors.textSecondary(isDark)
+                                            ),
+                                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
             }
-            FilterToggleRow(
-                title = "僅看直達",
-                checked = draft.onlyDirect,
-                onCheckedChange = { draft = draft.copy(onlyDirect = it) }
-            )
             Spacer(modifier = Modifier.height(14.dp))
         }
     }

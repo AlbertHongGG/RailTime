@@ -1,6 +1,5 @@
 package com.railtime.app.feature.timetable.components
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -39,26 +38,27 @@ import com.railtime.app.core.designsystem.theme.AppTypography
 import com.railtime.app.core.designsystem.theme.LocalIsDarkTheme
 import com.railtime.app.domain.model.FareOption
 import com.railtime.app.domain.model.StopSegmentRole
-import com.railtime.app.domain.model.TrainExtras
-import com.railtime.app.domain.model.TrainService
+import com.railtime.app.domain.model.TrainDetail
 import java.time.format.DateTimeFormatter
 
 /**
  * 純淨列車停靠站時間軸抽屜：
- * 僅呈現該車次之經過／停靠站點與時間（是否顯示過站不停統一由設定頁控制，無多餘開關、無重複票價與按鈕）。
+ * 全面依運具 [accentColor] 與 [TrainDetail] 呈現，支援到站／離站時間與多型附加徽章。
  */
 @Composable
 fun TrainStopsDrawer(
-    train: TrainService,
+    detail: TrainDetail,
     showNonStopping: Boolean,
+    accentColor: Color,
     onDismiss: () -> Unit
 ) {
     val isDark = LocalIsDarkTheme.current
     val timeFormatter = remember { DateTimeFormatter.ofPattern("HH:mm") }
-    val thsrExtras = train.extras as? TrainExtras.Thsr
+    val train = detail.service
+    val secondaryBadge = train.extras.secondaryBadge
 
-    val displayedStops = remember(train.stops, showNonStopping) {
-        if (showNonStopping) train.stops else train.stops.filter { it.isStopping }
+    val displayedStops = remember(detail.stops, showNonStopping) {
+        if (showNonStopping) detail.stops else detail.stops.filter { it.isStopping }
     }
 
     val durationText = remember(train.duration) {
@@ -74,7 +74,7 @@ fun TrainStopsDrawer(
         headerContent = { dragModifier ->
             Column(modifier = Modifier.fillMaxWidth().then(dragModifier)) {
                 RailSheetHandle()
-                RailSheetHeader(title = "${train.operator.shortNameZh} ${train.trainNumber}")
+                RailSheetHeader(title = train.extras.primaryBadge(train.operator, train.trainNumber))
 
                 Row(
                     modifier = Modifier
@@ -101,16 +101,16 @@ fun TrainStopsDrawer(
                         )
                     }
 
-                    if (thsrExtras != null && thsrExtras.nonReservedCar.isNotBlank()) {
+                    if (!secondaryBadge.isNullOrBlank()) {
                         Box(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(10.dp))
-                                .background(AppColors.thsrAccent.copy(alpha = 0.14f))
+                                .background(accentColor.copy(alpha = 0.14f))
                                 .padding(horizontal = 10.dp, vertical = 5.dp)
                         ) {
                             Text(
-                                text = "自由座 ${thsrExtras.nonReservedCar}",
-                                style = AppTypography.badge.copy(color = AppColors.thsrAccent)
+                                text = secondaryBadge,
+                                style = AppTypography.badge.copy(color = accentColor)
                             )
                         }
                     }
@@ -135,13 +135,13 @@ fun TrainStopsDrawer(
                 val lineAboveColor = when {
                     isFirst -> Color.Transparent
                     stop.segmentRole == StopSegmentRole.IN_JOURNEY || stop.segmentRole == StopSegmentRole.ALIGHTING ->
-                        AppColors.thsrAccent
+                        accentColor
                     else -> AppColors.textMuted(isDark).copy(alpha = 0.25f)
                 }
                 val lineBelowColor = when {
                     isLast -> Color.Transparent
                     stop.segmentRole == StopSegmentRole.BOARDING || stop.segmentRole == StopSegmentRole.IN_JOURNEY ->
-                        AppColors.thsrAccent
+                        accentColor
                     else -> AppColors.textMuted(isDark).copy(alpha = 0.25f)
                 }
 
@@ -156,8 +156,8 @@ fun TrainStopsDrawer(
                         contentAlignment = Alignment.CenterStart
                     ) {
                         Text(
-                            text = if (stop.isStopping && stop.departureTime != null) {
-                                stop.departureTime.format(timeFormatter)
+                            text = if (stop.isStopping && stop.displayTime != null) {
+                                stop.displayTime!!.format(timeFormatter)
                             } else {
                                 "──"
                             },
@@ -165,7 +165,7 @@ fun TrainStopsDrawer(
                                 fontSize = if (isJourneyEnd) 16.sp else 14.5.sp,
                                 fontWeight = if (isJourneyEnd) FontWeight.Bold else FontWeight.Medium,
                                 color = when {
-                                    isJourneyEnd -> AppColors.thsrAccent
+                                    isJourneyEnd -> accentColor
                                     stop.isStopping -> AppColors.textPrimary(isDark)
                                     else -> AppColors.textMuted(isDark)
                                 }
@@ -188,14 +188,14 @@ fun TrainStopsDrawer(
                                 modifier = Modifier
                                     .size(14.dp)
                                     .clip(CircleShape)
-                                    .background(AppColors.thsrAccent.copy(alpha = 0.24f)),
+                                    .background(accentColor.copy(alpha = 0.24f)),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Box(
                                     modifier = Modifier
                                         .size(8.dp)
                                         .clip(CircleShape)
-                                        .background(AppColors.thsrAccent)
+                                        .background(accentColor)
                                 )
                             }
                         } else if (stop.isStopping) {
@@ -205,7 +205,7 @@ fun TrainStopsDrawer(
                                     .clip(CircleShape)
                                     .background(
                                         if (isOutsideJourney) AppColors.textMuted(isDark)
-                                        else AppColors.thsrAccent
+                                        else accentColor
                                     )
                             )
                         } else {
@@ -253,8 +253,8 @@ fun TrainStopsDrawer(
                         }
 
                         when {
-                            stop.segmentRole == StopSegmentRole.BOARDING -> RolePill("上車", AppColors.thsrAccent)
-                            stop.segmentRole == StopSegmentRole.ALIGHTING -> RolePill("下車", AppColors.thsrAccent)
+                            stop.segmentRole == StopSegmentRole.BOARDING -> RolePill("上車", accentColor)
+                            stop.segmentRole == StopSegmentRole.ALIGHTING -> RolePill("下車", accentColor)
                             !stop.isStopping -> Text(
                                 text = "不停靠",
                                 style = AppTypography.caption.copy(
@@ -290,6 +290,7 @@ fun FareDetailSheet(
     originName: String,
     destinationName: String,
     fares: List<FareOption>,
+    accentColor: Color,
     onDismiss: () -> Unit
 ) {
     val isDark = LocalIsDarkTheme.current
@@ -323,7 +324,7 @@ fun FareDetailSheet(
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Text(
-                        text = fare.cabin.displayName,
+                        text = fare.displayName,
                         style = AppTypography.cardTitle.copy(color = AppColors.textPrimary(isDark))
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
@@ -334,7 +335,7 @@ fun FareDetailSheet(
                             )
                             Text(
                                 text = "\$${fare.fullPrice}",
-                                style = AppTypography.timeSecondary.copy(color = AppColors.thsrAccent)
+                                style = AppTypography.timeSecondary.copy(color = accentColor)
                             )
                         }
                         Column(horizontalAlignment = Alignment.End) {

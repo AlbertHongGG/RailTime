@@ -7,7 +7,6 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
-import com.railtime.app.domain.model.FareCabin
 import com.railtime.app.domain.model.UserPreferences
 import com.railtime.app.domain.repository.UserPreferencesRepository
 import kotlinx.coroutines.flow.Flow
@@ -24,17 +23,16 @@ class DataStoreUserPreferencesRepository(
 
     private object Keys {
         val DARK_MODE = booleanPreferencesKey("dark_mode_enabled")
-        val PREFERRED_FARE_CABIN = stringPreferencesKey("preferred_fare_cabin")
+        val PREFERRED_FARE_TIER = stringPreferencesKey("preferred_fare_cabin")
         val SHOW_NON_STOP = booleanPreferencesKey("show_non_stop_stations")
         val SYSTEM_LOG_ENABLED = booleanPreferencesKey("system_log_enabled")
         val API_LOG_ENABLED = booleanPreferencesKey("api_log_enabled")
     }
 
     override val preferences: Flow<UserPreferences> = context.userPreferencesDataStore.data.map { prefs ->
-        val cabin = FareCabin.fromName(prefs[Keys.PREFERRED_FARE_CABIN] ?: FareCabin.STANDARD.name)
         UserPreferences(
             isDarkMode = prefs[Keys.DARK_MODE] ?: false,
-            preferredFareCabin = cabin,
+            preferredFareTierId = prefs[Keys.PREFERRED_FARE_TIER] ?: "STANDARD",
             showNonStopStations = prefs[Keys.SHOW_NON_STOP] ?: true,
             isSystemLogEnabled = prefs[Keys.SYSTEM_LOG_ENABLED] ?: true,
             isApiLogEnabled = prefs[Keys.API_LOG_ENABLED] ?: true
@@ -47,8 +45,8 @@ class DataStoreUserPreferencesRepository(
         context.userPreferencesDataStore.edit { it[Keys.DARK_MODE] = enabled }
     }
 
-    override suspend fun setPreferredFareCabin(cabin: FareCabin) {
-        context.userPreferencesDataStore.edit { it[Keys.PREFERRED_FARE_CABIN] = cabin.name }
+    override suspend fun setPreferredFareTierId(tierId: String) {
+        context.userPreferencesDataStore.edit { it[Keys.PREFERRED_FARE_TIER] = tierId }
     }
 
     override suspend fun setShowNonStopStations(enabled: Boolean) {

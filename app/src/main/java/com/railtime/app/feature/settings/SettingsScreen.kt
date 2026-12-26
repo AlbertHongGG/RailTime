@@ -15,6 +15,7 @@ import androidx.compose.material.icons.rounded.ConfirmationNumber
 import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.DataObject
 import androidx.compose.material.icons.rounded.History
+import androidx.compose.material.icons.rounded.Key
 import androidx.compose.material.icons.rounded.LinearScale
 import androidx.compose.material.icons.rounded.Train
 import androidx.compose.material.icons.rounded.WorkspacePremium
@@ -35,42 +36,49 @@ import com.railtime.app.core.designsystem.sheet.RailOptionBottomSheet
 import com.railtime.app.core.designsystem.sheet.RailOptionItem
 import com.railtime.app.core.designsystem.theme.AppColors
 import com.railtime.app.core.designsystem.theme.LocalIsDarkTheme
-import com.railtime.app.domain.model.FareCabin
+import com.railtime.app.data.provider.thsr.ThsrFareTier
 
-/**
- * 極簡偏好設定頁：
- * - 深色模式預設關閉（淺色），改採一鍵 Toggle 開關切換。
- * - 預設票種採用統一的 [RailOptionBottomSheet]（對齊 Mekuru 風格）。
- */
 @Composable
 fun SettingsScreen(
     viewModel: SettingsViewModel,
+    onNavigateToTdxConfig: () -> Unit,
     onNavigateToSystemLogs: () -> Unit,
     onNavigateToApiLogs: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val isDark = LocalIsDarkTheme.current
     val prefs by viewModel.preferences.collectAsState()
-    var showFareCabinSheet by remember { mutableStateOf(false) }
+    val tdxCreds by viewModel.tdxCredentials.collectAsState()
+    var showFareTierSheet by remember { mutableStateOf(false) }
 
-    val fareCabinOptions = remember {
+    val selectedThsrTier = remember(prefs.preferredFareTierId) {
+        ThsrFareTier.fromTierId(prefs.preferredFareTierId)
+    }
+
+    val fareTierOptions = remember {
         listOf(
             RailOptionItem(
-                value = FareCabin.STANDARD,
-                title = FareCabin.STANDARD.displayName,
+                value = ThsrFareTier.STANDARD,
+                title = ThsrFareTier.STANDARD.displayName,
                 icon = Icons.Rounded.AirlineSeatReclineNormal
             ),
             RailOptionItem(
-                value = FareCabin.BUSINESS,
-                title = FareCabin.BUSINESS.displayName,
+                value = ThsrFareTier.BUSINESS,
+                title = ThsrFareTier.BUSINESS.displayName,
                 icon = Icons.Rounded.WorkspacePremium
             ),
             RailOptionItem(
-                value = FareCabin.UNRESERVED,
-                title = FareCabin.UNRESERVED.displayName,
+                value = ThsrFareTier.UNRESERVED,
+                title = ThsrFareTier.UNRESERVED.displayName,
                 icon = Icons.Rounded.Train
             )
         )
+    }
+
+    val tdxSubtitle = when {
+        tdxCreds.isVerified -> "已驗證"
+        tdxCreds.isConfigured -> "已填寫（尚未驗證）"
+        else -> "未設定"
     }
 
     Box(
@@ -91,6 +99,16 @@ fun SettingsScreen(
                 subtitle = "SETTINGS"
             )
 
+            SettingsSection(title = "資料來源") {
+                SettingsTile(
+                    icon = Icons.Rounded.Key,
+                    iconColor = if (tdxCreds.isVerified) AppColors.success else AppColors.traAccent,
+                    title = "TDX 開放資料憑證",
+                    subtitle = tdxSubtitle,
+                    onTap = onNavigateToTdxConfig
+                )
+            }
+
             SettingsSection(title = "顯示") {
                 SettingsTile(
                     icon = Icons.Rounded.DarkMode,
@@ -107,15 +125,15 @@ fun SettingsScreen(
                 SettingsTile(
                     icon = Icons.Rounded.ConfirmationNumber,
                     iconColor = AppColors.thsrAccent,
-                    title = "預設票種",
-                    subtitle = prefs.preferredFareCabin.displayName,
-                    onTap = { showFareCabinSheet = true }
+                    title = "高鐵預設票種",
+                    subtitle = selectedThsrTier.displayName,
+                    onTap = { showFareTierSheet = true }
                 )
                 SettingsDivider()
                 SettingsTile(
                     icon = Icons.Rounded.LinearScale,
                     iconColor = AppColors.primary,
-                    title = "顯示過站不停",
+                    title = "高鐵顯示過站不停",
                     trailing = {
                         AppSwitch(
                             checked = prefs.showNonStopStations,
@@ -154,13 +172,13 @@ fun SettingsScreen(
             }
         }
 
-        if (showFareCabinSheet) {
+        if (showFareTierSheet) {
             RailOptionBottomSheet(
-                title = "選擇預設票種",
-                items = fareCabinOptions,
-                selectedValue = prefs.preferredFareCabin,
-                onItemSelected = viewModel::setPreferredFareCabin,
-                onDismissRequest = { showFareCabinSheet = false }
+                title = "選擇高鐵預設票種",
+                items = fareTierOptions,
+                selectedValue = selectedThsrTier,
+                onItemSelected = viewModel::setPreferredFareTier,
+                onDismissRequest = { showFareTierSheet = false }
             )
         }
     }

@@ -266,12 +266,15 @@ private data class CalendarDayCell(
 fun CalendarPickerSheet(
     initialDate: LocalDate,
     today: LocalDate,
+    maxDaysAhead: Int = 29,
+    accentColor: Color = AppColors.thsrAccent,
     onConfirm: (LocalDate) -> Unit,
     onDismiss: () -> Unit
 ) {
     val isDark = LocalIsDarkTheme.current
     val haptic = LocalHapticFeedback.current
     val scope = rememberCoroutineScope()
+    val maxDate = remember(today, maxDaysAhead) { today.plusDays(maxDaysAhead.toLong()) }
 
     val baseMonth = remember(initialDate) { YearMonth.from(initialDate) }
     var selectedDate by remember(initialDate) { mutableStateOf(initialDate) }
@@ -308,7 +311,7 @@ fun CalendarPickerSheet(
                         }
                     ),
                     onConfirm = { onConfirm(selectedDate) },
-                    confirmColor = AppColors.thsrAccent
+                    confirmColor = accentColor
                 )
             }
         }
@@ -408,12 +411,14 @@ fun CalendarPickerSheet(
                         ) {
                             for (col in 0 until 7) {
                                 val cell = cells[row * 7 + col]
+                                val isDisabled = cell.date.isBefore(today) || cell.date.isAfter(maxDate)
                                 CalendarDayItem(
                                     cell = cell,
                                     isSelected = cell.date == selectedDate,
                                     isToday = cell.date == today,
-                                    isPast = cell.date.isBefore(today),
+                                    isDisabled = isDisabled,
                                     isDark = isDark,
+                                    accentColor = accentColor,
                                     onClick = {
                                         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                         selectedDate = cell.date
@@ -466,17 +471,18 @@ private fun CalendarDayItem(
     cell: CalendarDayCell,
     isSelected: Boolean,
     isToday: Boolean,
-    isPast: Boolean,
+    isDisabled: Boolean,
     isDark: Boolean,
+    accentColor: Color,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val shape = RoundedCornerShape(14.dp)
     val textColor = when {
         isSelected -> Color.White
-        isPast -> AppColors.textMuted(isDark).copy(alpha = 0.28f)
+        isDisabled -> AppColors.textMuted(isDark).copy(alpha = 0.28f)
         !cell.isCurrentMonth -> if (isDark) Color.White.copy(alpha = 0.26f) else Color.Black.copy(alpha = 0.26f)
-        isToday -> AppColors.thsrAccent
+        isToday -> accentColor
         else -> AppColors.textPrimary(isDark)
     }
 
@@ -487,26 +493,26 @@ private fun CalendarDayItem(
                 Modifier.shadow(
                     elevation = 4.dp,
                     shape = shape,
-                    ambientColor = AppColors.thsrAccent.copy(alpha = 0.25f),
-                    spotColor = AppColors.thsrAccent.copy(alpha = 0.35f)
+                    ambientColor = accentColor.copy(alpha = 0.25f),
+                    spotColor = accentColor.copy(alpha = 0.35f)
                 )
             } else {
                 Modifier
             }
         )
         .clip(shape)
-        .background(if (isSelected) AppColors.thsrAccent else Color.Transparent)
+        .background(if (isSelected) accentColor else Color.Transparent)
         .then(
             if (!isSelected && isToday) {
                 Modifier.border(
-                    BorderStroke(1.5.dp, AppColors.thsrAccent.copy(alpha = 0.55f)),
+                    BorderStroke(1.5.dp, accentColor.copy(alpha = 0.55f)),
                     shape
                 )
             } else {
                 Modifier
             }
         )
-        .clickable(enabled = !isPast, onClick = onClick)
+        .clickable(enabled = !isDisabled, onClick = onClick)
 
     Box(
         modifier = cellModifier,

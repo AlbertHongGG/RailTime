@@ -27,6 +27,9 @@ sealed interface AppRoute : Parcelable {
     data object Settings : AppRoute
 
     @Parcelize
+    data object TdxConfig : AppRoute
+
+    @Parcelize
     data object SystemLogs : AppRoute
 
     @Parcelize

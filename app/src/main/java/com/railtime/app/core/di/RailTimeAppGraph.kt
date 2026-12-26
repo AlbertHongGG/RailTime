@@ -5,27 +5,39 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.room.Room
+import com.railtime.app.core.designsystem.navigation.AppRoute
 import com.railtime.app.core.designsystem.notification.NotificationController
 import com.railtime.app.core.designsystem.notification.NotificationType
-import com.railtime.app.core.designsystem.navigation.AppRoute
 import com.railtime.app.core.logging.ApiLogManager
 import com.railtime.app.core.logging.SystemLogManager
 import com.railtime.app.core.time.ClockProvider
 import com.railtime.app.core.time.TaipeiClockProvider
+import com.railtime.app.data.local.cache.LocalFareCacheStore
+import com.railtime.app.data.local.cache.LocalTimetableCacheStore
+import com.railtime.app.data.local.cache.RoomFareCacheStore
+import com.railtime.app.data.local.cache.RoomTimetableCacheStore
 import com.railtime.app.data.local.db.RailTimeDatabase
+import com.railtime.app.data.local.preferences.DataStoreTdxCredentialsRepository
 import com.railtime.app.data.local.preferences.DataStoreUserPreferencesRepository
 import com.railtime.app.data.network.RailNetworkInterceptor
+import com.railtime.app.data.network.tdx.TdxAuthApiService
+import com.railtime.app.data.network.tdx.TdxAuthInterceptor
+import com.railtime.app.data.network.tdx.TdxAuthManager
+import com.railtime.app.data.network.tdx.TdxTokenAuthenticator
 import com.railtime.app.data.provider.thsr.ThsrApiService
 import com.railtime.app.data.provider.thsr.ThsrTimetableMapper
 import com.railtime.app.data.provider.thsr.ThsrWebTimetableProvider
 import com.railtime.app.data.repository.FavoriteRouteRepositoryImpl
+import com.railtime.app.data.repository.SearchHistoryRepositoryImpl
 import com.railtime.app.data.repository.TimetableRepositoryImpl
 import com.railtime.app.data.repository.WidgetConfigRepositoryImpl
 import com.railtime.app.domain.model.RailOperator
 import com.railtime.app.domain.model.log.SystemLogLevel
 import com.railtime.app.domain.model.log.SystemLogSource
-import com.railtime.app.domain.provider.TimetableProviderRegistry
+import com.railtime.app.domain.provider.TransitProviderRegistry
 import com.railtime.app.domain.repository.FavoriteRouteRepository
+import com.railtime.app.domain.repository.SearchHistoryRepository
+import com.railtime.app.domain.repository.TdxCredentialsRepository
 import com.railtime.app.domain.repository.TimetableRepository
 import com.railtime.app.domain.repository.UserPreferencesRepository
 import com.railtime.app.domain.repository.WidgetConfigRepository
@@ -34,10 +46,10 @@ import com.railtime.app.domain.usecase.QueryTimetableUseCase
 import com.railtime.app.feature.result.TimetableResultViewModel
 import com.railtime.app.feature.search.SearchViewModel
 import com.railtime.app.feature.settings.SettingsViewModel
+import com.railtime.app.feature.settings.TdxConfigViewModel
 import com.railtime.app.widget.WidgetAdvanceScheduler
 import com.railtime.app.widget.WidgetConfigViewModel
 import com.railtime.app.widget.WidgetOrchestrator
-import com.railtime.app.widget.WidgetScheduleStore
 import kotlinx.serialization.json.Json
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
@@ -51,6 +63,7 @@ class RailTimeAppGraph(
 ) {
     companion object {
         private const val THSR_BASE_URL = "https://www.thsrc.com.tw/"
+        private const val TDX_BASE_URL = "https://tdx.transportdata.tw/"
     }
 
     val clockProvider: ClockProvider by lazy { TaipeiClockProvider() }
@@ -66,6 +79,10 @@ class RailTimeAppGraph(
 
     val userPreferencesRepository: UserPreferencesRepository by lazy {
         DataStoreUserPreferencesRepository(appContext)
+    }
+
+    val tdxCredentialsRepository: TdxCredentialsRepository by lazy {
+        DataStoreTdxCredentialsRepository(appContext)
     }
 
     val systemLogManager: SystemLogManager by lazy {
@@ -103,28 +120,72 @@ class RailTimeAppGraph(
             appContext,
             RailTimeDatabase::class.java,
             "railtime.db"
-        ).fallbackToDestructiveMigration().build()
+        ).addMigrations(RailTimeDatabase.MIGRATION_3_4).build()
     }
 
     val favoriteRouteRepository: FavoriteRouteRepository by lazy {
         FavoriteRouteRepositoryImpl(database.favoriteRouteDao(), clockProvider)
     }
 
+    val searchHistoryRepository: SearchHistoryRepository by lazy {
+        SearchHistoryRepositoryImpl(database.searchHistoryDao(), clockProvider)
+    }
+
     val widgetConfigRepository: WidgetConfigRepository by lazy {
         WidgetConfigRepositoryImpl(database.widgetConfigDao())
+    }
+
+    val timetableCacheStore: LocalTimetableCacheStore by lazy {
+        RoomTimetableCacheStore(database.timetableCacheDao(), json)
+    }
+
+    val fareCacheStore: LocalFareCacheStore by lazy {
+        RoomFareCacheStore(database.fareCacheDao(), json)
     }
 
     private val networkInterceptor: RailNetworkInterceptor by lazy {
         RailNetworkInterceptor(
             apiLogManager = apiLogManager,
             clockProvider = clockProvider,
-            json = json
+            json = json,
+            stationNameResolver = { op, code ->
+                transitProviderRegistry.resolveStationNameByCode(op, code)
+            }
         )
     }
 
-    private val okHttpClient: OkHttpClient by lazy {
+    private val baseOkHttpClient: OkHttpClient by lazy {
         OkHttpClient.Builder()
             .addInterceptor(networkInterceptor)
+            .connectTimeout(15, TimeUnit.SECONDS)
+            .readTimeout(20, TimeUnit.SECONDS)
+            .writeTimeout(15, TimeUnit.SECONDS)
+            .build()
+    }
+
+    private val tdxAuthApiService: TdxAuthApiService by lazy {
+        Retrofit.Builder()
+            .baseUrl(TDX_BASE_URL)
+            .client(baseOkHttpClient)
+            .addConverterFactory(json.asConverterFactory("application/json".toMediaType()))
+            .build()
+            .create(TdxAuthApiService::class.java)
+    }
+
+    val tdxAuthManager: TdxAuthManager by lazy {
+        TdxAuthManager(
+            authApiService = tdxAuthApiService,
+            credentialsRepository = tdxCredentialsRepository,
+            clockProvider = clockProvider
+        )
+    }
+
+    /** 預留供 Milestone B（台鐵 / 未來 TDX 運具）共用的自動帶 Token OkHttpClient。 */
+    val tdxAuthedOkHttpClient: OkHttpClient by lazy {
+        OkHttpClient.Builder()
+            .addInterceptor(TdxAuthInterceptor(tdxAuthManager))
+            .addInterceptor(networkInterceptor)
+            .authenticator(TdxTokenAuthenticator(tdxAuthManager))
             .connectTimeout(15, TimeUnit.SECONDS)
             .readTimeout(20, TimeUnit.SECONDS)
             .writeTimeout(15, TimeUnit.SECONDS)
@@ -134,7 +195,7 @@ class RailTimeAppGraph(
     private val thsrApiService: ThsrApiService by lazy {
         Retrofit.Builder()
             .baseUrl(THSR_BASE_URL)
-            .client(okHttpClient)
+            .client(baseOkHttpClient)
             .addConverterFactory(json.asConverterFactory("application/json".toMediaType()))
             .build()
             .create(ThsrApiService::class.java)
@@ -145,21 +206,24 @@ class RailTimeAppGraph(
     private val thsrProvider: ThsrWebTimetableProvider by lazy {
         ThsrWebTimetableProvider(
             apiService = thsrApiService,
-            mapper = thsrTimetableMapper
+            mapper = thsrTimetableMapper,
+            timetableCacheStore = timetableCacheStore,
+            fareCacheStore = fareCacheStore,
+            clockProvider = clockProvider
         )
     }
 
-    val timetableProviderRegistry: TimetableProviderRegistry by lazy {
-        TimetableProviderRegistry(
+    val transitProviderRegistry: TransitProviderRegistry by lazy {
+        TransitProviderRegistry(
             providers = mapOf(
                 RailOperator.THSR to thsrProvider
-                // Phase 6: RailOperator.TRA to traProvider
+                // Milestone B (Phase 5): RailOperator.TRA to traProvider
             )
         )
     }
 
     val timetableRepository: TimetableRepository by lazy {
-        TimetableRepositoryImpl(registry = timetableProviderRegistry)
+        TimetableRepositoryImpl(registry = transitProviderRegistry)
     }
 
     val queryTimetableUseCase: QueryTimetableUseCase by lazy {
@@ -168,14 +232,10 @@ class RailTimeAppGraph(
 
     val getUpcomingWidgetTrainsUseCase: GetUpcomingWidgetTrainsUseCase by lazy {
         GetUpcomingWidgetTrainsUseCase(
-            registry = timetableProviderRegistry,
+            registry = transitProviderRegistry,
             timetableRepository = timetableRepository,
             clockProvider = clockProvider
         )
-    }
-
-    val widgetScheduleStore: WidgetScheduleStore by lazy {
-        WidgetScheduleStore(File(appContext.filesDir, "widget_schedules"))
     }
 
     val widgetAdvanceScheduler: WidgetAdvanceScheduler by lazy {
@@ -185,10 +245,10 @@ class RailTimeAppGraph(
     val widgetOrchestrator: WidgetOrchestrator by lazy {
         WidgetOrchestrator(
             appContext = appContext,
-            registry = timetableProviderRegistry,
+            registry = transitProviderRegistry,
             widgetConfigRepository = widgetConfigRepository,
             timetableRepository = timetableRepository,
-            scheduleStore = widgetScheduleStore,
+            timetableCacheStore = timetableCacheStore,
             advanceScheduler = widgetAdvanceScheduler,
             clockProvider = clockProvider
         )
@@ -199,8 +259,9 @@ class RailTimeAppGraph(
         viewModelFactory {
             initializer {
                 SearchViewModel(
-                    registry = timetableProviderRegistry,
+                    registry = transitProviderRegistry,
                     favoriteRouteRepository = favoriteRouteRepository,
+                    searchHistoryRepository = searchHistoryRepository,
                     clockProvider = clockProvider,
                     notificationController = notificationController
                 )
@@ -213,6 +274,19 @@ class RailTimeAppGraph(
             initializer {
                 SettingsViewModel(
                     preferencesRepository = userPreferencesRepository,
+                    tdxCredentialsRepository = tdxCredentialsRepository,
+                    notificationController = notificationController
+                )
+            }
+        }
+    }
+
+    val tdxConfigViewModelFactory: ViewModelProvider.Factory by lazy {
+        viewModelFactory {
+            initializer {
+                TdxConfigViewModel(
+                    credentialsRepository = tdxCredentialsRepository,
+                    authManager = tdxAuthManager,
                     notificationController = notificationController
                 )
             }
@@ -224,7 +298,8 @@ class RailTimeAppGraph(
             initializer {
                 TimetableResultViewModel(
                     route = route,
-                    registry = timetableProviderRegistry,
+                    registry = transitProviderRegistry,
+                    timetableRepository = timetableRepository,
                     queryTimetableUseCase = queryTimetableUseCase,
                     favoriteRouteRepository = favoriteRouteRepository,
                     userPreferencesRepository = userPreferencesRepository,
@@ -239,7 +314,7 @@ class RailTimeAppGraph(
             initializer {
                 WidgetConfigViewModel(
                     appWidgetId = appWidgetId,
-                    registry = timetableProviderRegistry,
+                    registry = transitProviderRegistry,
                     widgetConfigRepository = widgetConfigRepository,
                     widgetOrchestrator = widgetOrchestrator,
                     notificationController = notificationController,

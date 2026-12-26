@@ -15,7 +15,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Train
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
@@ -26,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.sp
 import com.railtime.app.core.designsystem.theme.AppColors
 import com.railtime.app.core.designsystem.theme.AppTypography
 import com.railtime.app.core.designsystem.theme.LocalIsDarkTheme
+import com.railtime.app.core.designsystem.theme.TransitUiMeta
 import com.railtime.app.domain.model.FavoriteRoute
 import com.railtime.app.domain.model.StationId
 
@@ -42,8 +43,8 @@ private val FAVORITE_CARD_SHAPE = RoundedCornerShape(20.dp)
 
 /**
  * 全寬分組卡片式常用路線清單：
- * 點擊僅將起訖站帶入上方搜尋表單（不覆蓋已選日期／時間），
- * 並以品牌橘色文字輕量標示目前表單已套用之路線。
+ * 點擊將起訖站帶入上方搜尋表單（不覆蓋已選日期／時間），
+ * 並以對應運具品牌色標示目前表單已套用之路線。
  */
 @Composable
 fun FavoriteRoutesSection(
@@ -94,8 +95,12 @@ fun FavoriteRoutesSection(
                     }
                     val isApplied = fav.originStationId == activeOriginId &&
                         fav.destinationStationId == activeDestinationId
+                    val accent = TransitUiMeta.accentColorOf(fav.operator)
+                    val icon = TransitUiMeta.iconOf(fav.operator)
                     FavoriteRouteRow(
                         routeText = "${resolveStationName(fav.originStationId)} → ${resolveStationName(fav.destinationStationId)}",
+                        icon = icon,
+                        accentColor = accent,
                         isApplied = isApplied,
                         onClick = { onFavoriteClick(fav) },
                         onRemove = { onRemoveClick(fav) }
@@ -109,6 +114,8 @@ fun FavoriteRoutesSection(
 @Composable
 private fun FavoriteRouteRow(
     routeText: String,
+    icon: ImageVector,
+    accentColor: Color,
     isApplied: Boolean,
     onClick: () -> Unit,
     onRemove: () -> Unit
@@ -130,15 +137,15 @@ private fun FavoriteRouteRow(
             modifier = Modifier
                 .size(38.dp)
                 .background(
-                    color = AppColors.thsrAccent.copy(alpha = if (isDark) 0.18f else 0.12f),
+                    color = accentColor.copy(alpha = if (isDark) 0.18f else 0.12f),
                     shape = CircleShape
                 ),
             contentAlignment = Alignment.Center
         ) {
             Icon(
-                imageVector = Icons.Rounded.Train,
+                imageVector = icon,
                 contentDescription = null,
-                tint = AppColors.thsrAccent,
+                tint = accentColor,
                 modifier = Modifier.size(19.dp)
             )
         }
@@ -150,7 +157,7 @@ private fun FavoriteRouteRow(
             style = AppTypography.tileTitle.copy(
                 fontSize = 15.5.sp,
                 fontWeight = FontWeight.SemiBold,
-                color = if (isApplied) AppColors.thsrAccent else AppColors.textPrimary(isDark)
+                color = if (isApplied) accentColor else AppColors.textPrimary(isDark)
             ),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,

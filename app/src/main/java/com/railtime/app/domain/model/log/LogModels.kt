@@ -55,8 +55,7 @@ data class SystemLogEntry(
 ) : DeletableLog
 
 /**
- * 決定論固定 API 日誌分類（對齊 LensWise / EquityTracker）。
- * 未來 Phase 6 新增台鐵時，僅需新增 `TRA("台鐵")` 並於 URL 規則對應即可。
+ * 決定論固定 API 日誌分類（涵蓋高鐵、台鐵與 TDX 認證）。
  */
 @Serializable
 enum class ApiLogCategory(
@@ -66,6 +65,8 @@ enum class ApiLogCategory(
 ) {
     ALL("全部", "尚無 API 日誌", "發起查詢後將自動紀錄請求與回應"),
     THSR("高鐵", "尚無高鐵日誌", "查詢高鐵時刻表後將顯示於此"),
+    TRA("台鐵", "尚無台鐵日誌", "查詢台鐵時刻表後將顯示於此"),
+    TDX_AUTH("認證", "尚無認證日誌", "TDX 憑證驗證紀錄將顯示於此"),
     OTHER("其他", "尚無其他日誌", "其他網路請求紀錄將顯示於此");
 
     companion object {

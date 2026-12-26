@@ -11,6 +11,9 @@ interface FavoriteRouteDao {
     @Query("SELECT * FROM favorite_routes ORDER BY createdAtEpochMillis DESC")
     fun observeAll(): Flow<List<FavoriteRouteEntity>>
 
+    @Query("SELECT * FROM favorite_routes WHERE operatorCode = :operatorCode ORDER BY createdAtEpochMillis DESC")
+    fun observeByOperator(operatorCode: String): Flow<List<FavoriteRouteEntity>>
+
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insert(entity: FavoriteRouteEntity)
 
@@ -22,6 +25,24 @@ interface FavoriteRouteDao {
 
     @Query("DELETE FROM favorite_routes WHERE id = :id")
     suspend fun deleteById(id: Long)
+}
+
+@Dao
+interface SearchHistoryDao {
+    @Query(
+        "SELECT * FROM search_history WHERE operatorCode = :operatorCode " +
+            "ORDER BY lastSearchedAtEpochMillis DESC LIMIT :limit"
+    )
+    fun observeByOperator(operatorCode: String, limit: Int): Flow<List<SearchHistoryEntity>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsert(entity: SearchHistoryEntity)
+
+    @Query("DELETE FROM search_history WHERE id = :id")
+    suspend fun deleteById(id: Long)
+
+    @Query("DELETE FROM search_history WHERE operatorCode = :operatorCode")
+    suspend fun clearByOperator(operatorCode: String)
 }
 
 @Dao
@@ -45,5 +66,32 @@ interface WidgetConfigDao {
     suspend fun deleteNotIn(activeIds: List<Int>)
 
     @Query("DELETE FROM widget_configs")
+    suspend fun deleteAll()
+}
+
+@Dao
+interface TimetableCacheDao {
+    @Query("SELECT * FROM daily_timetable_cache WHERE cacheKey = :cacheKey LIMIT 1")
+    suspend fun getByKey(cacheKey: String): DailyTimetableCacheEntity?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsert(entity: DailyTimetableCacheEntity)
+
+    @Query("DELETE FROM daily_timetable_cache WHERE serviceDateIso < :todayIso")
+    suspend fun deleteExpiredBefore(todayIso: String)
+
+    @Query("DELETE FROM daily_timetable_cache")
+    suspend fun deleteAll()
+}
+
+@Dao
+interface FareCacheDao {
+    @Query("SELECT * FROM fare_cache WHERE cacheKey = :cacheKey LIMIT 1")
+    suspend fun getByKey(cacheKey: String): FareCacheEntity?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsert(entity: FareCacheEntity)
+
+    @Query("DELETE FROM fare_cache")
     suspend fun deleteAll()
 }

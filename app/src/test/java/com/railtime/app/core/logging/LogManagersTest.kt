@@ -1,7 +1,6 @@
 package com.railtime.app.core.logging
 
 import com.railtime.app.core.time.ClockProvider
-import com.railtime.app.domain.model.FareCabin
 import com.railtime.app.domain.model.UserPreferences
 import com.railtime.app.domain.model.log.ApiLogCategory
 import com.railtime.app.domain.model.log.ApiLogRecord
@@ -37,7 +36,7 @@ class LogManagersTest {
         override val preferences: Flow<UserPreferences> = flow
         override suspend fun getCurrentPreferences(): UserPreferences = flow.value
         override suspend fun setDarkMode(enabled: Boolean) = Unit
-        override suspend fun setPreferredFareCabin(cabin: FareCabin) = Unit
+        override suspend fun setPreferredFareTierId(tierId: String) = Unit
         override suspend fun setShowNonStopStations(enabled: Boolean) = Unit
         override suspend fun setSystemLogEnabled(enabled: Boolean) = Unit
         override suspend fun setApiLogEnabled(enabled: Boolean) = Unit

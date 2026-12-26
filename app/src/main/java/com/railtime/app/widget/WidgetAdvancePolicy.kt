@@ -1,9 +1,17 @@
 package com.railtime.app.widget
 
-import com.railtime.app.domain.model.TrainExtras
 import com.railtime.app.domain.model.TrainService
 import java.time.LocalDateTime
 import java.time.ZoneId
+
+data class WidgetTrainItem(
+    val trainNumber: String,
+    val departureIso: String,
+    val arrivalIso: String,
+    val durationMinutes: Long,
+    val secondaryBadge: String = "",
+    val arrivesNextDay: Boolean = false
+)
 
 /**
  * 純函式桌面小工具推進策略（零 Android / Compose 依賴，100% 可單元測試）：
@@ -21,7 +29,7 @@ object WidgetAdvancePolicy {
                 departureIso = train.departureDateTime.toString(),
                 arrivalIso = train.arrivalDateTime.toString(),
                 durationMinutes = train.duration.toMinutes().coerceAtLeast(0L),
-                nonReservedCar = (train.extras as? TrainExtras.Thsr)?.nonReservedCar.orEmpty().trim(),
+                secondaryBadge = train.extras.widgetSecondaryBadge.orEmpty(),
                 arrivesNextDay = train.arrivesNextDay
             )
         }

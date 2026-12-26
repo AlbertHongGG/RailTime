@@ -37,24 +37,27 @@ private val BADGE_SHAPE = RoundedCornerShape(8.dp)
 
 /**
  * 預建不可變卡片色盤與文字樣式表：
- * 由列表層級依 [isDark] 建構一次，滑動期間每張 [TrainCard] 零 [TextStyle.copy] 物件分配。
+ * 依 [isDark] 與運具 [accentColor] 建構一次，滑動期間每張 [TrainCard] 零 [TextStyle.copy] 物件分配。
  */
 @Immutable
-class TrainCardStyleSet(isDark: Boolean) {
+class TrainCardStyleSet(isDark: Boolean, accentColor: Color) {
     val surfaceColor: Color = AppColors.surface(isDark)
     val nextUpcomingBorder: BorderStroke = BorderStroke(
         1.5.dp,
-        AppColors.thsrAccent.copy(alpha = if (isDark) 0.72f else 0.62f)
+        accentColor.copy(alpha = if (isDark) 0.72f else 0.62f)
     )
 
-    val activeAccent: Color = AppColors.thsrAccent
-    val departedAccent: Color = AppColors.thsrAccent.copy(alpha = 0.42f)
+    val activeAccent: Color = accentColor
+    val departedAccent: Color = accentColor.copy(alpha = 0.42f)
 
-    val activeBadgeBg: Color = AppColors.thsrAccent.copy(alpha = if (isDark) 0.20f else 0.12f)
-    val departedBadgeBg: Color = AppColors.thsrAccent.copy(alpha = if (isDark) 0.10f else 0.06f)
+    val activeBadgeBg: Color = accentColor.copy(alpha = if (isDark) 0.20f else 0.12f)
+    val departedBadgeBg: Color = accentColor.copy(alpha = if (isDark) 0.10f else 0.06f)
 
-    val activeNonReservedBg: Color = AppColors.surfaceElevated(isDark)
-    val departedNonReservedBg: Color = AppColors.surfaceElevated(isDark).copy(alpha = 0.58f)
+    val activeSecondaryBg: Color = AppColors.surfaceElevated(isDark)
+    val departedSecondaryBg: Color = AppColors.surfaceElevated(isDark).copy(alpha = 0.58f)
+
+    val suspendedBadgeBg: Color = AppColors.danger.copy(alpha = if (isDark) 0.22f else 0.12f)
+    val suspendedBadgeStyle: TextStyle = AppTypography.badge.copy(color = AppColors.danger)
 
     val activeLineColor: Color = AppColors.divider(isDark).copy(alpha = if (isDark) 0.25f else 0.18f)
     val departedLineColor: Color = AppColors.divider(isDark).copy(alpha = 0.12f)
@@ -79,11 +82,11 @@ class TrainCardStyleSet(isDark: Boolean) {
     val activeTrainBadgeStyle: TextStyle = AppTypography.badge.copy(color = activeAccent)
     val departedTrainBadgeStyle: TextStyle = AppTypography.badge.copy(color = departedAccent)
 
-    val activeNonReservedStyle: TextStyle = AppTypography.badge.copy(
+    val activeSecondaryStyle: TextStyle = AppTypography.badge.copy(
         fontWeight = FontWeight.Medium,
         color = AppColors.textSecondary(isDark)
     )
-    val departedNonReservedStyle: TextStyle = AppTypography.badge.copy(
+    val departedSecondaryStyle: TextStyle = AppTypography.badge.copy(
         fontWeight = FontWeight.Medium,
         color = AppColors.textSecondary(isDark).copy(alpha = 0.48f)
     )
@@ -103,15 +106,9 @@ class TrainCardStyleSet(isDark: Boolean) {
 }
 
 @Composable
-fun rememberTrainCardStyleSet(isDark: Boolean): TrainCardStyleSet =
-    remember(isDark) { TrainCardStyleSet(isDark) }
+fun rememberTrainCardStyleSet(isDark: Boolean, accentColor: Color): TrainCardStyleSet =
+    remember(isDark, accentColor) { TrainCardStyleSet(isDark, accentColor) }
 
-/**
- * 極致輕量車次卡片：
- * - 僅下一班未發車班次加上品牌色外框，已發車與一般卡片皆保持純淨無外框。
- * - 全程使用 `background(color, shape)` 與單一 `Canvas` 繪製時間連線，消除多層 Skia clip 與 GPU `saveLayer`。
- * - 消費預建 [TrainCardStyleSet]，滑動期間零 `TextStyle.copy()` 配置。
- */
 @Composable
 fun TrainCard(
     model: TrainCardUiModel,
@@ -119,9 +116,9 @@ fun TrainCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val isDeparted = model.isDeparted
-    val dotColor = if (isDeparted) styles.departedAccent else styles.activeAccent
-    val lineColor = if (isDeparted) styles.departedLineColor else styles.activeLineColor
+    val isMuted = model.isDeparted || model.isSuspended
+    val dotColor = if (isMuted) styles.departedAccent else styles.activeAccent
+    val lineColor = if (isMuted) styles.departedLineColor else styles.activeLineColor
 
     val containerModifier = modifier
         .fillMaxWidth()
@@ -138,7 +135,6 @@ fun TrainCard(
         .padding(horizontal = 16.dp, vertical = 14.dp)
 
     Column(modifier = containerModifier) {
-        // Top Row: Train No + Non-reserved Car | Departed marker
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
@@ -151,35 +147,46 @@ fun TrainCard(
                 Box(
                     modifier = Modifier
                         .background(
-                            color = if (isDeparted) styles.departedBadgeBg else styles.activeBadgeBg,
+                            color = if (isMuted) styles.departedBadgeBg else styles.activeBadgeBg,
                             shape = BADGE_SHAPE
                         )
                         .padding(horizontal = 8.dp, vertical = 3.dp)
                 ) {
                     Text(
-                        text = model.trainBadgeText,
-                        style = if (isDeparted) styles.departedTrainBadgeStyle else styles.activeTrainBadgeStyle
+                        text = model.primaryBadgeText,
+                        style = if (isMuted) styles.departedTrainBadgeStyle else styles.activeTrainBadgeStyle
                     )
                 }
 
-                if (model.nonReservedCarText != null) {
+                if (model.secondaryBadgeText != null) {
                     Box(
                         modifier = Modifier
                             .background(
-                                color = if (isDeparted) styles.departedNonReservedBg else styles.activeNonReservedBg,
+                                color = if (isMuted) styles.departedSecondaryBg else styles.activeSecondaryBg,
                                 shape = BADGE_SHAPE
                             )
                             .padding(horizontal = 8.dp, vertical = 3.dp)
                     ) {
                         Text(
-                            text = model.nonReservedCarText,
-                            style = if (isDeparted) styles.departedNonReservedStyle else styles.activeNonReservedStyle
+                            text = model.secondaryBadgeText,
+                            style = if (isMuted) styles.departedSecondaryStyle else styles.activeSecondaryStyle
                         )
                     }
                 }
             }
 
-            if (isDeparted) {
+            if (model.isSuspended) {
+                Box(
+                    modifier = Modifier
+                        .background(color = styles.suspendedBadgeBg, shape = BADGE_SHAPE)
+                        .padding(horizontal = 8.dp, vertical = 3.dp)
+                ) {
+                    Text(
+                        text = "停駛",
+                        style = styles.suspendedBadgeStyle
+                    )
+                }
+            } else if (model.isDeparted) {
                 Text(
                     text = "已發車",
                     style = styles.departedStatusStyle
@@ -189,7 +196,6 @@ fun TrainCard(
 
         Spacer(modifier = Modifier.height(10.dp))
 
-        // Main Row: Departure --- Duration ---> Arrival
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
@@ -197,11 +203,11 @@ fun TrainCard(
             Column(horizontalAlignment = Alignment.Start) {
                 Text(
                     text = model.departureTimeText,
-                    style = if (isDeparted) styles.departedTimeStyle else styles.activeTimeStyle
+                    style = if (isMuted) styles.departedTimeStyle else styles.activeTimeStyle
                 )
                 Text(
                     text = model.originName,
-                    style = if (isDeparted) styles.departedCaptionStyle else styles.activeCaptionStyle
+                    style = if (isMuted) styles.departedCaptionStyle else styles.activeCaptionStyle
                 )
             }
 
@@ -213,7 +219,7 @@ fun TrainCard(
             ) {
                 Text(
                     text = model.durationText,
-                    style = if (isDeparted) styles.departedDurationStyle else styles.activeDurationStyle
+                    style = if (isMuted) styles.departedDurationStyle else styles.activeDurationStyle
                 )
                 Spacer(modifier = Modifier.height(5.dp))
                 Canvas(
@@ -246,19 +252,19 @@ fun TrainCard(
                 Row(verticalAlignment = Alignment.Top) {
                     Text(
                         text = model.arrivalTimeText,
-                        style = if (isDeparted) styles.departedTimeStyle else styles.activeTimeStyle
+                        style = if (isMuted) styles.departedTimeStyle else styles.activeTimeStyle
                     )
                     if (model.arrivesNextDay) {
                         Spacer(modifier = Modifier.width(3.dp))
                         Text(
                             text = "+1",
-                            style = if (isDeparted) styles.departedNextDayStyle else styles.activeNextDayStyle
+                            style = if (isMuted) styles.departedNextDayStyle else styles.activeNextDayStyle
                         )
                     }
                 }
                 Text(
                     text = model.destinationName,
-                    style = if (isDeparted) styles.departedCaptionStyle else styles.activeCaptionStyle
+                    style = if (isMuted) styles.departedCaptionStyle else styles.activeCaptionStyle
                 )
             }
         }

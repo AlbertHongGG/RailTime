@@ -2,19 +2,29 @@ package com.railtime.app.feature.search
 
 import com.railtime.app.core.designsystem.notification.NotificationController
 import com.railtime.app.core.time.ClockProvider
+import com.railtime.app.data.provider.thsr.ThsrFilterPolicy
 import com.railtime.app.data.provider.thsr.ThsrStationCatalog
-import com.railtime.app.domain.model.DailyTimetableData
+import com.railtime.app.domain.model.DailyTimetable
+import com.railtime.app.domain.model.FareOption
 import com.railtime.app.domain.model.FavoriteRoute
 import com.railtime.app.domain.model.RailOperator
+import com.railtime.app.domain.model.SearchHistoryEntry
 import com.railtime.app.domain.model.Station
 import com.railtime.app.domain.model.StationId
-import com.railtime.app.domain.provider.TimetableProvider
-import com.railtime.app.domain.provider.TimetableProviderRegistry
+import com.railtime.app.domain.model.TrainDetail
+import com.railtime.app.domain.model.TrainService
+import com.railtime.app.domain.provider.StationPickerStyle
+import com.railtime.app.domain.provider.TransitDescriptor
+import com.railtime.app.domain.provider.TransitFilterPolicy
+import com.railtime.app.domain.provider.TransitProvider
+import com.railtime.app.domain.provider.TransitProviderRegistry
 import com.railtime.app.domain.repository.FavoriteRouteRepository
+import com.railtime.app.domain.repository.SearchHistoryRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
@@ -37,26 +47,53 @@ class SearchViewModelTest {
         override fun nowInstant(): Instant = Instant.parse("2026-12-25T10:00:00Z")
     }
 
-    private val fakeProvider = object : TimetableProvider {
-        override val operator: RailOperator = RailOperator.THSR
+    private val fakeProvider = object : TransitProvider {
+        override val descriptor: TransitDescriptor = TransitDescriptor(
+            operator = RailOperator.THSR,
+            maxAdvanceDays = 29,
+            stationPickerStyle = StationPickerStyle.LINEAR_AXIS,
+            supportsNonStopStations = true,
+            supportsFares = true
+        )
+        override val filterPolicy: TransitFilterPolicy = ThsrFilterPolicy()
         override fun getStations(): List<Station> = ThsrStationCatalog.stations
         override fun defaultOrigin(): Station = ThsrStationCatalog.defaultOrigin
         override fun defaultDestination(): Station = ThsrStationCatalog.defaultDestination
-        override suspend fun fetchDailyTimetable(
+        override suspend fun getDailyTimetable(
             origin: Station,
             destination: Station,
-            date: LocalDate
-        ): Result<DailyTimetableData> = error("Not used")
+            date: LocalDate,
+            forceRefresh: Boolean
+        ): Result<DailyTimetable> = error("Not used")
+
+        override suspend fun getTrainDetail(service: TrainService): Result<TrainDetail> = error("Not used")
+        override suspend fun getFares(
+            origin: Station,
+            destination: Station,
+            date: LocalDate,
+            forceRefresh: Boolean
+        ): Result<List<FareOption>> = error("Not used")
     }
 
-    private val fakeRegistry = TimetableProviderRegistry(mapOf(RailOperator.THSR to fakeProvider))
+    private val fakeRegistry = TransitProviderRegistry(mapOf(RailOperator.THSR to fakeProvider))
 
     private class FakeFavoriteRepo : FavoriteRouteRepository {
         private val flow = MutableStateFlow<List<FavoriteRoute>>(emptyList())
         override fun observeFavorites(): Flow<List<FavoriteRoute>> = flow
+        override fun observeByOperator(operator: RailOperator): Flow<List<FavoriteRoute>> =
+            flow.map { list -> list.filter { it.operator == operator } }
         override suspend fun addFavorite(operator: RailOperator, originId: StationId, destinationId: StationId) = Unit
         override suspend fun removeFavorite(operator: RailOperator, originId: StationId, destinationId: StationId) = Unit
         override suspend fun removeFavoriteById(id: Long) = Unit
+    }
+
+    private class FakeHistoryRepo : SearchHistoryRepository {
+        private val flow = MutableStateFlow<List<SearchHistoryEntry>>(emptyList())
+        override fun observeByOperator(operator: RailOperator, limit: Int): Flow<List<SearchHistoryEntry>> =
+            flow.map { list -> list.filter { it.operator == operator }.take(limit) }
+        override suspend fun recordSearch(operator: RailOperator, originId: StationId, destinationId: StationId) = Unit
+        override suspend fun removeById(id: Long) = Unit
+        override suspend fun clearByOperator(operator: RailOperator) = Unit
     }
 
     @Before
@@ -74,6 +111,7 @@ class SearchViewModelTest {
         val vm = SearchViewModel(
             registry = fakeRegistry,
             favoriteRouteRepository = FakeFavoriteRepo(),
+            searchHistoryRepository = FakeHistoryRepo(),
             clockProvider = fakeClock,
             notificationController = NotificationController(dispatcher = testDispatcher)
         )
@@ -110,6 +148,7 @@ class SearchViewModelTest {
         val vm = SearchViewModel(
             registry = fakeRegistry,
             favoriteRouteRepository = FakeFavoriteRepo(),
+            searchHistoryRepository = FakeHistoryRepo(),
             clockProvider = fakeClock,
             notificationController = NotificationController(dispatcher = testDispatcher)
         )

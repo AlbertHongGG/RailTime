@@ -44,7 +44,7 @@ private val FIELD_PILL_SHAPE = RoundedCornerShape(14.dp)
 private val CTA_SHAPE = RoundedCornerShape(16.dp)
 
 /**
- * 一體化搜尋主卡片：複用共用元件 [RouteEndpointSelector]，與小工具設定頁保持 100% 視覺一致。
+ * 一體化搜尋主卡片：複用共用元件 [RouteEndpointSelector]，並依運具動態切換品牌色 [accentColor]。
  */
 @Composable
 fun RouteSearchCard(
@@ -52,6 +52,7 @@ fun RouteSearchCard(
     destinationStation: Station,
     dateText: String,
     timeText: String?,
+    accentColor: Color,
     onOriginClick: () -> Unit,
     onDestinationClick: () -> Unit,
     onSwapStations: () -> Unit,
@@ -86,12 +87,12 @@ fun RouteSearchCard(
                 destinationStation = destinationStation,
                 onOriginClick = onOriginClick,
                 onDestinationClick = onDestinationClick,
-                onSwapStations = onSwapStations
+                onSwapStations = onSwapStations,
+                accentColor = accentColor
             )
 
             Spacer(modifier = Modifier.height(18.dp))
 
-            // Date + Time Row
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -112,7 +113,7 @@ fun RouteSearchCard(
                     Icon(
                         imageVector = Icons.Rounded.CalendarToday,
                         contentDescription = null,
-                        tint = AppColors.thsrAccent,
+                        tint = accentColor,
                         modifier = Modifier.size(16.dp)
                     )
                     Spacer(modifier = Modifier.width(8.dp))
@@ -135,7 +136,7 @@ fun RouteSearchCard(
                         .weight(1f)
                         .clip(FIELD_PILL_SHAPE)
                         .background(
-                            if (hasTime) AppColors.thsrAccent.copy(alpha = 0.14f)
+                            if (hasTime) accentColor.copy(alpha = 0.14f)
                             else AppColors.surfaceElevated(isDark)
                         )
                         .clickable {
@@ -148,7 +149,7 @@ fun RouteSearchCard(
                     Icon(
                         imageVector = Icons.Rounded.Schedule,
                         contentDescription = null,
-                        tint = if (hasTime) AppColors.thsrAccent else AppColors.textSecondary(isDark),
+                        tint = if (hasTime) accentColor else AppColors.textSecondary(isDark),
                         modifier = Modifier.size(16.dp)
                     )
                     Spacer(modifier = Modifier.width(8.dp))
@@ -159,7 +160,7 @@ fun RouteSearchCard(
                             fontSize = 14.sp,
                             fontWeight = FontWeight.Medium,
                             fontFeatureSettings = "tnum",
-                            color = if (hasTime) AppColors.thsrAccent else AppColors.textPrimary(isDark)
+                            color = if (hasTime) accentColor else AppColors.textPrimary(isDark)
                         ),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -168,7 +169,7 @@ fun RouteSearchCard(
                         Icon(
                             imageVector = Icons.Rounded.Close,
                             contentDescription = "清除時間",
-                            tint = AppColors.thsrAccent,
+                            tint = accentColor,
                             modifier = Modifier
                                 .size(16.dp)
                                 .clickable(onClick = onClearTime)
@@ -179,12 +180,11 @@ fun RouteSearchCard(
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            // Primary Search CTA
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(CTA_SHAPE)
-                    .background(AppColors.thsrAccent)
+                    .background(accentColor)
                     .clickable {
                         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                         onSearchClick()

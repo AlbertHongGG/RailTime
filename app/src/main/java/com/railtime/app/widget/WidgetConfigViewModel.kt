@@ -9,7 +9,8 @@ import com.railtime.app.domain.model.WidgetConfig
 import com.railtime.app.domain.model.WidgetThemeStyle
 import com.railtime.app.domain.model.log.RailLogger
 import com.railtime.app.domain.model.log.SystemLogSource
-import com.railtime.app.domain.provider.TimetableProviderRegistry
+import com.railtime.app.domain.provider.StationPickerStyle
+import com.railtime.app.domain.provider.TransitProviderRegistry
 import com.railtime.app.domain.repository.WidgetConfigRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -19,20 +20,22 @@ import kotlinx.coroutines.launch
 
 data class WidgetConfigUiState(
     val appWidgetId: Int,
+    val availableOperators: List<RailOperator>,
     val operator: RailOperator,
+    val stationPickerStyle: StationPickerStyle,
     val stations: List<Station>,
     val origin: Station,
     val destination: Station,
     val displayCount: Int = 4,
     val themeStyle: WidgetThemeStyle = WidgetThemeStyle.SYSTEM,
-    val showNonReservedCar: Boolean = true,
+    val showSecondaryBadge: Boolean = true,
     val isSaving: Boolean = false,
     val isSaved: Boolean = false
 )
 
 class WidgetConfigViewModel(
     private val appWidgetId: Int,
-    private val registry: TimetableProviderRegistry,
+    private val registry: TransitProviderRegistry,
     private val widgetConfigRepository: WidgetConfigRepository,
     private val widgetOrchestrator: WidgetOrchestrator,
     private val notificationController: NotificationController,
@@ -45,30 +48,49 @@ class WidgetConfigViewModel(
     init {
         viewModelScope.launch {
             val existing = widgetConfigRepository.getByWidgetId(appWidgetId) ?: return@launch
-            val provider = registry.getProvider(existing.operator)
+            val provider = registry.findProvider(existing.operator) ?: return@launch
             _uiState.update { state ->
                 state.copy(
                     operator = existing.operator,
+                    stationPickerStyle = provider.descriptor.stationPickerStyle,
                     stations = provider.getStations(),
                     origin = registry.findStation(existing.originStationId) ?: provider.defaultOrigin(),
                     destination = registry.findStation(existing.destinationStationId) ?: provider.defaultDestination(),
                     displayCount = existing.displayCount,
                     themeStyle = existing.themeStyle,
-                    showNonReservedCar = existing.showNonReservedCar
+                    showSecondaryBadge = existing.showSecondaryBadge
                 )
             }
         }
     }
 
     private fun buildDefaultState(): WidgetConfigUiState {
-        val provider = registry.getProvider(RailOperator.THSR)
+        val operators = registry.availableOperators
+        val defaultOp = operators.firstOrNull() ?: RailOperator.THSR
+        val provider = registry.getProvider(defaultOp)
         return WidgetConfigUiState(
             appWidgetId = appWidgetId,
-            operator = RailOperator.THSR,
+            availableOperators = operators,
+            operator = defaultOp,
+            stationPickerStyle = provider.descriptor.stationPickerStyle,
             stations = provider.getStations(),
             origin = provider.defaultOrigin(),
             destination = provider.defaultDestination()
         )
+    }
+
+    fun selectOperator(operator: RailOperator) {
+        if (_uiState.value.operator == operator) return
+        val provider = registry.getProvider(operator)
+        _uiState.update {
+            it.copy(
+                operator = operator,
+                stationPickerStyle = provider.descriptor.stationPickerStyle,
+                stations = provider.getStations(),
+                origin = provider.defaultOrigin(),
+                destination = provider.defaultDestination()
+            )
+        }
     }
 
     fun selectOrigin(station: Station) {
@@ -99,8 +121,8 @@ class WidgetConfigViewModel(
         _uiState.update { it.copy(displayCount = count) }
     }
 
-    fun setShowNonReservedCar(show: Boolean) {
-        _uiState.update { it.copy(showNonReservedCar = show) }
+    fun setShowSecondaryBadge(show: Boolean) {
+        _uiState.update { it.copy(showSecondaryBadge = show) }
     }
 
     fun save() {
@@ -116,14 +138,14 @@ class WidgetConfigViewModel(
                 destinationStationId = current.destination.id,
                 displayCount = current.displayCount,
                 themeStyle = current.themeStyle,
-                showNonReservedCar = current.showNonReservedCar
+                showSecondaryBadge = current.showSecondaryBadge
             )
             runCatching {
                 widgetOrchestrator.saveAndApplyConfig(config)
             }.onSuccess {
                 railLogger.success(
                     SystemLogSource.WIDGET,
-                    "已更新小工具（${current.origin.nameZh} → ${current.destination.nameZh}）"
+                    "已更新小工具（${current.operator.shortNameZh} · ${current.origin.nameZh} → ${current.destination.nameZh}）"
                 )
                 _uiState.update { it.copy(isSaving = false, isSaved = true) }
             }.onFailure {

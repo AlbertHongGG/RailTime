@@ -16,16 +16,13 @@ class FavoriteRouteRepositoryImpl(
 ) : FavoriteRouteRepository {
 
     override fun observeFavorites(): Flow<List<FavoriteRoute>> = dao.observeAll().map { list ->
-        list.map {
-            FavoriteRoute(
-                id = it.id,
-                operator = RailOperator.fromCode(it.operatorCode),
-                originStationId = StationId(it.originStationId),
-                destinationStationId = StationId(it.destinationStationId),
-                createdAtEpochMillis = it.createdAtEpochMillis
-            )
-        }
+        list.map { it.toDomain() }
     }
+
+    override fun observeByOperator(operator: RailOperator): Flow<List<FavoriteRoute>> =
+        dao.observeByOperator(operator.code).map { list ->
+            list.map { it.toDomain() }
+        }
 
     override suspend fun addFavorite(
         operator: RailOperator,
@@ -53,4 +50,12 @@ class FavoriteRouteRepositoryImpl(
     override suspend fun removeFavoriteById(id: Long) {
         dao.deleteById(id)
     }
+
+    private fun FavoriteRouteEntity.toDomain(): FavoriteRoute = FavoriteRoute(
+        id = id,
+        operator = RailOperator.fromCode(operatorCode),
+        originStationId = StationId(originStationId),
+        destinationStationId = StationId(destinationStationId),
+        createdAtEpochMillis = createdAtEpochMillis
+    )
 }

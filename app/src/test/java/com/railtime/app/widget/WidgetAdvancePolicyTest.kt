@@ -19,7 +19,7 @@ class WidgetAdvancePolicyTest {
             departureIso = dep.toString(),
             arrivalIso = dep.plusMinutes(100).toString(),
             durationMinutes = 100L,
-            nonReservedCar = "10-12"
+            secondaryBadge = "自由 10-12"
         )
     }
 

@@ -5,8 +5,7 @@ import java.net.SocketTimeoutException
 import java.net.UnknownHostException
 
 /**
- * 封閉式領域錯誤模型：將底層網路、逾時、伺服器維護與解析例外轉譯為清晰可懂的繁體中文使用者訊息，
- * 避免原始英文技術堆疊外洩至 UI 或桌面小工具。
+ * 封閉式領域錯誤模型：將底層網路、逾時、憑證、限流與解析例外轉譯為清晰可懂的繁體中文訊息。
  */
 sealed interface RailError {
     val userMessage: String
@@ -23,9 +22,22 @@ sealed interface RailError {
         override val userMessage: String = "官方伺服器回應逾時，請稍後再試"
     }
 
+    data class CredentialsMissing(val providerName: String) : RailError {
+        override val userMessage: String = "尚未設定 $providerName API 憑證，請前往設定頁完成設定"
+    }
+
+    data class AuthFailed(val detail: String? = null) : RailError {
+        override val userMessage: String = detail?.takeIf { it.isNotBlank() }
+            ?: "API 憑證驗證失敗，請確認 Client ID 與 Client Secret 是否正確"
+    }
+
+    data object RateLimited : RailError {
+        override val userMessage: String = "API 請求頻率已達上限，請稍後再試"
+    }
+
     data class ServerError(val detail: String?) : RailError {
         override val userMessage: String = detail?.takeIf { it.isNotBlank() }
-            ?: "高鐵官方系統暫時無法服務，請稍後再試"
+            ?: "官方時刻表系統暫時無法服務，請稍後再試"
     }
 
     data object ParseFailure : RailError {

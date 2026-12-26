@@ -36,21 +36,61 @@ import com.railtime.app.core.designsystem.theme.AppColors
 import com.railtime.app.core.designsystem.theme.AppTypography
 import com.railtime.app.core.designsystem.theme.LocalIsDarkTheme
 import com.railtime.app.domain.model.Station
+import com.railtime.app.domain.provider.StationPickerStyle
 
 /**
- * 車站選擇下拉面板：
- * 統一採用單一品牌點綴色 [accentColor] 繪製軸線與所有節點，
- * 僅以圓點大小（13dp vs 6dp）區分當前選中站，點擊對端車站會自動智慧互換。
+ * 選站抽屜策略分派入口：
+ * 依運具 [StationPickerStyle] 分派至獨立實作，避免把高鐵 12 站縱向軸線與台鐵 241 站搜尋分組強行混寫於同一個元件。
  */
 @Composable
 fun StationPickerSheet(
     title: String,
+    style: StationPickerStyle,
     stations: List<Station>,
     selectedStation: Station?,
     oppositeStation: Station?,
+    accentColor: Color,
     onSelect: (Station) -> Unit,
-    onDismiss: () -> Unit,
-    accentColor: Color = AppColors.thsrAccent
+    onDismiss: () -> Unit
+) {
+    when (style) {
+        StationPickerStyle.LINEAR_AXIS -> LinearStationPickerSheet(
+            title = title,
+            stations = stations,
+            selectedStation = selectedStation,
+            oppositeStation = oppositeStation,
+            accentColor = accentColor,
+            onSelect = onSelect,
+            onDismiss = onDismiss
+        )
+
+        // Milestone B (Phase 6) 將實作獨立的 GroupedStationPickerSheet（搜尋列 + 縣市分組）
+        StationPickerStyle.SEARCHABLE_GROUPED -> LinearStationPickerSheet(
+            title = title,
+            stations = stations,
+            selectedStation = selectedStation,
+            oppositeStation = oppositeStation,
+            accentColor = accentColor,
+            onSelect = onSelect,
+            onDismiss = onDismiss
+        )
+    }
+}
+
+/**
+ * 線型少站選站面板（高鐵專屬）：
+ * 統一採用單一品牌點綴色 [accentColor] 繪製軸線與所有節點，
+ * 僅以圓點大小（13dp vs 6dp）區分當前選中站，點擊對端車站會自動智慧互換。
+ */
+@Composable
+fun LinearStationPickerSheet(
+    title: String,
+    stations: List<Station>,
+    selectedStation: Station?,
+    oppositeStation: Station?,
+    accentColor: Color,
+    onSelect: (Station) -> Unit,
+    onDismiss: () -> Unit
 ) {
     val isDark = LocalIsDarkTheme.current
     val haptic = LocalHapticFeedback.current
@@ -91,7 +131,6 @@ fun StationPickerSheet(
                         .padding(horizontal = 12.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    // Unified accent vertical rail axis (size indicates active selection)
                     Column(
                         modifier = Modifier.width(24.dp),
                         horizontalAlignment = Alignment.CenterHorizontally

@@ -1,6 +1,5 @@
 package com.railtime.app.data.provider.thsr
 
-import com.railtime.app.domain.model.FareCabin
 import com.railtime.app.domain.model.StopSegmentRole
 import com.railtime.app.domain.model.TrainExtras
 import org.junit.Assert.assertEquals
@@ -13,7 +12,7 @@ class ThsrTimetableMapperTest {
     private val mapper = ThsrTimetableMapper()
 
     @Test
-    fun `maps southbound trains, excludes previous-day departed cross-night train, and parses typed fares`() {
+    fun `maps southbound trains, excludes previous-day departed cross-night train, and parses fares`() {
         val origin = ThsrStationCatalog.findByCode("TaiPei")!!
         val dest = ThsrStationCatalog.findByCode("TaiNan")!!
         val requestedDate = LocalDate.of(2026, 12, 25)
@@ -82,13 +81,14 @@ class ThsrTimetableMapperTest {
 
         val extras = train.extras as TrainExtras.Thsr
         assertEquals("8-12", extras.nonReservedCar)
+        assertEquals("自由座 8-12", extras.secondaryBadge)
 
         assertEquals(3, result.fares.size)
-        assertEquals(FareCabin.STANDARD, result.fares[0].cabin)
+        assertEquals(ThsrFareTier.STANDARD.tierId, result.fares[0].tierId)
         assertEquals(1350, result.fares[0].fullPrice)
-        assertEquals(FareCabin.BUSINESS, result.fares[1].cabin)
+        assertEquals(ThsrFareTier.BUSINESS.tierId, result.fares[1].tierId)
         assertEquals(2230, result.fares[1].fullPrice)
-        assertEquals(FareCabin.UNRESERVED, result.fares[2].cabin)
+        assertEquals(ThsrFareTier.UNRESERVED.tierId, result.fares[2].tierId)
         assertEquals(1305, result.fares[2].fullPrice)
     }
 

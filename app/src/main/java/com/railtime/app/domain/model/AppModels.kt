@@ -8,6 +8,14 @@ data class FavoriteRoute(
     val createdAtEpochMillis: Long
 )
 
+data class SearchHistoryEntry(
+    val id: Long = 0L,
+    val operator: RailOperator,
+    val originStationId: StationId,
+    val destinationStationId: StationId,
+    val lastSearchedAtEpochMillis: Long
+)
+
 enum class WidgetThemeStyle(val displayName: String) {
     SYSTEM("跟隨系統"),
     DARK("深色質感"),
@@ -28,16 +36,30 @@ data class WidgetConfig(
     val destinationStationId: StationId,
     val displayCount: Int = 4,
     val themeStyle: WidgetThemeStyle = WidgetThemeStyle.SYSTEM,
-    val showNonReservedCar: Boolean = true,
+    val showSecondaryBadge: Boolean = true,
     val customTitle: String? = null
 )
 
 data class UserPreferences(
     val isDarkMode: Boolean = false,
-    val preferredFareCabin: FareCabin = FareCabin.STANDARD,
+    val preferredFareTierId: String = "STANDARD",
     val showNonStopStations: Boolean = true,
     val isSystemLogEnabled: Boolean = true,
     val isApiLogEnabled: Boolean = true
+)
+
+data class TdxCredentials(
+    val clientId: String = "",
+    val clientSecret: String = "",
+    val isVerified: Boolean = false
+) {
+    val isConfigured: Boolean
+        get() = clientId.isNotBlank() && clientSecret.isNotBlank()
+}
+
+data class CachedAuthToken(
+    val accessToken: String,
+    val expiresAtEpochMillis: Long
 )
 
 data class WidgetTimetableSnapshot(

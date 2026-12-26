@@ -3,8 +3,10 @@ package com.railtime.app.feature.settings
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.railtime.app.core.designsystem.notification.NotificationController
-import com.railtime.app.domain.model.FareCabin
+import com.railtime.app.data.provider.thsr.ThsrFareTier
+import com.railtime.app.domain.model.TdxCredentials
 import com.railtime.app.domain.model.UserPreferences
+import com.railtime.app.domain.repository.TdxCredentialsRepository
 import com.railtime.app.domain.repository.UserPreferencesRepository
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -13,11 +15,15 @@ import kotlinx.coroutines.launch
 
 class SettingsViewModel(
     private val preferencesRepository: UserPreferencesRepository,
+    tdxCredentialsRepository: TdxCredentialsRepository,
     private val notificationController: NotificationController
 ) : ViewModel() {
 
     val preferences: StateFlow<UserPreferences> = preferencesRepository.preferences
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), UserPreferences())
+
+    val tdxCredentials: StateFlow<TdxCredentials> = tdxCredentialsRepository.credentials
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TdxCredentials())
 
     fun setDarkMode(enabled: Boolean) {
         viewModelScope.launch {
@@ -26,11 +32,11 @@ class SettingsViewModel(
         }
     }
 
-    fun setPreferredFareCabin(cabin: FareCabin) {
-        if (preferences.value.preferredFareCabin == cabin) return
+    fun setPreferredFareTier(tier: ThsrFareTier) {
+        if (preferences.value.preferredFareTierId == tier.tierId) return
         viewModelScope.launch {
-            preferencesRepository.setPreferredFareCabin(cabin)
-            notificationController.showInfo("預設票種已設為「${cabin.displayName}」")
+            preferencesRepository.setPreferredFareTierId(tier.tierId)
+            notificationController.showInfo("高鐵預設票種已設為「${tier.displayName}」")
         }
     }
 

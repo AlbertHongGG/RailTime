@@ -1,7 +1,6 @@
 package com.railtime.app.feature.result
 
 import androidx.compose.runtime.Immutable
-import com.railtime.app.domain.model.TrainExtras
 import com.railtime.app.domain.model.TrainService
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
@@ -10,14 +9,14 @@ private val CARD_TIME_FORMATTER: DateTimeFormatter = DateTimeFormatter.ofPattern
 
 /**
  * 專供 [LazyColumn] 渲染使用之不可變預計算卡片模型：
- * 所有時間格式化、時長字串與發車狀態皆於背景一次性算好，
+ * 全面透過 [TrainService.extras] 多型介面產生徽章文字，零運具 `if` 硬編碼，
  * 達成滑動階段零配置、100% Compose Skippable。
  */
 @Immutable
 data class TrainCardUiModel(
     val key: String,
-    val trainBadgeText: String,
-    val nonReservedCarText: String?,
+    val primaryBadgeText: String,
+    val secondaryBadgeText: String?,
     val departureTimeText: String,
     val arrivalTimeText: String,
     val arrivesNextDay: Boolean,
@@ -25,6 +24,7 @@ data class TrainCardUiModel(
     val destinationName: String,
     val durationText: String,
     val isDeparted: Boolean,
+    val isSuspended: Boolean,
     val isNextUpcoming: Boolean,
     val source: TrainService
 ) {
@@ -35,7 +35,6 @@ data class TrainCardUiModel(
             referenceNow: LocalDateTime,
             isNextUpcoming: Boolean
         ): TrainCardUiModel {
-            val thsrExtras = train.extras as? TrainExtras.Thsr
             val h = train.duration.toHours()
             val m = train.duration.toMinutes() % 60
             val durationText = when {
@@ -45,11 +44,12 @@ data class TrainCardUiModel(
             }
 
             val isDeparted = isToday && train.departureDateTime.isBefore(referenceNow)
+            val isSuspended = train.extras.isSuspended
 
             return TrainCardUiModel(
                 key = "${train.trainNumber}_${train.departureDateTime}",
-                trainBadgeText = "${train.operator.shortNameZh} ${train.trainNumber}",
-                nonReservedCarText = thsrExtras?.nonReservedCar?.takeIf { it.isNotBlank() }?.let { "自由座 $it" },
+                primaryBadgeText = train.extras.primaryBadge(train.operator, train.trainNumber),
+                secondaryBadgeText = train.extras.secondaryBadge,
                 departureTimeText = train.departureDateTime.format(CARD_TIME_FORMATTER),
                 arrivalTimeText = train.arrivalDateTime.format(CARD_TIME_FORMATTER),
                 arrivesNextDay = train.arrivesNextDay,
@@ -57,7 +57,8 @@ data class TrainCardUiModel(
                 destinationName = train.destinationStation.nameZh,
                 durationText = durationText,
                 isDeparted = isDeparted,
-                isNextUpcoming = isNextUpcoming && !isDeparted,
+                isSuspended = isSuspended,
+                isNextUpcoming = isNextUpcoming && !isDeparted && !isSuspended,
                 source = train
             )
         }

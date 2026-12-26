@@ -111,11 +111,23 @@ private data class WidgetPalette(
     val pillBg: Color
 )
 
-private fun resolvePalette(style: WidgetThemeStyle, isSystemDark: Boolean): WidgetPalette {
+private fun resolvePalette(
+    style: WidgetThemeStyle,
+    operator: com.railtime.app.domain.model.RailOperator,
+    isSystemDark: Boolean
+): WidgetPalette {
     val useDark = when (style) {
         WidgetThemeStyle.SYSTEM -> isSystemDark
         WidgetThemeStyle.DARK, WidgetThemeStyle.FROSTED_DARK -> true
         WidgetThemeStyle.LIGHT, WidgetThemeStyle.FROSTED_LIGHT -> false
+    }
+    val lightAccent = when (operator) {
+        com.railtime.app.domain.model.RailOperator.THSR -> Color(0xFFEA580C)
+        com.railtime.app.domain.model.RailOperator.TRA -> Color(0xFF2563EB)
+    }
+    val darkAccent = when (operator) {
+        com.railtime.app.domain.model.RailOperator.THSR -> Color(0xFFF97316)
+        com.railtime.app.domain.model.RailOperator.TRA -> Color(0xFF3B82F6)
     }
     return when (style) {
         WidgetThemeStyle.FROSTED_DARK -> WidgetPalette(
@@ -123,16 +135,16 @@ private fun resolvePalette(style: WidgetThemeStyle, isSystemDark: Boolean): Widg
             rowBg = Color(0x33FFFFFF),
             textPrimary = Color(0xFFFFFFFF),
             textSecondary = Color(0xFFAAB2C8),
-            accent = Color(0xFFF97316),
-            pillBg = Color(0x33F97316)
+            accent = darkAccent,
+            pillBg = darkAccent.copy(alpha = 0.20f)
         )
         WidgetThemeStyle.FROSTED_LIGHT -> WidgetPalette(
             background = Color(0xDDF5F7FA),
             rowBg = Color(0xCCFFFFFF),
             textPrimary = Color(0xFF1A1D2B),
             textSecondary = Color(0xFF64748B),
-            accent = Color(0xFFEA580C),
-            pillBg = Color(0x22EA580C)
+            accent = lightAccent,
+            pillBg = lightAccent.copy(alpha = 0.13f)
         )
         else -> if (useDark) {
             WidgetPalette(
@@ -140,8 +152,8 @@ private fun resolvePalette(style: WidgetThemeStyle, isSystemDark: Boolean): Widg
                 rowBg = Color(0xFF1E2233),
                 textPrimary = Color(0xFFFFFFFF),
                 textSecondary = Color(0xFFAAB2C8),
-                accent = Color(0xFFF97316),
-                pillBg = Color(0x2EF97316)
+                accent = darkAccent,
+                pillBg = darkAccent.copy(alpha = 0.18f)
             )
         } else {
             WidgetPalette(
@@ -149,8 +161,8 @@ private fun resolvePalette(style: WidgetThemeStyle, isSystemDark: Boolean): Widg
                 rowBg = Color(0xFFFFFFFF),
                 textPrimary = Color(0xFF1A1D2B),
                 textSecondary = Color(0xFF64748B),
-                accent = Color(0xFFEA580C),
-                pillBg = Color(0x1FEA580C)
+                accent = lightAccent,
+                pillBg = lightAccent.copy(alpha = 0.12f)
             )
         }
     }
@@ -162,7 +174,7 @@ private fun WidgetUnconfiguredCard(
     appWidgetId: Int,
     isSystemDark: Boolean
 ) {
-    val palette = resolvePalette(WidgetThemeStyle.SYSTEM, isSystemDark)
+    val palette = resolvePalette(WidgetThemeStyle.SYSTEM, com.railtime.app.domain.model.RailOperator.THSR, isSystemDark)
     val configIntent = Intent(context, WidgetConfigActivity::class.java).apply {
         action = AppWidgetManager.ACTION_APPWIDGET_CONFIGURE
         putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId)
@@ -274,7 +286,7 @@ private fun WidgetLoadingCard(
 ) {
     val size = LocalSize.current
     val isCompactWidth = size.width < 230.dp
-    val palette = resolvePalette(state.config.themeStyle, isSystemDark)
+    val palette = resolvePalette(state.config.themeStyle, state.config.operator, isSystemDark)
 
     Column(
         modifier = GlanceModifier
@@ -322,7 +334,7 @@ private fun WidgetCardContent(
 ) {
     val size = LocalSize.current
     val isCompactWidth = size.width < 230.dp
-    val palette = resolvePalette(state.config.themeStyle, isSystemDark)
+    val palette = resolvePalette(state.config.themeStyle, state.config.operator, isSystemDark)
 
     Column(
         modifier = GlanceModifier
@@ -469,9 +481,9 @@ private fun WidgetTrainRow(
 
         Spacer(modifier = GlanceModifier.defaultWeight())
 
-        if (!isCompactWidth && config.showNonReservedCar && train.nonReservedCar.isNotBlank()) {
+        if (!isCompactWidth && config.showSecondaryBadge && train.secondaryBadge.isNotBlank()) {
             Text(
-                text = "自由 ${train.nonReservedCar}",
+                text = train.secondaryBadge,
                 style = TextStyle(
                     color = ColorProvider(palette.textSecondary),
                     fontSize = 10.5.sp
