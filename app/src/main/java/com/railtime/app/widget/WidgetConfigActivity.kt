@@ -49,7 +49,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.railtime.app.core.designsystem.component.AppSwitch
 import com.railtime.app.core.designsystem.component.PremiumConfigHeader
-import com.railtime.app.core.designsystem.component.RailSegmentSelector
+import com.railtime.app.core.designsystem.component.RailPillTabBar
 import com.railtime.app.core.designsystem.component.SettingsDivider
 import com.railtime.app.core.designsystem.component.SettingsSection
 import com.railtime.app.core.designsystem.component.SettingsTile
@@ -59,6 +59,7 @@ import com.railtime.app.core.designsystem.sheet.RailOptionBottomSheet
 import com.railtime.app.core.designsystem.sheet.RailOptionItem
 import com.railtime.app.core.designsystem.theme.AppColors
 import com.railtime.app.core.designsystem.theme.AppTypography
+import com.railtime.app.core.designsystem.theme.LocalAccentColor
 import com.railtime.app.core.designsystem.theme.LocalIsDarkTheme
 import com.railtime.app.core.designsystem.theme.RailTimeTheme
 import com.railtime.app.core.designsystem.theme.TransitUiMeta
@@ -129,6 +130,7 @@ private fun WidgetConfigScreen(
     val accentColor = TransitUiMeta.accentColorOf(state.operator)
     val cardShape = RoundedCornerShape(24.dp)
 
+    CompositionLocalProvider(LocalAccentColor provides accentColor) {
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -148,12 +150,12 @@ private fun WidgetConfigScreen(
             )
 
             if (state.availableOperators.size > 1) {
-                RailSegmentSelector(
+                RailPillTabBar(
                     items = state.availableOperators,
                     selectedIndex = state.availableOperators.indexOf(state.operator),
                     onItemSelected = { viewModel.selectOperator(state.availableOperators[it]) },
-                    itemTitle = { it.displayNameZh },
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
+                    itemTitle = { it.shortNameZh },
+                    itemIcon = { TransitUiMeta.iconOf(it) }
                 )
             }
 
@@ -310,5 +312,6 @@ private fun WidgetConfigScreen(
 
             WidgetConfigSheet.NONE -> Unit
         }
+    }
     }
 }

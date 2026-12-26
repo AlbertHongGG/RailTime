@@ -34,6 +34,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import com.railtime.app.core.designsystem.theme.AppColors
 import com.railtime.app.core.designsystem.theme.AppTypography
+import com.railtime.app.core.designsystem.theme.LocalAccentColor
 import com.railtime.app.core.designsystem.theme.LocalIsDarkTheme
 
 /**
@@ -50,6 +51,7 @@ fun <T> RailPillTabBar(
 ) {
     if (items.isEmpty()) return
     val isDark = LocalIsDarkTheme.current
+    val accentColor = LocalAccentColor.current
     val density = LocalDensity.current
 
     BoxWithConstraints(
@@ -104,7 +106,7 @@ fun <T> RailPillTabBar(
                 val isSelected = index == safeSelected
                 val color = when {
                     isSelected && isDark -> Color.White
-                    isSelected -> AppColors.thsrAccent
+                    isSelected -> accentColor
                     isDark -> Color.White.copy(alpha = 0.54f)
                     else -> Color.Black.copy(alpha = 0.52f)
                 }

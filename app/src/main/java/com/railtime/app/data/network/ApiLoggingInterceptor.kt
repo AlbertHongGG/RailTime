@@ -167,15 +167,19 @@ class RailNetworkInterceptor(
 
         ApiLogCategory.TRA -> {
             val match = TRA_OD_REGEX.find(url)
-            if (match != null) {
-                val startCode = match.groupValues[1]
-                val endCode = match.groupValues[2]
-                val startName = stationNameResolver(RailOperator.TRA, startCode) ?: startCode
-                val endName = stationNameResolver(RailOperator.TRA, endCode) ?: endCode
-                val suffix = if (url.contains("ODFare", ignoreCase = true)) "票價" else "時刻表"
-                "台鐵 · $startName → $endName ($suffix)"
-            } else {
-                "台鐵 · TDX"
+            when {
+                match != null -> {
+                    val startCode = match.groupValues[1]
+                    val endCode = match.groupValues[2]
+                    val startName = stationNameResolver(RailOperator.TRA, startCode) ?: startCode
+                    val endName = stationNameResolver(RailOperator.TRA, endCode) ?: endCode
+                    val suffix = if (url.contains("ODFare", ignoreCase = true)) "票價" else "時刻表"
+                    "台鐵 · $startName → $endName ($suffix)"
+                }
+                url.contains("DailyTrainTimetable/TrainDate/", ignoreCase = true) -> {
+                    "台鐵 · 車次停靠明細"
+                }
+                else -> "台鐵 · TDX"
             }
         }
 

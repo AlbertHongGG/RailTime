@@ -15,12 +15,14 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -62,6 +64,22 @@ fun TrainStopsDrawer(
     val displayedStops = remember(detail.stops, showNonStopping) {
         if (showNonStopping) detail.stops else detail.stops.filter { it.isStopping }
     }
+    val boardingIndex = remember(displayedStops) {
+        displayedStops.indexOfFirst { it.segmentRole == StopSegmentRole.BOARDING }
+    }
+    val hasOuterStops = remember(displayedStops) {
+        displayedStops.any {
+            it.segmentRole == StopSegmentRole.BEFORE_BOARDING ||
+                it.segmentRole == StopSegmentRole.AFTER_ALIGHTING
+        }
+    }
+    val fullRangeText = remember(displayedStops, hasOuterStops) {
+        if (hasOuterStops && displayedStops.size >= 2) {
+            "全程 ${displayedStops.first().station.nameZh} → ${displayedStops.last().station.nameZh}"
+        } else {
+            null
+        }
+    }
 
     val durationText = remember(train.duration) {
         val h = train.duration.toHours()
@@ -101,6 +119,16 @@ fun TrainStopsDrawer(
                                 color = AppColors.textSecondary(isDark)
                             )
                         )
+                        if (fullRangeText != null) {
+                            Spacer(modifier = Modifier.height(2.dp))
+                            Text(
+                                text = fullRangeText,
+                                style = AppTypography.caption.copy(
+                                    fontSize = 11.5.sp,
+                                    color = AppColors.textMuted(isDark)
+                                )
+                            )
+                        }
                     }
 
                     if (!secondaryBadge.isNullOrBlank()) {
@@ -136,11 +164,16 @@ fun TrainStopsDrawer(
                 )
             }
         } else {
-            LazyColumn(
-                modifier = Modifier.fillMaxWidth(),
-                contentPadding = PaddingValues(horizontal = 22.dp, vertical = 14.dp)
-            ) {
-                itemsIndexed(displayedStops, key = { index, stop -> "${stop.station.id.raw}_$index" }) { index, stop ->
+            // 首幀直接定位於上車站（保留上方 1 站前導灰站提示列車來向）
+            key(train.trainNumber, displayedStops.size) {
+                val initialIndex = if (boardingIndex > 0) boardingIndex - 1 else 0
+                val listState = rememberLazyListState(initialFirstVisibleItemIndex = initialIndex)
+                LazyColumn(
+                    state = listState,
+                    modifier = Modifier.fillMaxWidth(),
+                    contentPadding = PaddingValues(horizontal = 22.dp, vertical = 14.dp)
+                ) {
+                    itemsIndexed(displayedStops, key = { index, stop -> "${stop.station.id.raw}_$index" }) { index, stop ->
                 val isFirst = index == 0
                 val isLast = index == displayedStops.lastIndex
                 val isJourneyEnd = stop.segmentRole == StopSegmentRole.BOARDING ||
@@ -281,6 +314,7 @@ fun TrainStopsDrawer(
                         }
                     }
                 }
+            }
             }
         }
         }

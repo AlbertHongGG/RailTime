@@ -58,6 +58,7 @@ import com.railtime.app.core.designsystem.sheet.RailSheetHeader
 import com.railtime.app.core.designsystem.sheet.SheetHeaderAction
 import com.railtime.app.core.designsystem.theme.AppColors
 import com.railtime.app.core.designsystem.theme.AppTypography
+import com.railtime.app.core.designsystem.theme.LocalAccentColor
 import com.railtime.app.core.designsystem.theme.LocalIsDarkTheme
 import kotlinx.coroutines.launch
 import java.time.LocalDate
@@ -210,7 +211,7 @@ fun TimePickerSheet(
                     onConfirm = {
                         onConfirm(LocalTime.of(selectedHour, minutes[selectedMinuteIndex]))
                     },
-                    confirmColor = AppColors.thsrAccent
+                    confirmColor = LocalAccentColor.current
                 )
             }
         }
@@ -267,7 +268,7 @@ fun CalendarPickerSheet(
     initialDate: LocalDate,
     today: LocalDate,
     maxDaysAhead: Int = 29,
-    accentColor: Color = AppColors.thsrAccent,
+    accentColor: Color = LocalAccentColor.current,
     onConfirm: (LocalDate) -> Unit,
     onDismiss: () -> Unit
 ) {

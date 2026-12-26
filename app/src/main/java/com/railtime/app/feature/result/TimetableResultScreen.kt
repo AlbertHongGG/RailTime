@@ -33,6 +33,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -54,6 +55,7 @@ import com.railtime.app.core.designsystem.sheet.RailSheetHeader
 import com.railtime.app.core.designsystem.sheet.SheetHeaderAction
 import com.railtime.app.core.designsystem.theme.AppColors
 import com.railtime.app.core.designsystem.theme.AppTypography
+import com.railtime.app.core.designsystem.theme.LocalAccentColor
 import com.railtime.app.core.designsystem.theme.LocalIsDarkTheme
 import com.railtime.app.core.designsystem.theme.TransitUiMeta
 import com.railtime.app.domain.provider.FilterOptionSpec
@@ -109,6 +111,7 @@ fun TimetableResultScreen(
 
     val navBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
+    CompositionLocalProvider(LocalAccentColor provides accentColor) {
     Box(
         modifier = modifier
             .fillMaxSize()
@@ -304,6 +307,7 @@ fun TimetableResultScreen(
                 onDismiss = viewModel::dismissTrainStops
             )
         }
+    }
     }
 }
 

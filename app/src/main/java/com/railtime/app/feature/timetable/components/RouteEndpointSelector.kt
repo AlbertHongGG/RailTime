@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.railtime.app.core.designsystem.theme.AppColors
 import com.railtime.app.core.designsystem.theme.AppTypography
+import com.railtime.app.core.designsystem.theme.LocalAccentColor
 import com.railtime.app.core.designsystem.theme.LocalIsDarkTheme
 import com.railtime.app.domain.model.Station
 
@@ -53,7 +54,7 @@ fun RouteEndpointSelector(
     onDestinationClick: () -> Unit,
     onSwapStations: () -> Unit,
     modifier: Modifier = Modifier,
-    accentColor: Color = AppColors.thsrAccent
+    accentColor: Color = LocalAccentColor.current
 ) {
     val isDark = LocalIsDarkTheme.current
     val haptic = LocalHapticFeedback.current

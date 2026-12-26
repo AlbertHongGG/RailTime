@@ -14,10 +14,10 @@ interface TdxTraApiService {
         @Query("\$format") format: String = "JSON"
     ): TdxTraDailyTimetableResponseDto
 
-    @GET("api/basic/v3/Rail/TRA/DailyTrainTimetable/TrainNo/{trainNo}/TrainDate/{trainDate}")
-    suspend fun getTrainTimetableByTrainNo(
-        @Path("trainNo") trainNo: String,
+    @GET("api/basic/v3/Rail/TRA/DailyTrainTimetable/TrainDate/{trainDate}")
+    suspend fun getTrainTimetableByFilter(
         @Path("trainDate") trainDateIso: String,
+        @Query("\$filter") filter: String,
         @Query("\$format") format: String = "JSON"
     ): TdxTraDailyTimetableResponseDto
 

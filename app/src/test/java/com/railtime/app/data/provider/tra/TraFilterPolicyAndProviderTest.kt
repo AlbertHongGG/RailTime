@@ -120,12 +120,13 @@ class TraFilterPolicyAndProviderTest {
                 )
             }
 
-            override suspend fun getTrainTimetableByTrainNo(
-                trainNo: String,
+            override suspend fun getTrainTimetableByFilter(
                 trainDateIso: String,
+                filter: String,
                 format: String
             ): TdxTraDailyTimetableResponseDto {
                 detailCalls.incrementAndGet()
+                val trainNo = filter.substringAfter("'").substringBefore("'")
                 return TdxTraDailyTimetableResponseDto(
                     trainTimetables = listOf(
                         TdxTraTrainTimetableDto(

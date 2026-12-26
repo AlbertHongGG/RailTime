@@ -14,6 +14,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -33,6 +34,7 @@ import com.railtime.app.core.designsystem.navigation.AppRoute
 import com.railtime.app.core.designsystem.picker.CalendarPickerSheet
 import com.railtime.app.core.designsystem.picker.TimePickerSheet
 import com.railtime.app.core.designsystem.theme.AppColors
+import com.railtime.app.core.designsystem.theme.LocalAccentColor
 import com.railtime.app.core.designsystem.theme.LocalIsDarkTheme
 import com.railtime.app.core.designsystem.theme.TransitUiMeta
 import com.railtime.app.feature.search.components.FavoriteRoutesSection
@@ -92,6 +94,7 @@ fun SearchScreen(
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
+    CompositionLocalProvider(LocalAccentColor provides accentColor) {
     Box(
         modifier = modifier
             .fillMaxSize()
@@ -209,5 +212,6 @@ fun SearchScreen(
 
             SearchSheet.NONE -> Unit
         }
+    }
     }
 }

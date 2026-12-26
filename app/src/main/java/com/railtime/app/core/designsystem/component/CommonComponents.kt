@@ -61,6 +61,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.railtime.app.core.designsystem.theme.AppColors
 import com.railtime.app.core.designsystem.theme.AppTypography
+import com.railtime.app.core.designsystem.theme.LocalAccentColor
 import com.railtime.app.core.designsystem.theme.LocalIsDarkTheme
 
 /**
@@ -71,7 +72,7 @@ fun PremiumConfigHeader(
     title: String,
     subtitle: String,
     modifier: Modifier = Modifier,
-    accentColor: Color = AppColors.thsrAccent,
+    accentColor: Color = LocalAccentColor.current,
     subtitleTrailing: (@Composable () -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null
 ) {
@@ -339,7 +340,7 @@ fun AppSwitch(
     onCheckedChange: ((Boolean) -> Unit)?,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    activeColor: Color = AppColors.thsrAccent,
+    activeColor: Color = LocalAccentColor.current,
     width: Dp = 50.dp,
     height: Dp = 28.dp,
     padding: Dp = 2.dp
@@ -394,88 +395,5 @@ fun AppSwitch(
                 .shadow(elevation = 3.dp, shape = RoundedCornerShape(thumbSize / 2), clip = false)
                 .background(Color.White, RoundedCornerShape(thumbSize / 2))
         )
-    }
-}
-
-/**
- * 膠囊滑動分段切換列（支援未來多運具切換與小工具主題選擇）。
- */
-@Composable
-fun <T> RailSegmentSelector(
-    items: List<T>,
-    selectedIndex: Int,
-    onItemSelected: (Int) -> Unit,
-    itemTitle: (T) -> String,
-    modifier: Modifier = Modifier
-) {
-    if (items.isEmpty()) return
-    val isDark = LocalIsDarkTheme.current
-    val density = LocalDensity.current
-    val safeIndex = selectedIndex.coerceIn(0, items.lastIndex)
-
-    BoxWithConstraints(
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
-            .background(if (isDark) Color.White.copy(alpha = 0.06f) else Color.Black.copy(alpha = 0.045f))
-            .padding(4.dp)
-    ) {
-        val tabWidth = maxWidth / items.size
-        val targetOffsetPx = with(density) { (tabWidth * safeIndex).toPx() }
-        val indicatorAnim = remember(items.size, maxWidth) { Animatable(targetOffsetPx) }
-        var lastIndex by remember { mutableIntStateOf(safeIndex) }
-
-        LaunchedEffect(safeIndex, targetOffsetPx) {
-            if (lastIndex != safeIndex) {
-                lastIndex = safeIndex
-                indicatorAnim.animateTo(
-                    targetValue = targetOffsetPx,
-                    animationSpec = spring(dampingRatio = 0.84f, stiffness = 420f)
-                )
-            } else {
-                indicatorAnim.snapTo(targetOffsetPx)
-            }
-        }
-
-        val indicatorOffsetDp = with(density) { indicatorAnim.value.toDp() }
-
-        Box(
-            modifier = Modifier
-                .offset(x = indicatorOffsetDp)
-                .width(tabWidth)
-                .height(36.dp)
-                .shadow(
-                    elevation = if (isDark) 0.dp else 4.dp,
-                    shape = RoundedCornerShape(12.dp),
-                    spotColor = Color.Black.copy(alpha = 0.08f)
-                )
-                .clip(RoundedCornerShape(12.dp))
-                .background(if (isDark) AppColors.surfaceElevatedDark else Color.White)
-        )
-
-        Row(modifier = Modifier.fillMaxWidth()) {
-            items.forEachIndexed { index, item ->
-                val isSelected = index == safeIndex
-                Box(
-                    modifier = Modifier
-                        .width(tabWidth)
-                        .height(36.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .clickable(
-                            interactionSource = remember { MutableInteractionSource() },
-                            indication = null
-                        ) { onItemSelected(index) },
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = itemTitle(item),
-                        maxLines = 1,
-                        style = (if (isSelected) AppTypography.tabSelected else AppTypography.tabUnselected).copy(
-                            color = if (isSelected) AppColors.textPrimary(isDark) else AppColors.textSecondary(isDark)
-                        )
-                    )
-                }
-            }
-        }
     }
 }

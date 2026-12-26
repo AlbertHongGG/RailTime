@@ -16,6 +16,12 @@ import androidx.core.view.WindowCompat
  */
 val LocalIsDarkTheme = staticCompositionLocalOf { false }
 
+/**
+ * 統一當前運具品牌點綴色來源（高鐵暖橘／台鐵鐵道藍）：
+ * 由頁面最外層依當前運具注入一次，徹底杜絕子元件漏傳參數而退回預設橘色。
+ */
+val LocalAccentColor = staticCompositionLocalOf { AppColors.thsrAccent }
+
 private val DarkColorScheme = darkColorScheme(
     primary = AppColors.primary,
     secondary = AppColors.secondary,

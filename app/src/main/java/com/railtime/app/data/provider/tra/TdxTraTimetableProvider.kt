@@ -123,9 +123,9 @@ class TdxTraTimetableProvider(
         }
 
         return try {
-            val response = apiService.getTrainTimetableByTrainNo(
-                trainNo = service.trainNumber,
-                trainDateIso = service.serviceDate.toString()
+            val response = apiService.getTrainTimetableByFilter(
+                trainDateIso = service.serviceDate.toString(),
+                filter = "TrainInfo/TrainNo eq '${service.trainNumber}'"
             )
             val detail = withContext(Dispatchers.Default) {
                 mapper.mapTrainDetail(
