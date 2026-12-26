@@ -545,9 +545,9 @@ class RailTimetableWidgetReceiver : GlanceAppWidgetReceiver() {
         val pendingResult = goAsync()
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
             try {
-                block()
+                runCatching { block() }
             } finally {
-                pendingResult.finish()
+                pendingResult?.finish()
             }
         }
     }

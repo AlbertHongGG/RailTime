@@ -49,13 +49,21 @@ sealed interface RailError {
     }
 }
 
+/**
+ * 可攜帶 [RailError] 的例外契約：
+ * 讓穿越網路邊界（如 OkHttp 強制要求之 IOException）的領域錯誤能完整保留原始語意。
+ */
+interface RailErrorCarrier {
+    val error: RailError
+}
+
 class RailException(
-    val error: RailError,
+    override val error: RailError,
     cause: Throwable? = null
-) : Exception(error.userMessage, cause)
+) : Exception(error.userMessage, cause), RailErrorCarrier
 
 fun Throwable.toRailError(): RailError = when (this) {
-    is RailException -> this.error
+    is RailErrorCarrier -> this.error
     is UnknownHostException -> RailError.NetworkUnavailable
     is SocketTimeoutException -> RailError.Timeout
     is IOException -> RailError.NetworkUnavailable

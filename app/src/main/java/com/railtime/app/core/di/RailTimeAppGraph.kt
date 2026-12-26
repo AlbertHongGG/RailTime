@@ -27,6 +27,10 @@ import com.railtime.app.data.network.tdx.TdxTokenAuthenticator
 import com.railtime.app.data.provider.thsr.ThsrApiService
 import com.railtime.app.data.provider.thsr.ThsrTimetableMapper
 import com.railtime.app.data.provider.thsr.ThsrWebTimetableProvider
+import com.railtime.app.data.provider.tra.TdxTraApiService
+import com.railtime.app.data.provider.tra.TdxTraTimetableProvider
+import com.railtime.app.data.provider.tra.TraStationCatalog
+import com.railtime.app.data.provider.tra.TraTimetableMapper
 import com.railtime.app.data.repository.FavoriteRouteRepositoryImpl
 import com.railtime.app.data.repository.TimetableRepositoryImpl
 import com.railtime.app.data.repository.WidgetConfigRepositoryImpl
@@ -210,11 +214,37 @@ class RailTimeAppGraph(
         )
     }
 
+    private val traStationCatalog: TraStationCatalog by lazy {
+        TraStationCatalog.fromAssets(appContext, json)
+    }
+
+    private val tdxTraApiService: TdxTraApiService by lazy {
+        Retrofit.Builder()
+            .baseUrl(TDX_BASE_URL)
+            .client(tdxAuthedOkHttpClient)
+            .addConverterFactory(json.asConverterFactory("application/json".toMediaType()))
+            .build()
+            .create(TdxTraApiService::class.java)
+    }
+
+    private val traTimetableMapper: TraTimetableMapper by lazy { TraTimetableMapper() }
+
+    private val traProvider: TdxTraTimetableProvider by lazy {
+        TdxTraTimetableProvider(
+            apiService = tdxTraApiService,
+            mapper = traTimetableMapper,
+            stationCatalog = traStationCatalog,
+            timetableCacheStore = timetableCacheStore,
+            fareCacheStore = fareCacheStore,
+            clockProvider = clockProvider
+        )
+    }
+
     val transitProviderRegistry: TransitProviderRegistry by lazy {
         TransitProviderRegistry(
             providers = mapOf(
-                RailOperator.THSR to thsrProvider
-                // Milestone B (Phase 5): RailOperator.TRA to traProvider
+                RailOperator.THSR to thsrProvider,
+                RailOperator.TRA to traProvider
             )
         )
     }

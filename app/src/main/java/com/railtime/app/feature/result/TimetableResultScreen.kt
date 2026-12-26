@@ -299,6 +299,7 @@ fun TimetableResultScreen(
             TrainStopsDrawer(
                 detail = detail,
                 showNonStopping = state.supportsNonStopStations && state.showNonStopStations,
+                isLoadingStops = state.isLoadingTrainDetail,
                 accentColor = accentColor,
                 onDismiss = viewModel::dismissTrainStops
             )

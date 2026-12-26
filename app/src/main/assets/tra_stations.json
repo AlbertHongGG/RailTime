@@ -1,0 +1,1954 @@
+[
+  {
+    "id": "0900",
+    "nameZh": "基隆",
+    "nameEn": "Keelung",
+    "city": "基隆市",
+    "stationClass": "1",
+    "sortOrder": 1
+  },
+  {
+    "id": "0930",
+    "nameZh": "七堵",
+    "nameEn": "Qidu",
+    "city": "基隆市",
+    "stationClass": "1",
+    "sortOrder": 2
+  },
+  {
+    "id": "0920",
+    "nameZh": "八堵",
+    "nameEn": "Badu",
+    "city": "基隆市",
+    "stationClass": "2",
+    "sortOrder": 3
+  },
+  {
+    "id": "0910",
+    "nameZh": "三坑",
+    "nameEn": "Sankeng",
+    "city": "基隆市",
+    "stationClass": "4",
+    "sortOrder": 4
+  },
+  {
+    "id": "0940",
+    "nameZh": "百福",
+    "nameEn": "Baifu",
+    "city": "基隆市",
+    "stationClass": "4",
+    "sortOrder": 5
+  },
+  {
+    "id": "7361",
+    "nameZh": "海科館",
+    "nameEn": "Haikeguan",
+    "city": "基隆市",
+    "stationClass": "5",
+    "sortOrder": 6
+  },
+  {
+    "id": "7390",
+    "nameZh": "暖暖",
+    "nameEn": "Nuannuan",
+    "city": "基隆市",
+    "stationClass": "5",
+    "sortOrder": 7
+  },
+  {
+    "id": "1000",
+    "nameZh": "台北",
+    "nameEn": "Taipei",
+    "city": "台北市",
+    "stationClass": "0",
+    "sortOrder": 8
+  },
+  {
+    "id": "0980",
+    "nameZh": "南港",
+    "nameEn": "Nangang",
+    "city": "台北市",
+    "stationClass": "1",
+    "sortOrder": 9
+  },
+  {
+    "id": "0990",
+    "nameZh": "松山",
+    "nameEn": "Songshan",
+    "city": "台北市",
+    "stationClass": "1",
+    "sortOrder": 10
+  },
+  {
+    "id": "1010",
+    "nameZh": "萬華",
+    "nameEn": "Wanhua",
+    "city": "台北市",
+    "stationClass": "1",
+    "sortOrder": 11
+  },
+  {
+    "id": "1020",
+    "nameZh": "板橋",
+    "nameEn": "Banqiao",
+    "city": "新北市",
+    "stationClass": "1",
+    "sortOrder": 12
+  },
+  {
+    "id": "1040",
+    "nameZh": "樹林",
+    "nameEn": "Shulin",
+    "city": "新北市",
+    "stationClass": "1",
+    "sortOrder": 13
+  },
+  {
+    "id": "7360",
+    "nameZh": "瑞芳",
+    "nameEn": "Ruifang",
+    "city": "新北市",
+    "stationClass": "1",
+    "sortOrder": 14
+  },
+  {
+    "id": "0960",
+    "nameZh": "汐止",
+    "nameEn": "Xizhi",
+    "city": "新北市",
+    "stationClass": "2",
+    "sortOrder": 15
+  },
+  {
+    "id": "1070",
+    "nameZh": "鶯歌",
+    "nameEn": "Yingge",
+    "city": "新北市",
+    "stationClass": "2",
+    "sortOrder": 16
+  },
+  {
+    "id": "7310",
+    "nameZh": "雙溪",
+    "nameEn": "Shuangxi",
+    "city": "新北市",
+    "stationClass": "2",
+    "sortOrder": 17
+  },
+  {
+    "id": "1060",
+    "nameZh": "山佳",
+    "nameEn": "Shanjia",
+    "city": "新北市",
+    "stationClass": "3",
+    "sortOrder": 18
+  },
+  {
+    "id": "7290",
+    "nameZh": "福隆",
+    "nameEn": "Fulong",
+    "city": "新北市",
+    "stationClass": "3",
+    "sortOrder": 19
+  },
+  {
+    "id": "7330",
+    "nameZh": "三貂嶺",
+    "nameEn": "Sandiaoling",
+    "city": "新北市",
+    "stationClass": "3",
+    "sortOrder": 20
+  },
+  {
+    "id": "7350",
+    "nameZh": "猴硐",
+    "nameEn": "Houtong",
+    "city": "新北市",
+    "stationClass": "3",
+    "sortOrder": 21
+  },
+  {
+    "id": "7380",
+    "nameZh": "四腳亭",
+    "nameEn": "Sijiaoting",
+    "city": "新北市",
+    "stationClass": "3",
+    "sortOrder": 22
+  },
+  {
+    "id": "0950",
+    "nameZh": "五堵",
+    "nameEn": "Wudu",
+    "city": "新北市",
+    "stationClass": "4",
+    "sortOrder": 23
+  },
+  {
+    "id": "0970",
+    "nameZh": "汐科",
+    "nameEn": "Xike",
+    "city": "新北市",
+    "stationClass": "4",
+    "sortOrder": 24
+  },
+  {
+    "id": "1030",
+    "nameZh": "浮洲",
+    "nameEn": "Fuzhou",
+    "city": "新北市",
+    "stationClass": "4",
+    "sortOrder": 25
+  },
+  {
+    "id": "1050",
+    "nameZh": "南樹林",
+    "nameEn": "South Shulin",
+    "city": "新北市",
+    "stationClass": "4",
+    "sortOrder": 26
+  },
+  {
+    "id": "1075",
+    "nameZh": "鳳鳴",
+    "nameEn": "Fengming",
+    "city": "新北市",
+    "stationClass": "4",
+    "sortOrder": 27
+  },
+  {
+    "id": "7300",
+    "nameZh": "貢寮",
+    "nameEn": "Gongliao",
+    "city": "新北市",
+    "stationClass": "4",
+    "sortOrder": 28
+  },
+  {
+    "id": "7332",
+    "nameZh": "十分",
+    "nameEn": "Shifen",
+    "city": "新北市",
+    "stationClass": "4",
+    "sortOrder": 29
+  },
+  {
+    "id": "7335",
+    "nameZh": "平溪",
+    "nameEn": "Pingxi",
+    "city": "新北市",
+    "stationClass": "4",
+    "sortOrder": 30
+  },
+  {
+    "id": "7336",
+    "nameZh": "菁桐",
+    "nameEn": "Jingtong",
+    "city": "新北市",
+    "stationClass": "4",
+    "sortOrder": 31
+  },
+  {
+    "id": "7320",
+    "nameZh": "牡丹",
+    "nameEn": "Mudan",
+    "city": "新北市",
+    "stationClass": "5",
+    "sortOrder": 32
+  },
+  {
+    "id": "7331",
+    "nameZh": "大華",
+    "nameEn": "Dahua",
+    "city": "新北市",
+    "stationClass": "5",
+    "sortOrder": 33
+  },
+  {
+    "id": "7333",
+    "nameZh": "望古",
+    "nameEn": "Wanggu",
+    "city": "新北市",
+    "stationClass": "5",
+    "sortOrder": 34
+  },
+  {
+    "id": "7334",
+    "nameZh": "嶺腳",
+    "nameEn": "Lingjiao",
+    "city": "新北市",
+    "stationClass": "5",
+    "sortOrder": 35
+  },
+  {
+    "id": "7362",
+    "nameZh": "八斗子",
+    "nameEn": "Badouzi",
+    "city": "新北市",
+    "stationClass": "5",
+    "sortOrder": 36
+  },
+  {
+    "id": "1080",
+    "nameZh": "桃園",
+    "nameEn": "Taoyuan",
+    "city": "桃園市",
+    "stationClass": "1",
+    "sortOrder": 37
+  },
+  {
+    "id": "1100",
+    "nameZh": "中壢",
+    "nameEn": "Zhongli_Taoyuan",
+    "city": "桃園市",
+    "stationClass": "1",
+    "sortOrder": 38
+  },
+  {
+    "id": "1090",
+    "nameZh": "內壢",
+    "nameEn": "Neili",
+    "city": "桃園市",
+    "stationClass": "3",
+    "sortOrder": 39
+  },
+  {
+    "id": "1110",
+    "nameZh": "埔心",
+    "nameEn": "Puxin",
+    "city": "桃園市",
+    "stationClass": "3",
+    "sortOrder": 40
+  },
+  {
+    "id": "1120",
+    "nameZh": "楊梅",
+    "nameEn": "Yangmei",
+    "city": "桃園市",
+    "stationClass": "3",
+    "sortOrder": 41
+  },
+  {
+    "id": "1130",
+    "nameZh": "富岡",
+    "nameEn": "Fugang",
+    "city": "桃園市",
+    "stationClass": "3",
+    "sortOrder": 42
+  },
+  {
+    "id": "1105",
+    "nameZh": "平鎮",
+    "nameEn": "Pingzhen",
+    "city": "桃園市",
+    "stationClass": "4",
+    "sortOrder": 43
+  },
+  {
+    "id": "1140",
+    "nameZh": "新富",
+    "nameEn": "Xinfu",
+    "city": "桃園市",
+    "stationClass": "5",
+    "sortOrder": 44
+  },
+  {
+    "id": "1210",
+    "nameZh": "新竹",
+    "nameEn": "Hsinchu",
+    "city": "新竹市",
+    "stationClass": "1",
+    "sortOrder": 45
+  },
+  {
+    "id": "1190",
+    "nameZh": "北新竹",
+    "nameEn": "North Hsinchu",
+    "city": "新竹市",
+    "stationClass": "4",
+    "sortOrder": 46
+  },
+  {
+    "id": "1191",
+    "nameZh": "千甲",
+    "nameEn": "Qianjia",
+    "city": "新竹市",
+    "stationClass": "4",
+    "sortOrder": 47
+  },
+  {
+    "id": "1192",
+    "nameZh": "新莊",
+    "nameEn": "Xinzhuang",
+    "city": "新竹市",
+    "stationClass": "4",
+    "sortOrder": 48
+  },
+  {
+    "id": "1220",
+    "nameZh": "三姓橋",
+    "nameEn": "Sanxingqiao",
+    "city": "新竹市",
+    "stationClass": "4",
+    "sortOrder": 49
+  },
+  {
+    "id": "1230",
+    "nameZh": "香山",
+    "nameEn": "Xiangshan",
+    "city": "新竹市",
+    "stationClass": "4",
+    "sortOrder": 50
+  },
+  {
+    "id": "1203",
+    "nameZh": "竹東",
+    "nameEn": "Zhudong",
+    "city": "新竹縣",
+    "stationClass": "2",
+    "sortOrder": 51
+  },
+  {
+    "id": "1160",
+    "nameZh": "湖口",
+    "nameEn": "Hukou",
+    "city": "新竹縣",
+    "stationClass": "3",
+    "sortOrder": 52
+  },
+  {
+    "id": "1170",
+    "nameZh": "新豐",
+    "nameEn": "Xinfeng",
+    "city": "新竹縣",
+    "stationClass": "3",
+    "sortOrder": 53
+  },
+  {
+    "id": "1180",
+    "nameZh": "竹北",
+    "nameEn": "Zhubei",
+    "city": "新竹縣",
+    "stationClass": "3",
+    "sortOrder": 54
+  },
+  {
+    "id": "1150",
+    "nameZh": "北湖",
+    "nameEn": "Beihu",
+    "city": "新竹縣",
+    "stationClass": "4",
+    "sortOrder": 55
+  },
+  {
+    "id": "1193",
+    "nameZh": "竹中",
+    "nameEn": "Zhuzhong",
+    "city": "新竹縣",
+    "stationClass": "4",
+    "sortOrder": 56
+  },
+  {
+    "id": "1194",
+    "nameZh": "六家",
+    "nameEn": "Liujia",
+    "city": "新竹縣",
+    "stationClass": "4",
+    "sortOrder": 57
+  },
+  {
+    "id": "1205",
+    "nameZh": "九讚頭",
+    "nameEn": "Jiuzantou",
+    "city": "新竹縣",
+    "stationClass": "4",
+    "sortOrder": 58
+  },
+  {
+    "id": "1208",
+    "nameZh": "內灣",
+    "nameEn": "Neiwan",
+    "city": "新竹縣",
+    "stationClass": "4",
+    "sortOrder": 59
+  },
+  {
+    "id": "1201",
+    "nameZh": "上員",
+    "nameEn": "Shangyuan",
+    "city": "新竹縣",
+    "stationClass": "5",
+    "sortOrder": 60
+  },
+  {
+    "id": "1202",
+    "nameZh": "榮華",
+    "nameEn": "Ronghua",
+    "city": "新竹縣",
+    "stationClass": "5",
+    "sortOrder": 61
+  },
+  {
+    "id": "1204",
+    "nameZh": "橫山",
+    "nameEn": "Hengshan",
+    "city": "新竹縣",
+    "stationClass": "5",
+    "sortOrder": 62
+  },
+  {
+    "id": "1206",
+    "nameZh": "合興",
+    "nameEn": "Hexing",
+    "city": "新竹縣",
+    "stationClass": "5",
+    "sortOrder": 63
+  },
+  {
+    "id": "1207",
+    "nameZh": "富貴",
+    "nameEn": "Fugui",
+    "city": "新竹縣",
+    "stationClass": "5",
+    "sortOrder": 64
+  },
+  {
+    "id": "1250",
+    "nameZh": "竹南",
+    "nameEn": "Zhunan",
+    "city": "苗栗縣",
+    "stationClass": "1",
+    "sortOrder": 65
+  },
+  {
+    "id": "3160",
+    "nameZh": "苗栗",
+    "nameEn": "Miaoli",
+    "city": "苗栗縣",
+    "stationClass": "1",
+    "sortOrder": 66
+  },
+  {
+    "id": "2130",
+    "nameZh": "後龍",
+    "nameEn": "Houlong",
+    "city": "苗栗縣",
+    "stationClass": "3",
+    "sortOrder": 67
+  },
+  {
+    "id": "2150",
+    "nameZh": "白沙屯",
+    "nameEn": "Baishatun",
+    "city": "苗栗縣",
+    "stationClass": "3",
+    "sortOrder": 68
+  },
+  {
+    "id": "2170",
+    "nameZh": "通霄",
+    "nameEn": "Tongxiao",
+    "city": "苗栗縣",
+    "stationClass": "3",
+    "sortOrder": 69
+  },
+  {
+    "id": "2180",
+    "nameZh": "苑裡",
+    "nameEn": "Yuanli",
+    "city": "苗栗縣",
+    "stationClass": "3",
+    "sortOrder": 70
+  },
+  {
+    "id": "3180",
+    "nameZh": "銅鑼",
+    "nameEn": "Tongluo",
+    "city": "苗栗縣",
+    "stationClass": "3",
+    "sortOrder": 71
+  },
+  {
+    "id": "3190",
+    "nameZh": "三義",
+    "nameEn": "Sanyi",
+    "city": "苗栗縣",
+    "stationClass": "3",
+    "sortOrder": 72
+  },
+  {
+    "id": "2120",
+    "nameZh": "大山",
+    "nameEn": "Dashan",
+    "city": "苗栗縣",
+    "stationClass": "4",
+    "sortOrder": 73
+  },
+  {
+    "id": "2160",
+    "nameZh": "新埔",
+    "nameEn": "Xinpu",
+    "city": "苗栗縣",
+    "stationClass": "4",
+    "sortOrder": 74
+  },
+  {
+    "id": "3150",
+    "nameZh": "豐富",
+    "nameEn": "Fengfu",
+    "city": "苗栗縣",
+    "stationClass": "4",
+    "sortOrder": 75
+  },
+  {
+    "id": "1240",
+    "nameZh": "崎頂",
+    "nameEn": "Qiding",
+    "city": "苗栗縣",
+    "stationClass": "5",
+    "sortOrder": 76
+  },
+  {
+    "id": "2110",
+    "nameZh": "談文",
+    "nameEn": "Tanwen",
+    "city": "苗栗縣",
+    "stationClass": "5",
+    "sortOrder": 77
+  },
+  {
+    "id": "2140",
+    "nameZh": "龍港",
+    "nameEn": "Longgang",
+    "city": "苗栗縣",
+    "stationClass": "5",
+    "sortOrder": 78
+  },
+  {
+    "id": "3140",
+    "nameZh": "造橋",
+    "nameEn": "Zaoqiao",
+    "city": "苗栗縣",
+    "stationClass": "5",
+    "sortOrder": 79
+  },
+  {
+    "id": "3170",
+    "nameZh": "南勢",
+    "nameEn": "Nanshi",
+    "city": "苗栗縣",
+    "stationClass": "5",
+    "sortOrder": 80
+  },
+  {
+    "id": "3300",
+    "nameZh": "台中",
+    "nameEn": "Taichung",
+    "city": "台中市",
+    "stationClass": "0",
+    "sortOrder": 81
+  },
+  {
+    "id": "3230",
+    "nameZh": "豐原",
+    "nameEn": "Fengyuan",
+    "city": "台中市",
+    "stationClass": "1",
+    "sortOrder": 82
+  },
+  {
+    "id": "2200",
+    "nameZh": "大甲",
+    "nameEn": "Dajia",
+    "city": "台中市",
+    "stationClass": "2",
+    "sortOrder": 83
+  },
+  {
+    "id": "2210",
+    "nameZh": "台中港",
+    "nameEn": "Taichung Port",
+    "city": "台中市",
+    "stationClass": "2",
+    "sortOrder": 84
+  },
+  {
+    "id": "2230",
+    "nameZh": "沙鹿",
+    "nameEn": "Shalu",
+    "city": "台中市",
+    "stationClass": "2",
+    "sortOrder": 85
+  },
+  {
+    "id": "3340",
+    "nameZh": "新烏日",
+    "nameEn": "Xinwuri",
+    "city": "台中市",
+    "stationClass": "2",
+    "sortOrder": 86
+  },
+  {
+    "id": "2220",
+    "nameZh": "清水",
+    "nameEn": "Qingshui",
+    "city": "台中市",
+    "stationClass": "3",
+    "sortOrder": 87
+  },
+  {
+    "id": "2240",
+    "nameZh": "龍井",
+    "nameEn": "Longjing",
+    "city": "台中市",
+    "stationClass": "3",
+    "sortOrder": 88
+  },
+  {
+    "id": "2250",
+    "nameZh": "大肚",
+    "nameEn": "Dadu",
+    "city": "台中市",
+    "stationClass": "3",
+    "sortOrder": 89
+  },
+  {
+    "id": "2260",
+    "nameZh": "追分",
+    "nameEn": "Zhuifen",
+    "city": "台中市",
+    "stationClass": "3",
+    "sortOrder": 90
+  },
+  {
+    "id": "3220",
+    "nameZh": "后里",
+    "nameEn": "Houli",
+    "city": "台中市",
+    "stationClass": "3",
+    "sortOrder": 91
+  },
+  {
+    "id": "3250",
+    "nameZh": "潭子",
+    "nameEn": "Tanzi",
+    "city": "台中市",
+    "stationClass": "3",
+    "sortOrder": 92
+  },
+  {
+    "id": "3350",
+    "nameZh": "成功",
+    "nameEn": "Chenggong",
+    "city": "台中市",
+    "stationClass": "3",
+    "sortOrder": 93
+  },
+  {
+    "id": "2190",
+    "nameZh": "日南",
+    "nameEn": "Rinan",
+    "city": "台中市",
+    "stationClass": "4",
+    "sortOrder": 94
+  },
+  {
+    "id": "3210",
+    "nameZh": "泰安",
+    "nameEn": "Tai'an",
+    "city": "台中市",
+    "stationClass": "4",
+    "sortOrder": 95
+  },
+  {
+    "id": "3240",
+    "nameZh": "栗林",
+    "nameEn": "Lilin",
+    "city": "台中市",
+    "stationClass": "4",
+    "sortOrder": 96
+  },
+  {
+    "id": "3260",
+    "nameZh": "頭家厝",
+    "nameEn": "Toujiacuo",
+    "city": "台中市",
+    "stationClass": "4",
+    "sortOrder": 97
+  },
+  {
+    "id": "3270",
+    "nameZh": "松竹",
+    "nameEn": "Songzhu",
+    "city": "台中市",
+    "stationClass": "4",
+    "sortOrder": 98
+  },
+  {
+    "id": "3280",
+    "nameZh": "太原",
+    "nameEn": "Taiyuan",
+    "city": "台中市",
+    "stationClass": "4",
+    "sortOrder": 99
+  },
+  {
+    "id": "3290",
+    "nameZh": "精武",
+    "nameEn": "Jingwu",
+    "city": "台中市",
+    "stationClass": "4",
+    "sortOrder": 100
+  },
+  {
+    "id": "3310",
+    "nameZh": "五權",
+    "nameEn": "Wuquan",
+    "city": "台中市",
+    "stationClass": "4",
+    "sortOrder": 101
+  },
+  {
+    "id": "3320",
+    "nameZh": "大慶",
+    "nameEn": "Daqing",
+    "city": "台中市",
+    "stationClass": "4",
+    "sortOrder": 102
+  },
+  {
+    "id": "3330",
+    "nameZh": "烏日",
+    "nameEn": "Wuri",
+    "city": "台中市",
+    "stationClass": "4",
+    "sortOrder": 103
+  },
+  {
+    "id": "3360",
+    "nameZh": "彰化",
+    "nameEn": "Changhua",
+    "city": "彰化縣",
+    "stationClass": "1",
+    "sortOrder": 104
+  },
+  {
+    "id": "3390",
+    "nameZh": "員林",
+    "nameEn": "Yuanlin",
+    "city": "彰化縣",
+    "stationClass": "1",
+    "sortOrder": 105
+  },
+  {
+    "id": "3420",
+    "nameZh": "田中",
+    "nameEn": "Tianzhong",
+    "city": "彰化縣",
+    "stationClass": "2",
+    "sortOrder": 106
+  },
+  {
+    "id": "3430",
+    "nameZh": "二水",
+    "nameEn": "Ershui",
+    "city": "彰化縣",
+    "stationClass": "2",
+    "sortOrder": 107
+  },
+  {
+    "id": "3410",
+    "nameZh": "社頭",
+    "nameEn": "Shetou",
+    "city": "彰化縣",
+    "stationClass": "3",
+    "sortOrder": 108
+  },
+  {
+    "id": "3370",
+    "nameZh": "花壇",
+    "nameEn": "Huatan",
+    "city": "彰化縣",
+    "stationClass": "4",
+    "sortOrder": 109
+  },
+  {
+    "id": "3380",
+    "nameZh": "大村",
+    "nameEn": "Dacun",
+    "city": "彰化縣",
+    "stationClass": "4",
+    "sortOrder": 110
+  },
+  {
+    "id": "3400",
+    "nameZh": "永靖",
+    "nameEn": "Yongjing",
+    "city": "彰化縣",
+    "stationClass": "5",
+    "sortOrder": 111
+  },
+  {
+    "id": "3431",
+    "nameZh": "源泉",
+    "nameEn": "Yuanquan",
+    "city": "彰化縣",
+    "stationClass": "5",
+    "sortOrder": 112
+  },
+  {
+    "id": "3432",
+    "nameZh": "濁水",
+    "nameEn": "Zhuoshui",
+    "city": "南投縣",
+    "stationClass": "4",
+    "sortOrder": 113
+  },
+  {
+    "id": "3435",
+    "nameZh": "水里",
+    "nameEn": "Shuili",
+    "city": "南投縣",
+    "stationClass": "4",
+    "sortOrder": 114
+  },
+  {
+    "id": "3436",
+    "nameZh": "車埕",
+    "nameEn": "Checheng",
+    "city": "南投縣",
+    "stationClass": "4",
+    "sortOrder": 115
+  },
+  {
+    "id": "3433",
+    "nameZh": "龍泉",
+    "nameEn": "Longquan",
+    "city": "南投縣",
+    "stationClass": "5",
+    "sortOrder": 116
+  },
+  {
+    "id": "3434",
+    "nameZh": "集集",
+    "nameEn": "Jiji",
+    "city": "南投縣",
+    "stationClass": "5",
+    "sortOrder": 117
+  },
+  {
+    "id": "3470",
+    "nameZh": "斗六",
+    "nameEn": "Douliu",
+    "city": "雲林縣",
+    "stationClass": "1",
+    "sortOrder": 118
+  },
+  {
+    "id": "3480",
+    "nameZh": "斗南",
+    "nameEn": "Dounan",
+    "city": "雲林縣",
+    "stationClass": "2",
+    "sortOrder": 119
+  },
+  {
+    "id": "3450",
+    "nameZh": "林內",
+    "nameEn": "Linnei",
+    "city": "雲林縣",
+    "stationClass": "3",
+    "sortOrder": 120
+  },
+  {
+    "id": "3460",
+    "nameZh": "石榴",
+    "nameEn": "Shiliu",
+    "city": "雲林縣",
+    "stationClass": "5",
+    "sortOrder": 121
+  },
+  {
+    "id": "3490",
+    "nameZh": "石龜",
+    "nameEn": "Shigui",
+    "city": "雲林縣",
+    "stationClass": "5",
+    "sortOrder": 122
+  },
+  {
+    "id": "4080",
+    "nameZh": "嘉義",
+    "nameEn": "Chiayi",
+    "city": "嘉義市",
+    "stationClass": "1",
+    "sortOrder": 123
+  },
+  {
+    "id": "4070",
+    "nameZh": "嘉北",
+    "nameEn": "Jiabei",
+    "city": "嘉義市",
+    "stationClass": "4",
+    "sortOrder": 124
+  },
+  {
+    "id": "4050",
+    "nameZh": "大林",
+    "nameEn": "Dalin",
+    "city": "嘉義縣",
+    "stationClass": "3",
+    "sortOrder": 125
+  },
+  {
+    "id": "4060",
+    "nameZh": "民雄",
+    "nameEn": "Minxiong",
+    "city": "嘉義縣",
+    "stationClass": "3",
+    "sortOrder": 126
+  },
+  {
+    "id": "4090",
+    "nameZh": "水上",
+    "nameEn": "Shuishang",
+    "city": "嘉義縣",
+    "stationClass": "4",
+    "sortOrder": 127
+  },
+  {
+    "id": "4100",
+    "nameZh": "南靖",
+    "nameEn": "Nanjing",
+    "city": "嘉義縣",
+    "stationClass": "4",
+    "sortOrder": 128
+  },
+  {
+    "id": "4120",
+    "nameZh": "新營",
+    "nameEn": "Xinying",
+    "city": "台南市",
+    "stationClass": "1",
+    "sortOrder": 129
+  },
+  {
+    "id": "4220",
+    "nameZh": "台南",
+    "nameEn": "Tainan",
+    "city": "台南市",
+    "stationClass": "1",
+    "sortOrder": 130
+  },
+  {
+    "id": "4150",
+    "nameZh": "隆田",
+    "nameEn": "Longtian",
+    "city": "台南市",
+    "stationClass": "2",
+    "sortOrder": 131
+  },
+  {
+    "id": "4170",
+    "nameZh": "善化",
+    "nameEn": "Shanhua",
+    "city": "台南市",
+    "stationClass": "2",
+    "sortOrder": 132
+  },
+  {
+    "id": "4200",
+    "nameZh": "永康",
+    "nameEn": "Yongkang",
+    "city": "台南市",
+    "stationClass": "2",
+    "sortOrder": 133
+  },
+  {
+    "id": "4270",
+    "nameZh": "中洲",
+    "nameEn": "Zhongzhou",
+    "city": "台南市",
+    "stationClass": "2",
+    "sortOrder": 134
+  },
+  {
+    "id": "4190",
+    "nameZh": "新市",
+    "nameEn": "Xinshi",
+    "city": "台南市",
+    "stationClass": "3",
+    "sortOrder": 135
+  },
+  {
+    "id": "4250",
+    "nameZh": "保安",
+    "nameEn": "Bao'an",
+    "city": "台南市",
+    "stationClass": "3",
+    "sortOrder": 136
+  },
+  {
+    "id": "4110",
+    "nameZh": "後壁",
+    "nameEn": "Houbi",
+    "city": "台南市",
+    "stationClass": "4",
+    "sortOrder": 137
+  },
+  {
+    "id": "4130",
+    "nameZh": "柳營",
+    "nameEn": "Liuying",
+    "city": "台南市",
+    "stationClass": "4",
+    "sortOrder": 138
+  },
+  {
+    "id": "4140",
+    "nameZh": "林鳳營",
+    "nameEn": "Linfengying",
+    "city": "台南市",
+    "stationClass": "4",
+    "sortOrder": 139
+  },
+  {
+    "id": "4180",
+    "nameZh": "南科",
+    "nameEn": "Nanke",
+    "city": "台南市",
+    "stationClass": "4",
+    "sortOrder": 140
+  },
+  {
+    "id": "4210",
+    "nameZh": "大橋",
+    "nameEn": "Daqiao",
+    "city": "台南市",
+    "stationClass": "4",
+    "sortOrder": 141
+  },
+  {
+    "id": "4260",
+    "nameZh": "仁德",
+    "nameEn": "Rende",
+    "city": "台南市",
+    "stationClass": "4",
+    "sortOrder": 142
+  },
+  {
+    "id": "4271",
+    "nameZh": "長榮大學",
+    "nameEn": "Chang Jung Christian University",
+    "city": "台南市",
+    "stationClass": "4",
+    "sortOrder": 143
+  },
+  {
+    "id": "4272",
+    "nameZh": "沙崙",
+    "nameEn": "Shalun",
+    "city": "台南市",
+    "stationClass": "4",
+    "sortOrder": 144
+  },
+  {
+    "id": "4160",
+    "nameZh": "拔林",
+    "nameEn": "Balin",
+    "city": "台南市",
+    "stationClass": "5",
+    "sortOrder": 145
+  },
+  {
+    "id": "4400",
+    "nameZh": "高雄",
+    "nameEn": "Kaohsiung",
+    "city": "高雄市",
+    "stationClass": "0",
+    "sortOrder": 146
+  },
+  {
+    "id": "4310",
+    "nameZh": "岡山",
+    "nameEn": "Gangshan",
+    "city": "高雄市",
+    "stationClass": "1",
+    "sortOrder": 147
+  },
+  {
+    "id": "4340",
+    "nameZh": "新左營",
+    "nameEn": "Xinzuoying",
+    "city": "高雄市",
+    "stationClass": "1",
+    "sortOrder": 148
+  },
+  {
+    "id": "4330",
+    "nameZh": "楠梓",
+    "nameEn": "Nanzi",
+    "city": "高雄市",
+    "stationClass": "2",
+    "sortOrder": 149
+  },
+  {
+    "id": "4440",
+    "nameZh": "鳳山",
+    "nameEn": "Fongshan",
+    "city": "高雄市",
+    "stationClass": "2",
+    "sortOrder": 150
+  },
+  {
+    "id": "4290",
+    "nameZh": "大湖",
+    "nameEn": "Dahu",
+    "city": "高雄市",
+    "stationClass": "3",
+    "sortOrder": 151
+  },
+  {
+    "id": "4300",
+    "nameZh": "路竹",
+    "nameEn": "Luzhu",
+    "city": "高雄市",
+    "stationClass": "3",
+    "sortOrder": 152
+  },
+  {
+    "id": "4320",
+    "nameZh": "橋頭",
+    "nameEn": "Qiaotou",
+    "city": "高雄市",
+    "stationClass": "3",
+    "sortOrder": 153
+  },
+  {
+    "id": "4460",
+    "nameZh": "九曲堂",
+    "nameEn": "Jiuqutang",
+    "city": "高雄市",
+    "stationClass": "3",
+    "sortOrder": 154
+  },
+  {
+    "id": "4350",
+    "nameZh": "左營",
+    "nameEn": "Zuoying",
+    "city": "高雄市",
+    "stationClass": "4",
+    "sortOrder": 155
+  },
+  {
+    "id": "4360",
+    "nameZh": "內惟",
+    "nameEn": "Neiwei",
+    "city": "高雄市",
+    "stationClass": "4",
+    "sortOrder": 156
+  },
+  {
+    "id": "4370",
+    "nameZh": "美術館",
+    "nameEn": "Museum of Fine Arts",
+    "city": "高雄市",
+    "stationClass": "4",
+    "sortOrder": 157
+  },
+  {
+    "id": "4380",
+    "nameZh": "鼓山",
+    "nameEn": "Gushan",
+    "city": "高雄市",
+    "stationClass": "4",
+    "sortOrder": 158
+  },
+  {
+    "id": "4390",
+    "nameZh": "三塊厝",
+    "nameEn": "Sankuaicuo",
+    "city": "高雄市",
+    "stationClass": "4",
+    "sortOrder": 159
+  },
+  {
+    "id": "4410",
+    "nameZh": "民族",
+    "nameEn": "Minzu",
+    "city": "高雄市",
+    "stationClass": "4",
+    "sortOrder": 160
+  },
+  {
+    "id": "4420",
+    "nameZh": "科工館",
+    "nameEn": "Science And Technology Museum",
+    "city": "高雄市",
+    "stationClass": "4",
+    "sortOrder": 161
+  },
+  {
+    "id": "4430",
+    "nameZh": "正義",
+    "nameEn": "Zhengyi",
+    "city": "高雄市",
+    "stationClass": "4",
+    "sortOrder": 162
+  },
+  {
+    "id": "4450",
+    "nameZh": "後庄",
+    "nameEn": "Houzhuang",
+    "city": "高雄市",
+    "stationClass": "4",
+    "sortOrder": 163
+  },
+  {
+    "id": "5000",
+    "nameZh": "屏東",
+    "nameEn": "Pingtung",
+    "city": "屏東縣",
+    "stationClass": "1",
+    "sortOrder": 164
+  },
+  {
+    "id": "5050",
+    "nameZh": "潮州",
+    "nameEn": "Chaozhou",
+    "city": "屏東縣",
+    "stationClass": "1",
+    "sortOrder": 165
+  },
+  {
+    "id": "5120",
+    "nameZh": "枋寮",
+    "nameEn": "Fangliao",
+    "city": "屏東縣",
+    "stationClass": "2",
+    "sortOrder": 166
+  },
+  {
+    "id": "5030",
+    "nameZh": "西勢",
+    "nameEn": "Xishi",
+    "city": "屏東縣",
+    "stationClass": "3",
+    "sortOrder": 167
+  },
+  {
+    "id": "5070",
+    "nameZh": "南州",
+    "nameEn": "Nanzhou",
+    "city": "屏東縣",
+    "stationClass": "3",
+    "sortOrder": 168
+  },
+  {
+    "id": "5090",
+    "nameZh": "林邊",
+    "nameEn": "Linbian",
+    "city": "屏東縣",
+    "stationClass": "3",
+    "sortOrder": 169
+  },
+  {
+    "id": "5130",
+    "nameZh": "加祿",
+    "nameEn": "Jialu",
+    "city": "屏東縣",
+    "stationClass": "3",
+    "sortOrder": 170
+  },
+  {
+    "id": "5170",
+    "nameZh": "枋野",
+    "nameEn": "Fangye",
+    "city": "屏東縣",
+    "stationClass": "3",
+    "sortOrder": 171
+  },
+  {
+    "id": "5040",
+    "nameZh": "竹田",
+    "nameEn": "Zhutian",
+    "city": "屏東縣",
+    "stationClass": "4",
+    "sortOrder": 172
+  },
+  {
+    "id": "5100",
+    "nameZh": "佳冬",
+    "nameEn": "Jiadong",
+    "city": "屏東縣",
+    "stationClass": "4",
+    "sortOrder": 173
+  },
+  {
+    "id": "5160",
+    "nameZh": "枋山",
+    "nameEn": "Fangshan",
+    "city": "屏東縣",
+    "stationClass": "4",
+    "sortOrder": 174
+  },
+  {
+    "id": "5998",
+    "nameZh": "南方小站",
+    "nameEn": "South",
+    "city": "屏東縣",
+    "stationClass": "4",
+    "sortOrder": 175
+  },
+  {
+    "id": "5999",
+    "nameZh": "潮州基地",
+    "nameEn": "Chaozhou Railway Workshop",
+    "city": "屏東縣",
+    "stationClass": "4",
+    "sortOrder": 176
+  },
+  {
+    "id": "4470",
+    "nameZh": "六塊厝",
+    "nameEn": "Liukuaicuo",
+    "city": "屏東縣",
+    "stationClass": "5",
+    "sortOrder": 177
+  },
+  {
+    "id": "5010",
+    "nameZh": "歸來",
+    "nameEn": "Guilai",
+    "city": "屏東縣",
+    "stationClass": "5",
+    "sortOrder": 178
+  },
+  {
+    "id": "5020",
+    "nameZh": "麟洛",
+    "nameEn": "Linluo",
+    "city": "屏東縣",
+    "stationClass": "5",
+    "sortOrder": 179
+  },
+  {
+    "id": "5060",
+    "nameZh": "崁頂",
+    "nameEn": "Kanding",
+    "city": "屏東縣",
+    "stationClass": "5",
+    "sortOrder": 180
+  },
+  {
+    "id": "5080",
+    "nameZh": "鎮安",
+    "nameEn": "Zhen'an",
+    "city": "屏東縣",
+    "stationClass": "5",
+    "sortOrder": 181
+  },
+  {
+    "id": "5110",
+    "nameZh": "東海",
+    "nameEn": "Donghai",
+    "city": "屏東縣",
+    "stationClass": "5",
+    "sortOrder": 182
+  },
+  {
+    "id": "5140",
+    "nameZh": "內獅",
+    "nameEn": "Neishi",
+    "city": "屏東縣",
+    "stationClass": "5",
+    "sortOrder": 183
+  },
+  {
+    "id": "6000",
+    "nameZh": "台東",
+    "nameEn": "Taitung",
+    "city": "台東縣",
+    "stationClass": "1",
+    "sortOrder": 184
+  },
+  {
+    "id": "5190",
+    "nameZh": "大武",
+    "nameEn": "Dawu",
+    "city": "台東縣",
+    "stationClass": "3",
+    "sortOrder": 185
+  },
+  {
+    "id": "5210",
+    "nameZh": "金崙",
+    "nameEn": "Jinlun",
+    "city": "台東縣",
+    "stationClass": "3",
+    "sortOrder": 186
+  },
+  {
+    "id": "5220",
+    "nameZh": "太麻里",
+    "nameEn": "Taimali",
+    "city": "台東縣",
+    "stationClass": "3",
+    "sortOrder": 187
+  },
+  {
+    "id": "5230",
+    "nameZh": "知本",
+    "nameEn": "Zhiben",
+    "city": "台東縣",
+    "stationClass": "3",
+    "sortOrder": 188
+  },
+  {
+    "id": "6010",
+    "nameZh": "山里",
+    "nameEn": "Shanli",
+    "city": "台東縣",
+    "stationClass": "3",
+    "sortOrder": 189
+  },
+  {
+    "id": "6020",
+    "nameZh": "鹿野",
+    "nameEn": "Luye",
+    "city": "台東縣",
+    "stationClass": "3",
+    "sortOrder": 190
+  },
+  {
+    "id": "6030",
+    "nameZh": "瑞源",
+    "nameEn": "Ruiyuan",
+    "city": "台東縣",
+    "stationClass": "3",
+    "sortOrder": 191
+  },
+  {
+    "id": "6050",
+    "nameZh": "關山",
+    "nameEn": "Guanshan",
+    "city": "台東縣",
+    "stationClass": "3",
+    "sortOrder": 192
+  },
+  {
+    "id": "6070",
+    "nameZh": "池上",
+    "nameEn": "Chishang",
+    "city": "台東縣",
+    "stationClass": "3",
+    "sortOrder": 193
+  },
+  {
+    "id": "5200",
+    "nameZh": "瀧溪",
+    "nameEn": "Longxi",
+    "city": "台東縣",
+    "stationClass": "4",
+    "sortOrder": 194
+  },
+  {
+    "id": "5240",
+    "nameZh": "康樂",
+    "nameEn": "Kangle",
+    "city": "台東縣",
+    "stationClass": "4",
+    "sortOrder": 195
+  },
+  {
+    "id": "6060",
+    "nameZh": "海端",
+    "nameEn": "Haiduan",
+    "city": "台東縣",
+    "stationClass": "4",
+    "sortOrder": 196
+  },
+  {
+    "id": "6040",
+    "nameZh": "瑞和",
+    "nameEn": "Ruihe",
+    "city": "台東縣",
+    "stationClass": "5",
+    "sortOrder": 197
+  },
+  {
+    "id": "7000",
+    "nameZh": "花蓮",
+    "nameEn": "Hualien",
+    "city": "花蓮縣",
+    "stationClass": "0",
+    "sortOrder": 198
+  },
+  {
+    "id": "6110",
+    "nameZh": "玉里",
+    "nameEn": "Yuli",
+    "city": "花蓮縣",
+    "stationClass": "1",
+    "sortOrder": 199
+  },
+  {
+    "id": "7030",
+    "nameZh": "新城",
+    "nameEn": "Xincheng",
+    "city": "花蓮縣",
+    "stationClass": "2",
+    "sortOrder": 200
+  },
+  {
+    "id": "7060",
+    "nameZh": "和平",
+    "nameEn": "Heping",
+    "city": "花蓮縣",
+    "stationClass": "2",
+    "sortOrder": 201
+  },
+  {
+    "id": "6080",
+    "nameZh": "富里",
+    "nameEn": "Fuli",
+    "city": "花蓮縣",
+    "stationClass": "3",
+    "sortOrder": 202
+  },
+  {
+    "id": "6090",
+    "nameZh": "東竹",
+    "nameEn": "Dongzhu",
+    "city": "花蓮縣",
+    "stationClass": "3",
+    "sortOrder": 203
+  },
+  {
+    "id": "6100",
+    "nameZh": "東里",
+    "nameEn": "Dongli",
+    "city": "花蓮縣",
+    "stationClass": "3",
+    "sortOrder": 204
+  },
+  {
+    "id": "6120",
+    "nameZh": "三民",
+    "nameEn": "Sanmin",
+    "city": "花蓮縣",
+    "stationClass": "3",
+    "sortOrder": 205
+  },
+  {
+    "id": "6130",
+    "nameZh": "瑞穗",
+    "nameEn": "Ruisui",
+    "city": "花蓮縣",
+    "stationClass": "3",
+    "sortOrder": 206
+  },
+  {
+    "id": "6140",
+    "nameZh": "富源",
+    "nameEn": "Fuyuan",
+    "city": "花蓮縣",
+    "stationClass": "3",
+    "sortOrder": 207
+  },
+  {
+    "id": "6160",
+    "nameZh": "光復",
+    "nameEn": "Guangfu",
+    "city": "花蓮縣",
+    "stationClass": "3",
+    "sortOrder": 208
+  },
+  {
+    "id": "6170",
+    "nameZh": "萬榮",
+    "nameEn": "Wanrong",
+    "city": "花蓮縣",
+    "stationClass": "3",
+    "sortOrder": 209
+  },
+  {
+    "id": "6180",
+    "nameZh": "鳳林",
+    "nameEn": "Fenglin",
+    "city": "花蓮縣",
+    "stationClass": "3",
+    "sortOrder": 210
+  },
+  {
+    "id": "6220",
+    "nameZh": "壽豐",
+    "nameEn": "Shoufeng",
+    "city": "花蓮縣",
+    "stationClass": "3",
+    "sortOrder": 211
+  },
+  {
+    "id": "6240",
+    "nameZh": "志學",
+    "nameEn": "Zhixue",
+    "city": "花蓮縣",
+    "stationClass": "3",
+    "sortOrder": 212
+  },
+  {
+    "id": "6250",
+    "nameZh": "吉安",
+    "nameEn": "Ji'an",
+    "city": "花蓮縣",
+    "stationClass": "3",
+    "sortOrder": 213
+  },
+  {
+    "id": "7010",
+    "nameZh": "北埔",
+    "nameEn": "Beipu",
+    "city": "花蓮縣",
+    "stationClass": "3",
+    "sortOrder": 214
+  },
+  {
+    "id": "7040",
+    "nameZh": "崇德",
+    "nameEn": "Chongde",
+    "city": "花蓮縣",
+    "stationClass": "3",
+    "sortOrder": 215
+  },
+  {
+    "id": "7050",
+    "nameZh": "和仁",
+    "nameEn": "Heren",
+    "city": "花蓮縣",
+    "stationClass": "3",
+    "sortOrder": 216
+  },
+  {
+    "id": "6190",
+    "nameZh": "南平",
+    "nameEn": "Nanping",
+    "city": "花蓮縣",
+    "stationClass": "4",
+    "sortOrder": 217
+  },
+  {
+    "id": "6200",
+    "nameZh": "林榮新光",
+    "nameEn": "Linrong Shin Kong",
+    "city": "花蓮縣",
+    "stationClass": "4",
+    "sortOrder": 218
+  },
+  {
+    "id": "6210",
+    "nameZh": "豐田",
+    "nameEn": "Fengtian",
+    "city": "花蓮縣",
+    "stationClass": "4",
+    "sortOrder": 219
+  },
+  {
+    "id": "7020",
+    "nameZh": "景美",
+    "nameEn": "Jingmei",
+    "city": "花蓮縣",
+    "stationClass": "4",
+    "sortOrder": 220
+  },
+  {
+    "id": "6150",
+    "nameZh": "大富",
+    "nameEn": "Dafu",
+    "city": "花蓮縣",
+    "stationClass": "5",
+    "sortOrder": 221
+  },
+  {
+    "id": "6230",
+    "nameZh": "平和",
+    "nameEn": "Pinghe",
+    "city": "花蓮縣",
+    "stationClass": "5",
+    "sortOrder": 222
+  },
+  {
+    "id": "7130",
+    "nameZh": "蘇澳新",
+    "nameEn": "Su'aoxin",
+    "city": "宜蘭縣",
+    "stationClass": "1",
+    "sortOrder": 223
+  },
+  {
+    "id": "7190",
+    "nameZh": "宜蘭",
+    "nameEn": "Yilan",
+    "city": "宜蘭縣",
+    "stationClass": "1",
+    "sortOrder": 224
+  },
+  {
+    "id": "7100",
+    "nameZh": "東澳",
+    "nameEn": "Dong'ao",
+    "city": "宜蘭縣",
+    "stationClass": "2",
+    "sortOrder": 225
+  },
+  {
+    "id": "7120",
+    "nameZh": "蘇澳",
+    "nameEn": "Su'ao",
+    "city": "宜蘭縣",
+    "stationClass": "2",
+    "sortOrder": 226
+  },
+  {
+    "id": "7160",
+    "nameZh": "羅東",
+    "nameEn": "Luodong",
+    "city": "宜蘭縣",
+    "stationClass": "2",
+    "sortOrder": 227
+  },
+  {
+    "id": "7230",
+    "nameZh": "頭城",
+    "nameEn": "Toucheng",
+    "city": "宜蘭縣",
+    "stationClass": "2",
+    "sortOrder": 228
+  },
+  {
+    "id": "7070",
+    "nameZh": "漢本",
+    "nameEn": "Hanben",
+    "city": "宜蘭縣",
+    "stationClass": "3",
+    "sortOrder": 229
+  },
+  {
+    "id": "7090",
+    "nameZh": "南澳",
+    "nameEn": "Nan'ao",
+    "city": "宜蘭縣",
+    "stationClass": "3",
+    "sortOrder": 230
+  },
+  {
+    "id": "7110",
+    "nameZh": "永樂",
+    "nameEn": "Yongle",
+    "city": "宜蘭縣",
+    "stationClass": "3",
+    "sortOrder": 231
+  },
+  {
+    "id": "7150",
+    "nameZh": "冬山",
+    "nameEn": "Dongshan",
+    "city": "宜蘭縣",
+    "stationClass": "3",
+    "sortOrder": 232
+  },
+  {
+    "id": "7180",
+    "nameZh": "二結",
+    "nameEn": "Erjie",
+    "city": "宜蘭縣",
+    "stationClass": "3",
+    "sortOrder": 233
+  },
+  {
+    "id": "7210",
+    "nameZh": "礁溪",
+    "nameEn": "Jiaoxi",
+    "city": "宜蘭縣",
+    "stationClass": "3",
+    "sortOrder": 234
+  },
+  {
+    "id": "7080",
+    "nameZh": "武塔",
+    "nameEn": "Wuta",
+    "city": "宜蘭縣",
+    "stationClass": "4",
+    "sortOrder": 235
+  },
+  {
+    "id": "7200",
+    "nameZh": "四城",
+    "nameEn": "Sicheng",
+    "city": "宜蘭縣",
+    "stationClass": "4",
+    "sortOrder": 236
+  },
+  {
+    "id": "7250",
+    "nameZh": "龜山",
+    "nameEn": "Guishan",
+    "city": "宜蘭縣",
+    "stationClass": "4",
+    "sortOrder": 237
+  },
+  {
+    "id": "7270",
+    "nameZh": "大里",
+    "nameEn": "Dali",
+    "city": "宜蘭縣",
+    "stationClass": "4",
+    "sortOrder": 238
+  },
+  {
+    "id": "7140",
+    "nameZh": "新馬",
+    "nameEn": "Xinma",
+    "city": "宜蘭縣",
+    "stationClass": "5",
+    "sortOrder": 239
+  },
+  {
+    "id": "7170",
+    "nameZh": "中里",
+    "nameEn": "Zhongli_Yilan",
+    "city": "宜蘭縣",
+    "stationClass": "5",
+    "sortOrder": 240
+  },
+  {
+    "id": "7220",
+    "nameZh": "頂埔",
+    "nameEn": "Dingpu",
+    "city": "宜蘭縣",
+    "stationClass": "5",
+    "sortOrder": 241
+  },
+  {
+    "id": "7240",
+    "nameZh": "外澳",
+    "nameEn": "Wai'ao",
+    "city": "宜蘭縣",
+    "stationClass": "5",
+    "sortOrder": 242
+  },
+  {
+    "id": "7260",
+    "nameZh": "大溪",
+    "nameEn": "Daxi",
+    "city": "宜蘭縣",
+    "stationClass": "5",
+    "sortOrder": 243
+  },
+  {
+    "id": "7280",
+    "nameZh": "石城",
+    "nameEn": "Shicheng",
+    "city": "宜蘭縣",
+    "stationClass": "5",
+    "sortOrder": 244
+  }
+]

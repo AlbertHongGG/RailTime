@@ -64,8 +64,7 @@ fun StationPickerSheet(
             onDismiss = onDismiss
         )
 
-        // Milestone B (Phase 6) 將實作獨立的 GroupedStationPickerSheet（搜尋列 + 縣市分組）
-        StationPickerStyle.SEARCHABLE_GROUPED -> LinearStationPickerSheet(
+        StationPickerStyle.SEARCHABLE_GROUPED -> GroupedStationPickerSheet(
             title = title,
             stations = stations,
             selectedStation = selectedStation,

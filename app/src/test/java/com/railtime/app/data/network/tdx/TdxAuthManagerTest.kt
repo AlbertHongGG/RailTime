@@ -5,10 +5,19 @@ import com.railtime.app.domain.model.CachedAuthToken
 import com.railtime.app.domain.model.RailError
 import com.railtime.app.domain.model.RailException
 import com.railtime.app.domain.model.TdxCredentials
+import com.railtime.app.domain.model.toRailError
 import com.railtime.app.domain.repository.TdxCredentialsRepository
+import com.railtime.app.data.network.RailIOException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runTest
+import okhttp3.Call
+import okhttp3.Callback
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.Response
+import java.io.IOException
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -88,5 +97,37 @@ class TdxAuthManagerTest {
         nowEpochMillis += 3_400_000L
         assertEquals("token_2", manager.getValidToken().getOrThrow())
         assertEquals(2, calls.get())
+    }
+
+    @Test
+    fun `TdxAuthInterceptor delivers RailIOException through OkHttp async enqueue without crashing`() = runTest {
+        val fakeApi = object : TdxAuthApiService {
+            override suspend fun requestToken(grantType: String, clientId: String, clientSecret: String) =
+                TdxTokenResponseDto("tok", 3600)
+        }
+        val manager = TdxAuthManager(fakeApi, FakeTdxCredentialsRepository(), clock)
+        val client = OkHttpClient.Builder()
+            .addInterceptor(TdxAuthInterceptor(manager))
+            .build()
+
+        val failureDeferred = CompletableDeferred<IOException>()
+        val request = Request.Builder()
+            .url("https://tdx.transportdata.tw/api/basic/v3/Rail/TRA/DailyTrainTimetable/OD/1000/to/4400/2026-12-26")
+            .build()
+
+        client.newCall(request).enqueue(object : Callback {
+            override fun onFailure(call: Call, e: IOException) {
+                failureDeferred.complete(e)
+            }
+
+            override fun onResponse(call: Call, response: Response) {
+                response.close()
+                failureDeferred.completeExceptionally(AssertionError("Expected failure when credentials missing"))
+            }
+        })
+
+        val thrown = failureDeferred.await()
+        assertTrue(thrown is RailIOException)
+        assertTrue(thrown.toRailError() is RailError.CredentialsMissing)
     }
 }

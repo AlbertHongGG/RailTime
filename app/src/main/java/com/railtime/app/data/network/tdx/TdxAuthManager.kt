@@ -1,6 +1,7 @@
 package com.railtime.app.data.network.tdx
 
 import com.railtime.app.core.time.ClockProvider
+import com.railtime.app.data.network.RailIOException
 import com.railtime.app.domain.model.RailError
 import com.railtime.app.domain.model.RailException
 import com.railtime.app.domain.model.toRailError
@@ -128,7 +129,9 @@ class TdxAuthInterceptor(
 ) : Interceptor {
     override fun intercept(chain: Interceptor.Chain): Response {
         val tokenResult = runBlocking { authManager.getValidToken(forceRefresh = false) }
-        val token = tokenResult.getOrElse { throw it }
+        val token = tokenResult.getOrElse { err ->
+            throw RailIOException(err.toRailError(), err)
+        }
         val authedRequest = chain.request().newBuilder()
             .header("Authorization", "Bearer $token")
             .header("Accept", "application/json")

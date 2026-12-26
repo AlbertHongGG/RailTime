@@ -17,6 +17,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -50,7 +51,8 @@ fun TrainStopsDrawer(
     detail: TrainDetail,
     showNonStopping: Boolean,
     accentColor: Color,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    isLoadingStops: Boolean = false
 ) {
     val isDark = LocalIsDarkTheme.current
     val timeFormatter = remember { DateTimeFormatter.ofPattern("HH:mm") }
@@ -120,11 +122,25 @@ fun TrainStopsDrawer(
             }
         }
     ) {
-        LazyColumn(
-            modifier = Modifier.fillMaxWidth(),
-            contentPadding = PaddingValues(horizontal = 22.dp, vertical = 14.dp)
-        ) {
-            itemsIndexed(displayedStops, key = { _, stop -> stop.station.id.raw }) { index, stop ->
+        if (isLoadingStops) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 48.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                CircularProgressIndicator(
+                    color = accentColor,
+                    strokeWidth = 2.4.dp,
+                    modifier = Modifier.size(28.dp)
+                )
+            }
+        } else {
+            LazyColumn(
+                modifier = Modifier.fillMaxWidth(),
+                contentPadding = PaddingValues(horizontal = 22.dp, vertical = 14.dp)
+            ) {
+                itemsIndexed(displayedStops, key = { index, stop -> "${stop.station.id.raw}_$index" }) { index, stop ->
                 val isFirst = index == 0
                 val isLast = index == displayedStops.lastIndex
                 val isJourneyEnd = stop.segmentRole == StopSegmentRole.BOARDING ||
@@ -266,6 +282,7 @@ fun TrainStopsDrawer(
                     }
                 }
             }
+        }
         }
     }
 }

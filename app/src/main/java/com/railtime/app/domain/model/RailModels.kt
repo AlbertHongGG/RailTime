@@ -67,6 +67,37 @@ data class StopTime(
         get() = departureTime ?: arrivalTime
 }
 
+enum class TraTripLine(val code: Int, val label: String) {
+    NONE(0, ""),
+    MOUNTAIN(1, "山線"),
+    SEA(2, "海線"),
+    CHENGZHUI(3, "成追線");
+
+    companion object {
+        fun fromCode(code: Int?): TraTripLine =
+            entries.firstOrNull { it.code == code } ?: NONE
+    }
+}
+
+enum class TraTrainCategory(
+    val shortLabel: String,
+    val filterGroupId: String
+) {
+    EMU3000("新自強", "tze_chiang"),
+    PUYUMA("普悠瑪", "tze_chiang"),
+    TAROKO("太魯閣", "tze_chiang"),
+    TZE_CHIANG("自強", "tze_chiang"),
+    CHU_KUANG("莒光", "chu_kuang"),
+    LOCAL_FAST("區間快", "local"),
+    LOCAL("區間", "local"),
+    SPECIAL("專開", "special");
+
+    companion object {
+        fun fromNameOrDefault(raw: String): TraTrainCategory =
+            entries.firstOrNull { it.name == raw } ?: TZE_CHIANG
+    }
+}
+
 /**
  * 多型運具附加資訊：
  * 各運具透過子類別封裝自身特有資訊並提供統一呈現介面，避免 UI 層充斥 `if (operator == ...)` 判斷。
@@ -92,6 +123,28 @@ sealed interface TrainExtras {
 
         override val widgetSecondaryBadge: String?
             get() = nonReservedCar.takeIf { it.isNotBlank() }?.let { "自由 $it" }
+    }
+
+    @Immutable
+    data class Tra(
+        val category: TraTrainCategory,
+        val tripLine: TraTripLine,
+        override val isSuspended: Boolean,
+        val isExtraTrain: Boolean,
+        override val note: String
+    ) : TrainExtras {
+        override fun primaryBadge(operator: RailOperator, trainNumber: String): String =
+            if (tripLine.label.isNotEmpty()) {
+                "${tripLine.label} · ${category.shortLabel} $trainNumber"
+            } else {
+                "${category.shortLabel} $trainNumber"
+            }
+
+        override val secondaryBadge: String?
+            get() = if (isExtraTrain) "加開" else null
+
+        override val widgetSecondaryBadge: String
+            get() = category.shortLabel
     }
 }
 

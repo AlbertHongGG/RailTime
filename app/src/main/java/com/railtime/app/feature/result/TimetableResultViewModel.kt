@@ -57,6 +57,7 @@ data class TimetableResultUiState(
     val errorMessage: String? = null,
     val needsCredentialsSetup: Boolean = false,
     val selectedTrainDetail: TrainDetail? = null,
+    val isLoadingTrainDetail: Boolean = false,
     val autoScrollTriggerId: Long = 0L
 ) {
     val isToday: Boolean get() = serviceDate == querySnapshotNow.toLocalDate()
@@ -203,15 +204,28 @@ class TimetableResultViewModel(
     }
 
     fun openTrainStops(train: TrainService) {
+        val needsRemoteDetail = train.operator == RailOperator.TRA && train.stops.size <= 2
+        _uiState.update {
+            it.copy(
+                selectedTrainDetail = TrainDetail(service = train, stops = train.stops),
+                isLoadingTrainDetail = needsRemoteDetail
+            )
+        }
         viewModelScope.launch {
             val detail = timetableRepository.getTrainDetail(train)
                 .getOrElse { TrainDetail(service = train, stops = train.stops) }
-            _uiState.update { it.copy(selectedTrainDetail = detail) }
+            _uiState.update { current ->
+                if (current.selectedTrainDetail?.service?.trainNumber == train.trainNumber) {
+                    current.copy(selectedTrainDetail = detail, isLoadingTrainDetail = false)
+                } else {
+                    current
+                }
+            }
         }
     }
 
     fun dismissTrainStops() {
-        _uiState.update { it.copy(selectedTrainDetail = null) }
+        _uiState.update { it.copy(selectedTrainDetail = null, isLoadingTrainDetail = false) }
     }
 
     private fun fetchTimetable(forceRefresh: Boolean) {

@@ -7,6 +7,8 @@ import com.railtime.app.domain.model.Station
 import com.railtime.app.domain.model.StationId
 import com.railtime.app.domain.model.StopSegmentRole
 import com.railtime.app.domain.model.StopTime
+import com.railtime.app.domain.model.TraTrainCategory
+import com.railtime.app.domain.model.TraTripLine
 import com.railtime.app.domain.model.TrainExtras
 import com.railtime.app.domain.model.TrainService
 import kotlinx.serialization.SerialName
@@ -49,6 +51,16 @@ internal sealed interface CachedTrainExtras {
     data class Thsr(
         val nonReservedCar: String,
         val isNonReservedDesignated: Boolean,
+        val note: String
+    ) : CachedTrainExtras
+
+    @Serializable
+    @SerialName("tra")
+    data class Tra(
+        val category: String,
+        val tripLineCode: Int,
+        val isSuspended: Boolean,
+        val isExtraTrain: Boolean,
         val note: String
     ) : CachedTrainExtras
 }
@@ -156,6 +168,13 @@ private fun TrainService.toCached(): CachedTrainService = CachedTrainService(
             isNonReservedDesignated = ex.isNonReservedDesignated,
             note = ex.note
         )
+        is TrainExtras.Tra -> CachedTrainExtras.Tra(
+            category = ex.category.name,
+            tripLineCode = ex.tripLine.code,
+            isSuspended = ex.isSuspended,
+            isExtraTrain = ex.isExtraTrain,
+            note = ex.note
+        )
     }
 )
 
@@ -163,6 +182,13 @@ private fun CachedTrainExtras.toDomain(): TrainExtras = when (this) {
     is CachedTrainExtras.Thsr -> TrainExtras.Thsr(
         nonReservedCar = nonReservedCar,
         isNonReservedDesignated = isNonReservedDesignated,
+        note = note
+    )
+    is CachedTrainExtras.Tra -> TrainExtras.Tra(
+        category = TraTrainCategory.fromNameOrDefault(category),
+        tripLine = TraTripLine.fromCode(tripLineCode),
+        isSuspended = isSuspended,
+        isExtraTrain = isExtraTrain,
         note = note
     )
 }
